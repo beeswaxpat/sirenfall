@@ -92,7 +92,7 @@
         "A power failure on about 1 visit in 5",
         "A storm that swells and eases over the minutes",
         "The real moon phase for the visitor's date, showing through breaks in the storm cloud",
-        "A blood moon on about 1 return visit in 6: a total eclipse of the moon that leaves it copper red for a few minutes",
+        "A blood moon for anyone who stays about five minutes: a total eclipse of the moon that leaves it copper red for a few minutes",
         "Dawn after about half an hour with the sound on, then night again half an hour later",
         "Six cameras on the wall monitor, with a dial to change them, and leaning in to the monitor or the window glass",
         "Rain, thunder and lightning, with a blast shutter, a wall monitor and a lamp to control"
@@ -1887,10 +1887,11 @@ function drawBlast2Cloud(t, sil) { // the far cloud and the ruin smoke: one laye
       bx.fillStyle = fg; bx.fillRect(0, bt, apW, bh); // the lower edge fades out gradually, no line
       x.globalAlpha = 1; x.drawImage(bk, 0, bt, apW, bh);
     }
+    if (HELL.k > 0.01) { x.globalCompositeOperation = "source-atop"; x.globalAlpha = 0.9 * HELL.k; x.fillStyle = "rgb(18,5,4)"; x.fillRect(0, 0, apW, apH); } // against Hell's sky the far cloud and its smoke stand dark, and thinner
     x.globalAlpha = 1; x.globalCompositeOperation = "destination-out"; blast2CutAll(x, c, sil, true, tt, gx, apW, apH); // the near skyline stands in front of all of it
     x.globalCompositeOperation = "source-over";
   }
-  g.drawImage(c, 0, 0, apW, apH);
+  g.globalAlpha = 1 - 0.55 * HELL.k; g.drawImage(c, 0, 0, apW, apH); g.globalAlpha = 1;
   if (u > 0.8) { // a faint lit haze over the ruins, rising a little and spreading as the minutes go, never gone
     const a = b2s(0.8, 14, u) * (0.55 + 0.45 * Math.exp(-u / 80)) * (RM ? 0.9 : 0.85 + 0.15 * Math.sin(t * 1.3) * Math.sin(t * 0.37 + 2)), sp = b2s(0, 150, u);
     g.save(); g.globalCompositeOperation = "lighter";
@@ -4704,40 +4705,62 @@ const MOON = { on: MOON_LIVE, phase: 0.5, frac: 1, fixP: -1, south: false, size:
    rain softens; Earth's shadow comes in from the east (left) limb with a soft edge, after a faint shading first, and takes about
    4 minutes to cover it; the whole moon then hangs copper red for about 6 minutes, darker on the side nearest the shadow's middle;
    the shadow slides off over about 4 minutes and the gap closes. The cold light in the room goes dim and faintly red with it.
-   The shadow crosses at one even speed, as the real one does. Natural odds: about 1 in 6 return visits (BLOOD_ODDS_ELIG of the
-   ones with no bomb, raid or blimp), never two visits running, never on a first visit (those always have the bomb).
+   The shadow crosses at one even speed, as the real one does. When: it is what staying is for. A visitor who has not yet seen the
+   eclipse go total gets it five minutes after the sound comes on (BLOOD_STAY), on a first visit too, once whatever else the visit
+   holds (the bomb, the planes, the airship, the hall) has had its turn; until then the moon is tonight's own, and a bank of cloud
+   goes over it while it changes. After that it is rare again: about 1 in 6 return visits (BLOOD_ODDS_ELIG of the ones with no bomb,
+   raid or blimp), never two visits running, a minute or two in.
    Hooks for the eclipse after it: BLOOD.cover (0..1, how much of the disc is in the shadow) and BLOOD.s (seconds into it).
    Local test: ?blood (5 s after the sound comes on) or ?blood=N, ?bloodsize=3|4 (3 = 1.5x the everyday moon, 4 = 2x), ?bloodx=K (K times faster); on the
    live site only with &evtest=1. BLOOD_LIVE true (live 11-20): ordinary return visits can have it. Times are story seconds. */
 const BLOOD_LIVE = true, BLOOD_ODDS_ELIG = 0.385; // live 11-20 on Patrick's 'go live'
 const BD_GAP = 40, BD_RUN = 840, BD_K = 2.6, BD_Y = 0.5, BD_P = 4.6, BD_LOW = 0.07; // the gap opening; first to last touch of the shadow; the shadow's radius, how far off the moon's middle it passes, the faint outer shading's radius (all in moon radii); how much lower it sits
 const BD_X1 = Math.sqrt((BD_K + 1) * (BD_K + 1) - BD_Y * BD_Y); // where the shadow's middle is at first touch
-const BLOOD = { on: false, test: false, at: -1, s: -1, clear: 0, cover: 0, seen: false, size: 4, x: 1 };
-const HELL = { k: 0, fix: -1, gfix: -1, gDist: -1, gLook: 0, bL: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null }; // (see hellStep)
+const BLOOD_STAY = 300, BD_VEIL = 26, BD_QUIET = 20, BLOOD_LATEST = 720; // the stay's eclipse: when it starts; how long the cloud takes to cross the moon before it; the quiet it wants after another event; the latest it may start (later would run into the morning)
+const BLOOD = { on: false, test: false, at: -1, s: -1, clear: 0, cover: 0, seen: false, size: 4, x: 1, stay: false, sw: false, hide: 0, keep: false, lastT: -1 }; // stay: the one a visitor gets for staying; sw: the moon is the eclipse's own (full, big, low); hide: the cloud over it while it changes
+const HELL = { k: 0, fix: -1, gfix: -1, gDist: -1, gLook: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null }; // (see hellStep)
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]blood(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null, hm = lh ? q.match(/[?&]hell(?:=(\d*\.?\d+))?(?=&|$)/) : null;
+  const sm = lh ? q.match(/[?&]stay(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null; // (a test: the stay's eclipse at that second, in a visit that is otherwise an ordinary one)
   if (hm) HELL.fix = hm[1] !== undefined ? clamp(+hm[1], 0, 1) : 1; // (a test: Hell held at that strength whatever the moon is doing)
   { const gm = lh ? q.match(/[?&]giant=(\d+(?:\.\d+)?)/) : null; if (gm) HELL.gfix = 300 + +gm[1]; } // (a test: the giant held at that second of its walk)
   if (m || hm) {
     BLOOD.on = BLOOD.test = true; BLOOD.at = m && m[1] !== undefined ? +m[1] : 5;
     BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; RAID.at = -1; BLIMP.at = -1; // the blood moon alone
     STORY.blackout = STORY.fastDark; if (!STORY.fast) { STORY.knock = false; STORY.card = false; }
-  } else if (BLOOD_LIVE && MOON_LIVE) {
-    let last = "0";
-    try { last = localStorage.getItem("sf.blood") || "0"; localStorage.setItem("sf.blood", "0"); } catch (e) {}
-    if (last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && BLIMP.at < 0 && Math.random() < BLOOD_ODDS_ELIG) { BLOOD.on = true; BLOOD.at = 60 + Math.random() * 60; }
+  } else if (sm) { BLOOD.on = BLOOD.stay = BLOOD.test = true; BLOOD.at = sm[1] !== undefined ? +sm[1] : BLOOD_STAY; }
+  else if (BLOOD_LIVE && MOON_LIVE) {
+    let last = "0", had = "0";
+    try { last = localStorage.getItem("sf.blood") || "0"; had = localStorage.getItem("sf.m2") || "0"; localStorage.setItem("sf.blood", "0"); } catch (e) {}
+    if (had !== "1") { BLOOD.on = BLOOD.stay = true; BLOOD.at = BLOOD_STAY; } // not yet seen whole: it comes to whoever stays
+    else if (last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && BLIMP.at < 0 && Math.random() < BLOOD_ODDS_ELIG) { BLOOD.on = true; BLOOD.at = 60 + Math.random() * 60; }
   }
   const sz = lh ? q.match(/[?&]bloodsize=(\d*\.?\d+)/) : null;
   if (sz) BLOOD.size = clamp(+sz[1], 1, 6);
   const bx = lh ? q.match(/[?&]bloodx=(\d*\.?\d+)/) : null;
   if (bx) BLOOD.x = clamp(+bx[1], 0.1, 60);
-  if (BLOOD.on) { MOON.on = true; if (MOON.fixP < 0) MOON.fixP = 0.5; if (!/[?&]moonsize=/.test(q)) MOON.size = BLOOD.size; }
+  BLOOD.keep = /[?&]moonsize=/.test(q);
+  if (BLOOD.on) { MOON.on = true; if (!BLOOD.stay) bloodMoonOn(); }
 }
-function bloodStep() { // how far the night has got: the gap in the cloud, and where Earth's shadow is on the disc
+function bloodMoonOn() { const B = BLOOD; B.sw = true; if (MOON.fixP < 0) MOON.fixP = 0.5; if (!B.keep) MOON.size = B.size; MOON.calcT = -1e9; } // the moon becomes the eclipse's own: full, twice the size, lower
+function bloodBusy(t) { // something else has the window or the room: the stay's eclipse waits for it
+  const B = BLAST;
+  return blastBusy(t) || (B.at >= 0 && B.t0 < -1e8) || (B.t0 > -1e8 && (!B.lifted || B.lock)) || (BLAST2.on && BLAST2.ph < 3) ||
+    (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done);
+}
+function bloodStep(t) { // how far the night has got: the gap in the cloud, and where Earth's shadow is on the disc
   const B = BLOOD;
   if (!B.on) return;
-  const s = B.s = STORY.clk < 0 ? -1 : (STORY.clk - B.at) * B.x;
+  if (B.stay && STORY.clk >= 0) { // the stay's eclipse: it waits its turn; then cloud thickens over tonight's moon, and the moon that comes back out is full
+    const dt = B.lastT < 0 ? 0 : clamp(t - B.lastT, 0, 0.5); B.lastT = t;
+    if (!B.sw && STORY.clk > B.at - BD_VEIL - 1 && bloodBusy(t)) B.at = STORY.clk + BD_VEIL + BD_QUIET;
+    if (!B.sw && B.at > BLOOD_LATEST) { B.on = false; B.hide = 0; return; } // too late in the night for it: another visit
+    const v = (STORY.clk - (B.at - BD_VEIL)) / BD_VEIL, want = v <= 0 || v >= 1 ? 0 : v < 0.42 ? smooth01(v / 0.42) : v < 0.58 ? 1 : 1 - smooth01((v - 0.58) / 0.42);
+    B.hide += clamp(want - B.hide, -dt / 5, dt / 5);
+    if (!B.sw && v >= 0.5 && (B.hide > 0.97 || v >= 1)) bloodMoonOn();
+  }
+  const s = B.s = STORY.clk < 0 || !B.sw ? -1 : (STORY.clk - B.at) * B.x;
   if (s < 0) { B.clear = 0; B.cover = 0; MOON.umbra = null; return; }
   if (!B.seen) { B.seen = true; if (!B.test) try { localStorage.setItem("sf.blood", "1"); } catch (e) {} sfMark(1); }
   const end = BD_GAP + BD_RUN;
@@ -4768,17 +4791,19 @@ function sfMark(k) { // one quiet count on this site that a rare event played (m
 }
 function hellStep() {
   const H = HELL;
-  if (!BLOOD.on || BLAST.swapped || !L || (H.fix < 0 && BLOOD.s < 0)) { H.k = 0; return; }
-  if (H.bL !== L) { H.bL = L; H.st = 0; H.n = []; }
+  if (!BLOOD.on || !L || (H.fix < 0 && BLOOD.s < 0)) { H.k = 0; return; }
+  const rs = BLAST.swapped ? silAfterC : null; // after the bomb it stands in the broken city: that city's own black shape and rows
+  if (BLAST.swapped && (!rs || BLAST2.rv)) return; // (its plates are still being made, or the far blast is still breaking the skyline)
+  if (H.bL !== L || H.bS !== rs) { H.bL = L; H.bS = rs; H.st = 0; H.n = []; }
   if (H.st < 6 && !H.T) H.T = setTimeout(() => { H.T = 0; if (L && H.bL === L) hellBake(); }, H.st ? 140 : 500);
   const want = H.fix >= 0 ? H.fix : smooth01((BLOOD.cover - 0.5) / 0.5) * (1 - DAY.k);
   H.k = H.base ? want : 0;
-  if (H.k >= 0.99) sfMark(2);
+  if (H.k >= 0.99) { sfMark(2); if (!H.s2 && !BLOOD.test && H.fix < 0) { H.s2 = 1; try { localStorage.setItem("sf.m2", "1"); } catch (e) {} } } // seen whole: from now on it is rare
 }
 function hellBake() { // one piece each call: the city's black shape, the four rows in front of it, then the plates
   const H = HELL;
-  if (H.st === 0) { const s = silC || dayOwn("sil", 0, true); if (!s) return; H.sil = s; H.st = 1; return; }
-  if (H.st <= 4) { NEAR_SS = H.sil.width / L.apW; try { H.n[H.st] = bakeVariant("near" + H.st); } finally { NEAR_SS = 1; } H.st++; return; }
+  if (H.st === 0) { const s = H.bS || silC || dayOwn("sil", 0, true); if (!s) return; H.sil = s; H.st = 1; return; }
+  if (H.st <= 4) { NEAR_SS = H.sil.width / L.apW; try { H.n[H.st] = bakeVariant((H.bS ? "silAfter" : "near") + H.st); } finally { NEAR_SS = 1; } H.st++; return; }
   hellCompose(); H.n = null; H.st = 6;
 }
 function hellFigure(x, cx, cy, s, f, v) { // a figure upright on a stake, plain black: broad at the shoulders, the head fallen to one side, arms and legs hanging clear. (cx, cy) the middle of the shoulders, s shoulder to foot, f the side the head falls to, v 0..1 varies it
@@ -5239,7 +5264,7 @@ function drawMoon(t, flashA) { // in the backdrop: over the painted sky, under t
   if (!M.on || !L) return;
   moonLoad();
   const dt = M.lastT < 0 ? 0 : clamp(t - M.lastT, 0, 0.5); M.lastT = t;
-  bloodStep();
+  bloodStep(t);
   if (t - M.calcT > 600 || M.calcT < -1e8) { const p = moonPhaseNow(new Date()); M.calcT = t; M.phase = M.fixP >= 0 ? M.fixP : p.phase; M.frac = M.fixP >= 0 ? (1 - Math.cos(M.fixP * 2 * Math.PI)) / 2 : p.frac; }
   // the cloud: the storm's level, and rifts drifting past on the wind
   const wk = SX.on ? SX.eff(WX.k) : WX.k, open = Math.max(1 - smooth01((wk - 0.1) / 0.55), 0.9 * BLOOD.clear); // (a blood moon opens a gap)
@@ -5247,7 +5272,7 @@ function drawMoon(t, flashA) { // in the backdrop: over the painted sky, under t
   const want = M.fixClear >= 0 ? M.fixClear : Math.max(open * (0.25 + 0.75 * rift), 0.95 * BLOOD.clear);
   M.vis += (want - M.vis) * Math.min(1, dt / 5);
   // after the bomb: the smoke climbs into the sky and the moon goes a dull red through it
-  const sw = BLAST.swapped ? clamp((t - BLAST.t0) / 40, 0, 1) : 0;
+  const sw = BLAST.swapped ? clamp((t - BLAST.t0) / 40, 0, 1) * (1 - 0.85 * BLOOD.clear) : 0; // (the eclipse's gap is a gap in the smoke too)
   M.smoke += (sw - M.smoke) * Math.min(1, dt / 4);
   const sk = Math.round(M.smoke * 8) / 8; // in steps, so the disc is made again only now and then
   M.tint = [1, 1 - 0.5 * sk, 1 - 0.68 * sk]; M.dim = 1 - 0.42 * sk;
@@ -5255,9 +5280,9 @@ function drawMoon(t, flashA) { // in the backdrop: over the painted sky, under t
   const sil = BLAST.swapped ? silAfterC : (silC || dayOwn("sil", 0, true)); // the city's black shape: the bomb's, or one of our own made once
   if (day < 0.01 || !sil) { M.room = 0; return; }
   const { apW, apH } = L, u = moonNight(), dir = M.south ? -1 : 1;
-  const mx = apW * (M.south ? 0.86 : 0.8) + dir * apW * 0.06 * u, my = apH * (0.12 + (BLOOD.on ? BD_LOW : 0) + 0.07 * u * u), r = apW * 0.0042 * M.size;
+  const mx = apW * (M.south ? 0.86 : 0.8) + dir * apW * 0.06 * u, my = apH * (0.12 + (BLOOD.sw ? BD_LOW : 0) + 0.07 * u * u), r = apW * 0.0042 * M.size;
   M.mx = mx; M.my = my; M.r = r;
-  const cv = BLOOD.cover, lightK = Math.pow(M.frac, 1.3) * day * (1 - 0.6 * cv); // how much light it has to give: a thin crescent barely lights the cloud; in the shadow, little
+  const cv = BLOOD.cover, vk = 1 - BLOOD.hide, lightK = Math.pow(M.frac, 1.3) * day * (1 - 0.6 * cv) * vk; // (vk: the cloud that covers it before the stay's eclipse) // how much light it has to give: a thin crescent barely lights the cloud; in the shadow, little
   M.room = M.vis * lightK * (1 - M.smoke * 0.7) * fl * (1 - 0.4 * cv); M.red = cv;
   // everything is drawn into a small square around it, cut by the city's black shape, then added to the sky
   const gr = Math.max(r * 9, apW * 0.06), S = gr * 2, sc = Math.min(2, Math.max(1, DPR)), tw = Math.ceil(S * sc);
@@ -5273,7 +5298,7 @@ function drawMoon(t, flashA) { // in the backdrop: over the painted sky, under t
   softBlob(x, gr, gr, r * 4.5, tc, 0.2 * hide * bury * lightK * fl, 0.85);
   softBlob(x, gr, gr, r * 3.2, tc, 0.22 * lightK * (0.3 + 0.7 * M.vis) * fl, 1);
   const disc = moonBake(2 * r * DPR * 1.7);
-  const da = Math.min(1, clamp(M.vis, 0, 1) * day * fl * (0.68 - 0.2 * (1 - open)) * (1 + 0.4 * HELL.k)); // never a bright white: seen through rain and haze (over Hell a little stronger)
+  const da = Math.min(1, clamp(M.vis, 0, 1) * day * fl * (0.68 - 0.2 * (1 - open)) * (1 + 0.4 * HELL.k)) * vk; // never a bright white: seen through rain and haze (over Hell a little stronger)
   if (HELL.k > 0.01) softBlob(x, gr, gr, r * 2.3, "196,44,22", 0.42 * HELL.k * M.vis * day, 1); // and a dull red burning round it
   if (disc && da > 0.01) {
     x.save(); x.translate(gr, gr); x.rotate((M.phase < 0.5 ? 0.42 : -0.42) + (M.south ? Math.PI : 0)); // the lit side tipped down toward the sun under the horizon
@@ -5561,10 +5586,12 @@ function drawMushroom(t, G, sil) {
     }
   }
   mx.globalAlpha = 1;
+  const hk = HELL.k;
+  if (hk > 0.01) { mx.globalCompositeOperation = "source-atop"; mx.globalAlpha = 0.9 * hk; mx.fillStyle = "rgb(18,5,4)"; mx.fillRect(0, 0, apW, apH); mx.globalAlpha = 1; } // against Hell's sky what is left of it stands dark, and thinner
   mx.globalCompositeOperation = "destination-out"; // the city stands in front of it
   mx.drawImage(sil, 0, 0, apW, apH);
   mx.globalCompositeOperation = "source-over";
-  g.drawImage(mushC, 0, 0, apW, apH);
+  g.globalAlpha = 1 - 0.5 * hk; g.drawImage(mushC, 0, 0, apW, apH); g.globalAlpha = 1;
 }
 /* the blast wave on its way: a wall of dust rolling out from the blast across the city, the far rows going into it first,
    lit from behind by the fireball. The shutter comes down just before it gets here */
