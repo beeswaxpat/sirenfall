@@ -1406,7 +1406,7 @@ function drawFlashRoom(flashA) {
 function drawDayRoom() { // a faint cold light from the window on the walls; daylight needs no power, so it stays when the lamp is gone
   const D = DAY;
   if (D.k < 0.003 || !L) return;
-  const a = D.k * (1 - 0.85 * shutterPos) * (1 - 0.6 * BLIMP.dk);
+  const a = D.k * (1 - 0.85 * shutterPos) * (1 - 0.6 * BLIMP.dk) * (1 - BEFORE.k);
   if (a < 0.003) return;
   const key = W + "x" + H;
   if (D.rgK !== key) {
@@ -2993,7 +2993,7 @@ function drawTallTower(x, r, ly, li, bx, top, bw, baseY, ext) {
   const wa = ly.winA || 0.09;
   for (let wy = top + bh * 0.42; wy < baseY - 6; wy += 9)
     for (let wx = bx + 3; wx < bx + bw - 5; wx += 7)
-      if (r() < 0.5) { x.fillStyle = bakeAfter ? "rgba(3,3,5,0.45)" : "rgba(120,140,170," + (wa * 0.9 * ((wy - top) / bh)).toFixed(3) + ")"; x.fillRect(wx, wy, 2.6, 3.4); }
+      if (r() < 0.5) { x.fillStyle = bakeLit ? litWin(x, wx, wy, 2.6, 3.4) : bakeAfter ? "rgba(3,3,5,0.45)" : "rgba(120,140,170," + (wa * 0.9 * ((wy - top) / bh)).toFixed(3) + ")"; x.fillRect(wx, wy, 2.6, 3.4); }
 }
 
 function drawFarCrane(x, cx, base, aw, ah) {
@@ -3110,7 +3110,7 @@ function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
     const wa = ly.winA * 0.8;
     for (let wy = yTop + 6; wy < baseY - 6; wy += gy) {
       for (const u of (sw > 12 ? [0.3, 0.7] : [0.5])) {
-        if (r() < 0.85) { const wv = wa * (0.4 + r() * 0.8); x.fillStyle = bakeAfter ? "rgba(4,4,6,0.5)" : "rgba(120,140,170," + wv.toFixed(3) + ")"; x.fillRect(fx + sgn * sw * u - 0.8, wy + (yTopFar - yTop) * u, 1.6, 4.2); }
+        if (r() < 0.85) { const wv = wa * (0.4 + r() * 0.8); x.fillStyle = bakeLit ? litWin(x, fx + sgn * sw * u - 0.8, wy + (yTopFar - yTop) * u, 1.6, 4.2) : bakeAfter ? "rgba(4,4,6,0.5)" : "rgba(120,140,170," + wv.toFixed(3) + ")"; x.fillRect(fx + sgn * sw * u - 0.8, wy + (yTopFar - yTop) * u, 1.6, 4.2); }
       }
     }
   }
@@ -3152,7 +3152,7 @@ function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
         if (q < missP + brokenP) { x.fillStyle = "rgba(0,0,0,0.34)"; x.fillRect(wx - 0.4, wy - 0.4, www + 0.8, whh + 0.8); continue; }
         if (q < missP + brokenP + boardP) { x.fillStyle = "rgba(24,20,16,0.55)"; x.fillRect(wx - 0.3, wy - 0.3, www + 0.6, whh + 0.6); continue; }
         const a = ly.winA * fv * (0.5 + r() * 0.8) * (ft === 1 ? 0.8 : 1);
-        x.fillStyle = bakeAfter ? "rgba(3,3,5,0.5)" : bakeFlash ? "rgba(150,172,212," + Math.min(0.6, a * 2.6).toFixed(3) + ")" : "rgba(120,140,170," + a.toFixed(3) + ")"; x.fillRect(wx, wy, www, whh); // after the blast: blown out; in a flash, what glass is left shows it
+        x.fillStyle = bakeLit ? litWin(x, wx, wy, www, whh) : bakeAfter ? "rgba(3,3,5,0.5)" : bakeFlash ? "rgba(150,172,212," + Math.min(0.6, a * 2.6).toFixed(3) + ")" : "rgba(120,140,170," + a.toFixed(3) + ")"; x.fillRect(wx, wy, www, whh); // after the blast: blown out; in a flash, what glass is left shows it
         if (near && ft !== 1 && !bakeAfter) { x.fillStyle = "rgba(170,190,220," + (a * 0.7).toFixed(3) + ")"; x.fillRect(wx, wy, www, 0.7); }
         pushSurvivor(wx, wy);
       }
@@ -3235,6 +3235,7 @@ function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
     for (const p of cps) x.lineTo(p[0] + 1, p[1]);
     x.stroke();
   }
+  if (bakeLit) beforeDots(x, li, bx, top, bw, baseY);
   x.restore(); // clip
 
   // outside the outline: a mast that came down across the roof edge, rubble where a collapse spilled
@@ -3250,6 +3251,7 @@ function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
     for (let i = 0; i <= 6; i++) x.lineTo(rx + rw * (i / 6), baseY - (i === 0 || i === 6 ? 1 : 3 + r() * 8));
     x.lineTo(rx + rw, baseY + ext); x.closePath(); x.fill();
   }
+  if (bakeLit && (o.broken || o.collapsed || o.hole || o.shell)) beforeWhole(x, ly, li, bx, top, bw, baseY, ext, col);
   x.restore(); // lean
   return out;
 }
@@ -3272,6 +3274,7 @@ function bakeBackdrop(mode) {
   const rd = after ? hashRng(4242) : null, rf = after ? hashRng(9090) : null, fires = [];
   let rq = rd; // the stream the cuts draw from: the ruin's own, but the far blast's new cuts take theirs apart so nothing else re-rolls
   bakeAfter = after;
+  beforeBakeMode(md);
   const c = document.createElement("canvas");
   c.width = Math.ceil(aw * SS); c.height = Math.ceil(ah * SS);
   const x = c.getContext("2d");
@@ -3323,6 +3326,7 @@ function bakeBackdrop(mode) {
     if (flash) for (let i = 0; i < 9; i++) softBlob(x, q() * aw, ah * (0.05 + q() * 0.3), aw * (0.06 + q() * 0.12), "72,84,112", 0.3 + q() * 0.3, 0.3 + q() * 0.25); // where the cloud is thin, the light inside it shows through
   }
   if (sil) x.clearRect(0, 0, aw, ah);
+  if (bakeLit) x.clearRect(0, 0, aw, ah);
 
   // ---- the city was far bigger than this: a few towers so tall and so far off that the cloud has their tops (own streams) ----
   if (md !== "silS") { // not in the airship's own plate: it and its lights pass in front of these
@@ -3345,13 +3349,14 @@ function bakeBackdrop(mode) {
         x.stroke();
         x.lineWidth = Math.max(0.5, 0.7 * ps); x.beginPath();
         for (let cx = ax + 7 * ps; cx < aw; cx += 7.5 * ps) { // the hangers: over the gap they hang loose, each a different length, a little off the plumb
-          const cy = cab(cx), gone = cx > g0 && cx < g1, u = qb();
+          const cy = cab(cx), gone = !bakeLit && cx > g0 && cx < g1, u = qb();
           if (dy - cy < 3) continue;
           x.moveTo(cx, cy); x.lineTo(cx + (gone ? (u - 0.5) * 3 : 0), gone ? cy + (dy - cy) * (0.3 + 0.55 * u) : dy);
         }
         x.stroke();
-        for (const [d0, d1] of [[ax, g0], [g1, aw + 2]]) { x.fillRect(d0, dy, d1 - d0, Math.max(1.4, 2.2 * ps)); x.fillRect(d0, dy + 3.6 * ps, d1 - d0, Math.max(0.7, 1 * ps)); for (let cx = d0 + 3; cx < d1; cx += 6 * ps) x.fillRect(cx, dy, Math.max(0.6, 0.8 * ps), 3.6 * ps); }
-        x.lineWidth = Math.max(1.2, 2 * ps); x.beginPath(); x.moveTo(g0 - 1, dy + 1); x.lineTo(g0 + 9 * ps, dy + 8 * ps); x.stroke(); // the last panel of the deck hanging down into the gap
+        for (const [d0, d1] of (bakeLit ? [[ax, aw + 2]] : [[ax, g0], [g1, aw + 2]])) { x.fillRect(d0, dy, d1 - d0, Math.max(1.4, 2.2 * ps)); x.fillRect(d0, dy + 3.6 * ps, d1 - d0, Math.max(0.7, 1 * ps)); for (let cx = d0 + 3; cx < d1; cx += 6 * ps) x.fillRect(cx, dy, Math.max(0.6, 0.8 * ps), 3.6 * ps); }
+        x.lineWidth = Math.max(1.2, 2 * ps); x.beginPath(); x.moveTo(g0 - 1, dy + 1); x.lineTo(g0 + 9 * ps, dy + 8 * ps); if (!bakeLit) x.stroke(); // the last panel of the deck hanging down into the gap
+        if (bakeLit) beforeBridgeLights(x, ax, aw, dy, pt, px, ps, cab);
       }
     }
     for (const [sx, hk] of [[0.035, 0.8], [0.105, 1], [0.205, 0.9], [0.275, 1.15], [0.345, 0.85], [0.505, 0.7], [0.80, 0.8], [0.975, 0.75]]) {
@@ -3379,6 +3384,7 @@ function bakeBackdrop(mode) {
         for (let by = gb - 5 * ps; by > gb - th0 * 0.5; by -= 7 * ps) x.fillRect(gx0, by, tw, Math.max(0.8, 1.6 * ps));
         x.fillRect(sx > 0.5 ? gx0 : gx0 + tw * 0.74, gb - th0 * 0.52, tw * 0.26, th0);
         x.restore();
+        if (bakeLit) beforeFarLights(x, gx0, tw, gb, th);
       }
     }
     x.globalAlpha = 1;
@@ -3409,6 +3415,7 @@ function bakeBackdrop(mode) {
     { base: 0.78, hMin: 0.11, hMax: 0.30, wMin: 30, wMax: 62, col: "#0c1119", winA: 0.12, haze: "18,24,36,0.18", clut: 0.35, gapK: 1.25, lots: 2 },
     { base: 0.90, hMin: 0.15, hMax: 0.34, wMin: 40, wMax: 84, col: "#05070c", winA: 0.13, haze: "12,16,26,0.12", clut: 0.45, gapK: 1.2, lots: 2 }
   ];
+  if (bakeLit) beforeLayers(layers);
   const towerX = aw * 0.66;
   let towerBaseY = ah * 0.60, towerFound = false;
   const wounds = { broken: 4, collapsed: 3, lean: 2, crack: 2, hole: 3, toppled: 3, stack: 1, board: 8 };
@@ -3509,6 +3516,7 @@ function bakeBackdrop(mode) {
         const tw = (li === 1 ? 18 : 30) + r() * 12, th = ah * (li === 1 ? 0.30 + r() * 0.10 : 0.36 + r() * 0.08);
         const dmgT = rd ? damage(li, bx + tw / 2, false) : null, cutT = dmgT && dmgT.v > 0.45 ? breakAt(bx, baseY - th, tw, baseY, dmgT) : null;
         drawTallTower(x, r, ly, li, bx, baseY - th, tw, baseY, ext);
+        if (bakeLit) beforeTall(x, ly, li, bx, baseY - th, tw, baseY, ext);
         if (cutT && fullAfter && B2HIT && B2HIT.rec && !dmgT.o) B2HIT.rec.push({ x: bx, w: tw, top: baseY - th, base: baseY, pts: cutT.pts, li, col: ly.col, haze: ly.haze, tall: true }); // what the far blast broke off, for the collapse to animate
         if (cutT) { breakEdge(cutT, bx, tw, baseY, ly.col); x.restore(); rubble(bx, tw, baseY, ly.col); if (dmgT.b2 > 0.6) skel(li, bx, tw, baseY - th, cutT, ly.col); }
         bx += tw + 6 + r() * 12; tallI++; continue;
@@ -3596,6 +3604,7 @@ function bakeBackdrop(mode) {
       }
     }
     // depth haze wash over everything behind this point
+    if (bakeLit) x.globalCompositeOperation = "source-atop";
     if (ly.haze && !sil) {
       const hzP = ly.haze.split(",").map(Number), hzC = hzP.slice(0, 3).map(v => flash ? Math.round(v * 2.1) : v).join(","), hzA = flash ? Math.min(0.72, hzP[3] * 1.55) : hzP[3]; // in the flash the mist between the rows glows, and every row stands dark in front of the one behind
       const hz = x.createLinearGradient(0, baseY - ah * 0.3, 0, baseY + ah * 0.12); // thickest at this row's feet, and gone a little below them: it never ends on a line
@@ -3608,6 +3617,7 @@ function bakeBackdrop(mode) {
       const qm = hashRng(808 + li * 131), hc = hzP.slice(0, 3).map(v => Math.round((v * 1.5 + 8) * (flash ? 1.9 : 1))).join(",");
       for (let i = 0; i < 9; i++) softBlob(x, qm() * aw, baseY - ah * (0.005 + qm() * 0.075), aw * (0.06 + qm() * 0.13), hc, (0.10 + qm() * 0.16) * (li === 4 ? 0.6 : 1), 0.14 + qm() * 0.1);
     }
+    if (bakeLit) { x.globalCompositeOperation = "source-over"; beforeStreet(x, li, baseY, aw, ah); }
     if (hR) x.restore();
   });
 
@@ -3627,6 +3637,7 @@ function bakeBackdrop(mode) {
   x.beginPath(); x.moveTo(hkX, crTop + 4); x.lineTo(hkX + 1.5, crTop + 4 + hkLen); x.stroke();
   x.fillStyle = "rgba(9,12,18,0.85)";
   x.save(); x.translate(hkX + 1.5, crTop + 4 + hkLen); x.rotate(0.07); x.fillRect(-7, 0, 14, 4.5); x.restore();
+  if (bakeLit) beforeCraneLight(x, crx, crTop, aw);
   if (hC) x.restore();
 
   // ---- what little is still lit on the ground: two pools, one of them under the failing streetlight ----
@@ -3666,6 +3677,7 @@ function bakeBackdrop(mode) {
   if (fullAfter) afterFires = fires;
   if (sil) { x.globalCompositeOperation = "source-in"; x.fillStyle = "#000"; x.fillRect(0, 0, aw, ah); bakeAfter = bakeFlash = false; return c; }
   // ---- ground fog bed and grade ----
+  if (bakeLit) x.globalCompositeOperation = "source-atop";
   const haze2 = x.createLinearGradient(0, ah * 0.74, 0, ah);
   haze2.addColorStop(0, "rgba(140,152,170,0)");
   haze2.addColorStop(1, "rgba(140,152,170,0.17)");
@@ -4636,6 +4648,7 @@ function drawCity(t, amp, dt, flashA) {
     g.fillStyle = sg; g.beginPath(); g.arc(tx, apH * 0.62, apW * 0.30, 0, 7); g.fill();
   }
 
+  drawBefore(t, dt);
   // steel blast shutter descending outside the glass
   if (shutterPos > 0.002) {
     const hgt = shutterPos * apH;
@@ -4658,19 +4671,20 @@ function drawCity(t, amp, dt, flashA) {
     if (sI > 0.01) drawSlatLight(t, bT, hgt, sI);
   }
 
+  beforeWater(t);
   // rain on the glass: only where the shutter is not covering it
   const shEdge = shutterPos * apH;
   const glassOpen = shutterPos < 0.3;
-  if (glassOpen && droplets.length < 90 && Math.random() < (0.02 + 0.07 * rk) * (1 - hellK))
+  if (glassOpen && droplets.length < 90 && Math.random() < (0.02 + 0.07 * rk) * (1 - hellK) * (1 - BEFORE.k))
     droplets.push({ x: Math.random() * apW, y: Math.random() * apH, r: 0.5 + Math.random() * 0.7, a: 0.04 + Math.random() * 0.06 });
   // a gust at squall strength throws a spatter across the glass all at once
-  if (!RM && glassOpen && !WX.spatDone && WX.gust > 0.55 * WX.gustA && WX.k > 0.45) {
+  if (!RM && glassOpen && !WX.spatDone && WX.gust > 0.55 * WX.gustA && WX.k > 0.45 && BEFORE.k < 0.3) {
     WX.spatDone = true;
     const n3 = 6 + Math.floor(WX.gust * 14), x0 = Math.random() * apW * 0.7;
     for (let i = 0; i < n3 && droplets.length < 110; i++)
       droplets.push({ x: x0 + Math.random() * apW * 0.3, y: Math.random() * apH, r: 0.6 + Math.random() * 0.9, a: 0.06 + Math.random() * 0.07 });
   }
-  if (!RM && glassOpen && runnels.length < 14 && Math.random() < (0.03 + 0.12 * rk) * (1 - hellK))
+  if (!RM && glassOpen && runnels.length < 14 && Math.random() < (0.03 + 0.12 * rk) * (1 - hellK) * (1 - BEFORE.k))
     runnels.push({ x: Math.random() * apW, y: Math.random() * apH * 0.2, sp: 15 + Math.random() * 30, ph: Math.random() * 6.28, ln: 16 + Math.random() * 42 });
   const wk = (t - wipeT) / 1.1;
   const bandX = wk >= 0 && wk <= 1.15 ? wk * (apW + 90) - 45 : null;
@@ -4789,6 +4803,7 @@ const HELL = { k: 0, fix: -1, gfix: -1, gDist: -1, gLook: 0, bL: null, bS: null,
 }
 function bloodMoonOn() { const B = BLOOD; B.sw = true; if (MOON.fixP < 0) MOON.fixP = 0.5; if (!B.keep) MOON.size = B.size; MOON.calcT = -1e9; } // the moon becomes the eclipse's own: full, twice the size, lower
 function bloodBusy(t) { // something else has the window or the room: the stay's eclipse waits for it
+  if (beforeBusy()) return true;
   const B = BLAST;
   return blastBusy(t) || (B.at >= 0 && B.t0 < -1e8) || (B.t0 > -1e8 && (!B.lifted || B.lock)) || (BLAST2.on && BLAST2.ph < 3) ||
     (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done);
@@ -5365,7 +5380,7 @@ function drawMoonRoom() { // in a clear spell the window's right reveal and the 
     g.restore();
   }
   if (M.room < 0.01) return;
-  const a = M.room * (1 - 0.92 * shutterPos) * (1 - 0.6 * BLIMP.dk);
+  const a = M.room * (1 - 0.92 * shutterPos) * (1 - 0.6 * BLIMP.dk) * (1 - BEFORE.k);
   if (a < 0.01) return;
   const { apX, apY, apW, apH } = L, rv = 16, rd = M.red, mix = (c, w) => c.map((v, i) => Math.round(v * (1 - rd) + w[i] * rd)).join(",");
   const c1 = mix([120, 134, 160], [150, 52, 30]), c2 = mix([130, 146, 176], [160, 56, 34]); // cold, or faintly red in the shadow
@@ -7323,6 +7338,401 @@ function stepStory(t, dt) {
   }
 }
 
+/* ---------- THE BEFORE (event block: the evening plate, the water on the glass, the sound; hooks are one line or a few words each elsewhere) ----------
+   For about a minute the window shows the same city on an evening before: dusk, every building whole, most windows lit, cars moving,
+   a low hum, a radio somewhere far off. It comes and goes as water on the glass: the rain thins, water runs down the pane until the
+   view is lost, and when it clears it is that evening. The room does not change. At the end the windows go out a few at a time, a
+   far siren rises, the water comes back, and when it clears the storm and the city as it is now are there again. Nothing explains it.
+   The plate is bakeBackdrop("lit"): the same city from the same streams with only colours changed (and the broken things drawn
+   whole from streams of their own), on a clear ground, laid over a dusk sky; made a piece at a time well before it is needed.
+   BEFORE.at is the story second it may start (set by the scheduler; -1 not this visit). It waits for any other event to be over.
+   Local test: ?before (6 s after the sound comes on) or ?before=N; on the live site only with &evtest=1. Every other event is off
+   in a test except after=N (the burned city), day=M and dark, which still run. */
+const BEFORE_LIVE = true;
+const BEFORE_MUSIC = 1; // the far radio's level: 1 as made, 0 turns it off
+const BF_IN = 5, BF_FULL = 60, BF_DARK = 12; // the water coming in; the evening (its last 12 s the windows going out); the water going out is about 9 s after that
+const BEFORE = { at: -1, u: -1, k: 0, w: 0, out: 0, done: false, test: false, tInit: false, marked: false,
+  st: 0, T: 0, bL: null, n: null, plate: null, pL: null, pAW: 0, bloom: null, lanes: null, wins: null, wi: 0,
+  cars: null, tc: null, spr: null, wt: null, bA: null, bB: null, rg: null, rgK: "", snd: null, wDuck: null, sDuck: null };
+var bakeLit = false, litPaint = false, litMasks = false, litRng = null, litList = null, litMark = 0; // (var: the painter reads these)
+{
+  const lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), q = location.search;
+  const m = (lh || /[?&]evtest=1\b/.test(q)) ? q.match(/[?&]before(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null;
+  if (m) {
+    BEFORE.at = m[1] !== undefined ? +m[1] : 6; BEFORE.test = true;
+    if (!/[?&]after\b/.test(q)) { BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; } // the evening alone, or over the burned city
+    RAID.at = -1; BLIMP.at = -1; BLAST2.on = false; BLOOD.on = false;
+    STORY.blackout = STORY.fastDark; if (!STORY.fast) { STORY.knock = false; STORY.card = false; } // (the hall is stopped on the first frame: it is set up further on)
+  }
+}
+function beforeBusy() { return BEFORE.u >= 0 && !BEFORE.done; } // from the first water on the glass until the storm is back
+function beforeBakeMode(md) { // the painter calls this first: "lit" is the evening; its rows in black (for what passes behind them) are drawn whole too
+  bakeLit = md === "lit" || (litMasks && md.startsWith("near")); litPaint = md === "lit";
+  litRng = bakeLit ? hashRng(19450815) : null; litList = litPaint ? [] : null; litMark = 0;
+}
+function litPush(x, wx, wy, ww, wh, col, a) { // remember a lit window so it can go out later (not one on a leaning building)
+  if (!litList) return;
+  const m = x.getTransform(); if (Math.abs(m.b) < 1e-6) litList.push({ x: wx, y: wy, w: ww, h: wh, o: Math.random(), col, a, li: -1 });
+}
+function litWin(x, wx, wy, ww, wh) { // a window that evening: most lit and warm, a few cold, some dark with the sky in them; each its own brightness
+  const q = litRng(), v = litRng(), c = litRng();
+  if (q < 0.3) return "rgba(58,64,96," + (0.2 + 0.2 * v).toFixed(3) + ")";
+  const col = c < 0.1 ? "190,208,250" : c < 0.2 ? "255,222,160" : c < 0.3 ? "250,150,84" : "255,186,112", a = 0.34 + 0.46 * v * v;
+  if (litPaint) litPush(x, wx, wy, ww, wh, col, a);
+  return "rgba(" + col + "," + a.toFixed(3) + ")";
+}
+function beforeLayers(ls) { const hz = [null, "74,72,110,0.42", "54,54,88,0.30", "36,37,62,0.2", "22,23,40,0.12"]; ls.forEach((l, i) => { if (l.haze) l.haze = hz[i]; }); } // the haze between the rows is the dusk's
+function beforeDots(x, li, bx, top, bw, baseY) { // the far rows have no windows at night (all dark): that evening, specks of light
+  if (li > 1 || li < 1) return;
+  const q = hashRng(Math.floor(bx * 41) + 9);
+  for (let wy = top + 3; wy < baseY - 2; wy += 5.5) for (let wx = bx + 2; wx < bx + bw - 2; wx += 4.5) {
+    const u = q(), c = q(), v = q();
+    if (u < 0.55) continue;
+    const col = c < 0.15 ? "190,208,250" : "255,190,118", a = 0.25 + 0.4 * v;
+    x.fillStyle = "rgba(" + col + "," + a.toFixed(3) + ")"; x.fillRect(wx, wy, 1.5, 1.8);
+    if (litPaint) litPush(x, wx, wy, 1.5, 1.8, col, a);
+  }
+}
+function beforeWhole(x, ly, li, bx, top, bw, baseY, ext, col) { // a building that is broken now, standing whole that evening, its windows lit (its own stream)
+  const q = hashRng(Math.floor(bx * 31) + li * 7), near = li >= 3, gx = near ? 9 : 7, gy = near ? 12 : 9, ww = near ? 3.4 : 2.6, wh = near ? 4.6 : 3.4;
+  const fg = x.createLinearGradient(0, top, 0, baseY);
+  fg.addColorStop(0, col); fg.addColorStop(0.18, col); fg.addColorStop(1, shade(col, -0.25));
+  x.fillStyle = fg; x.fillRect(bx, top, bw, baseY + ext - top);
+  x.fillStyle = "rgba(150,165,190,0.035)"; for (let wy = top + 3; wy < baseY; wy += gy) x.fillRect(bx, wy - 1, bw, 1);
+  for (let wy = top + 5; wy < baseY - 6; wy += gy) for (let wx = bx + 3; wx < bx + bw - 5; wx += gx) { if (q() < 0.06) continue; x.fillStyle = litWin(x, wx, wy, ww, wh); x.fillRect(wx, wy, ww, wh); }
+  x.strokeStyle = "rgba(150,168,196,0.09)"; x.lineWidth = 1; x.beginPath(); x.moveTo(bx, top + 0.6); x.lineTo(bx + bw, top + 0.6); x.stroke();
+}
+function beforeTall(x, ly, li, bx, top, bw, baseY, ext) { // a tall tower: that evening its top is clear against the sky, not lost in cloud
+  const q = hashRng(Math.floor(bx * 13) + 5), bh = baseY - top, cw = bw * (0.55 + 0.25 * q()), ch = bh * (0.1 + 0.08 * q()), col = ly.col;
+  const fg = x.createLinearGradient(0, top, 0, baseY); fg.addColorStop(0, col); fg.addColorStop(1, shade(col, -0.25));
+  x.fillStyle = fg; x.fillRect(bx, top + ch, bw, bh - ch + ext); x.fillRect(bx + (bw - cw) / 2, top, cw, ch + 1);
+  for (let wy = top + ch + 4; wy < baseY - 6; wy += 9) for (let wx = bx + 3; wx < bx + bw - 5; wx += 7) { if (q() < 0.12) continue; x.fillStyle = litWin(x, wx, wy, 2.6, 3.4); x.fillRect(wx, wy, 2.6, 3.4); }
+  if (litPaint) { x.fillStyle = "rgba(255,74,52,0.8)"; x.fillRect(bx + bw / 2 - 1, top - 2, 2, 2); }
+}
+function beforeStreet(x, li, baseY, aw, ah) { // after each row: the street at its feet, lit (the rows in front cover most of it)
+  if (!litPaint) return;
+  if (litList) { for (let i = litMark; i < litList.length; i++) litList[i].li = li; litMark = litList.length; } // which row each window is in
+  if (li < 1) return;
+  const q = hashRng(2024 + li * 17), ps = clamp(ah / 540, 0.5, 1), y = baseY + (li >= 3 ? 2.5 : 1.5) * ps;
+  const bg = x.createLinearGradient(0, y - 7 * ps, 0, y + 5 * ps);
+  bg.addColorStop(0, "rgba(255,170,96,0)"); bg.addColorStop(0.6, "rgba(255,170,96," + [0, 0.06, 0.09, 0.11, 0.12][li] + ")"); bg.addColorStop(1, "rgba(255,170,96,0)");
+  if (li < 4) { x.fillStyle = bg; x.fillRect(0, y - 7 * ps, aw, 12 * ps); } // (the nearest street: only its lamps, here and there)
+  const step = [0, 9, 13, 18, 70][li] * ps;
+  for (let lx = q() * step; lx < aw; lx += step * (0.8 + 0.4 * q())) {
+    const a = (li === 1 ? 0.35 : li === 4 ? 0.4 : 0.6) * (0.7 + 0.3 * q());
+    softBlob(x, lx, y, (li >= 3 ? 7 : 4.5) * ps, "255,176,92", 0.1 * a, 1);
+    x.fillStyle = "rgba(255,206,140," + a.toFixed(3) + ")"; x.fillRect(lx - 0.6, y - 0.6, 1.2, 1.2);
+  }
+}
+function beforeBridgeLights(x, ax, aw, dy, pt, px, ps, cab) { // the bridge whole, its deck lamps lit and a string of lights along the cable
+  if (!litPaint) return;
+  const q = hashRng(8129);
+  for (let cx = ax + 4 * ps; cx < aw; cx += 7 * ps) { x.fillStyle = "rgba(255,200,130," + (0.5 + 0.3 * q()).toFixed(3) + ")"; x.fillRect(cx - 0.6, dy - 1.2 * ps, 1.2, 1.2); }
+  x.fillStyle = "rgba(235,232,220,0.42)";
+  for (let cx = ax + 6 * ps; cx < aw; cx += 11 * ps) x.fillRect(cx - 0.5, cab(cx) - 0.5, 1, 1);
+  x.fillStyle = "rgba(255,70,50,0.85)"; x.fillRect(px - 1, pt - 4 * ps, 2, 2);
+}
+function beforeFarLights(x, gx0, tw, gb, th) { // the towers far off: a few lights, faint in the haze
+  if (!litPaint) return;
+  const q = hashRng(Math.floor(gx0 * 17) + 3);
+  for (let wy = gb - th * 0.78; wy < gb - 4; wy += 4.5) for (let wx = gx0 + 2; wx < gx0 + tw - 2; wx += 4) if (q() < 0.3) { x.fillStyle = "rgba(255,196,130," + (0.1 + 0.18 * q()).toFixed(3) + ")"; x.fillRect(wx, wy, 1.2, 1.6); }
+}
+function beforeCraneLight(x, crx, crTop, aw) { // the crane is working: a lamp on the trolley and a red light on top
+  if (!litPaint) return;
+  softBlob(x, crx + aw * 0.08, crTop + 6, 6, "255,210,150", 0.25, 1);
+  x.fillStyle = "rgba(255,226,180,0.8)"; x.fillRect(crx + aw * 0.08 - 0.8, crTop + 5, 1.6, 1.6);
+  x.fillStyle = "rgba(255,70,50,0.8)"; x.fillRect(crx - 1, crTop - 10, 2, 2);
+}
+function beforeBake(t) { // the plates, a piece at a time on a timer (never in the bomb's seconds), again after a resize
+  const B = BEFORE;
+  if (B.bL !== L) { B.bL = L; B.st = 0; B.n = {}; clearTimeout(B.T); B.T = 0; }
+  if (B.st >= 6 || B.T) return;
+  const hold = blastBusy(t) || (BLAST.at >= 0 && BLAST.t0 < -1e8 && BLAST.at - BLAST.on < 6) || BLAST2.rv || (BLAST2.on && BLAST2.ph === 1 && !BLAST2.hit);
+  if (hold) return;
+  B.T = setTimeout(() => {
+    B.T = 0;
+    if (!L || B.bL !== L) return;
+    const n = B.n;
+    if (B.st === 0) { n.lit = bakeVariant("lit"); n.wins = litList || []; litList = null; }
+    else if (B.st <= 4) { litMasks = true; try { n["m" + B.st] = bakeVariant("near" + B.st); } finally { litMasks = false; } }
+    else beforeCompose(n);
+    B.st++;
+  }, B.st ? 200 : 700);
+}
+function beforeCompose(n) { // the dusk sky, the lit city over it, the glow of its windows; which windows show (for going out); the lanes for the cars
+  const B = BEFORE, aw = L.apW, ah = L.apH, lit = n.lit, sc = lit.width / aw, far = ah * 0.52, ps = clamp(ah / 540, 0.5, 1);
+  const c = document.createElement("canvas"); c.width = lit.width; c.height = lit.height;
+  const x = c.getContext("2d"); x.scale(sc, sc);
+  const sk = x.createLinearGradient(0, 0, 0, far); // deep blue overhead going down to a low band of dusty rose and amber: no sun
+  for (const [p, col] of [[0, "#070c1e"], [0.3, "#0e1734"], [0.52, "#1b244c"], [0.68, "#323863"], [0.8, "#53476b"], [0.9, "#7a5668"], [0.97, "#9c6a5e"], [1, "#a8755a"]]) sk.addColorStop(p, col);
+  x.fillStyle = sk; x.fillRect(0, 0, aw, far + 1);
+  const gd = x.createLinearGradient(0, far, 0, ah);
+  for (const [p, col] of [[0, "#5a4658"], [0.1, "#2a2438"], [0.4, "#141526"], [1, "#0a0b14"]]) gd.addColorStop(p, col);
+  x.fillStyle = gd; x.fillRect(0, far, aw, ah - far);
+  const q = hashRng(1939);
+  for (let i = 0; i < 16; i++) { const sx = q() * aw, sy = q() * ah * 0.17, a = 0.16 + 0.38 * q() * q(); x.fillStyle = "rgba(220,226,255," + a.toFixed(3) + ")"; x.fillRect(sx, sy, 1, 1); } // the first stars, high up
+  for (let i = 0; i < 7; i++) { // thin high cloud, long and flat, the underside catching a little of what is left of the light
+    const cx = q() * aw, cy = ah * (0.1 + q() * 0.24), r = aw * (0.1 + 0.16 * q());
+    softBlob(x, cx, cy, r, "22,26,54", 0.3 + 0.2 * q(), 0.03 + 0.03 * q());
+    softBlob(x, cx + r * 0.1, cy + 2, r * 0.8, "160,104,116", 0.06 + 0.06 * q(), 0.02 + 0.015 * q());
+  }
+  softBlob(x, aw * (0.25 + 0.3 * q()), far, aw * 0.8, "196,116,88", 0.2, 0.16); // where the sun went down, long gone
+  softBlob(x, aw * 0.5, far + ah * 0.03, aw * 0.75, "255,168,108", 0.09, 0.2); // the city's own light in the haze over it
+  x.drawImage(lit, 0, 0, aw, ah);
+  const gb = x.createLinearGradient(0, ah * 0.72, 0, ah); gb.addColorStop(0, "rgba(6,7,14,0)"); gb.addColorStop(1, "rgba(6,7,14,0.42)"); // the feet of the near rows in shadow
+  x.fillStyle = gb; x.fillRect(0, ah * 0.72, aw, ah * 0.28);
+  const tw = anchors.tower; // the siren on its mast, still and dark: it was there then too
+  if (tw) { const s = clamp(ah * 0.022, 5.5, 11), hy = tw.topY - s * 1.05; x.fillStyle = "#0b101c"; x.fillRect(tw.x - s * 0.55, hy - s * 0.62, s * 1.1, s * 1.24); x.beginPath(); x.moveTo(tw.x + s * 0.4, hy - s * 0.3); x.lineTo(tw.x + s * 2.2, hy - s * 0.7); x.lineTo(tw.x + s * 2.2, hy + s * 0.7); x.lineTo(tw.x + s * 0.4, hy + s * 0.3); x.closePath(); x.fill(); x.fillRect(tw.x - 1, hy + s * 0.6, 2, tw.topY - hy); }
+  // the windows that show (not behind a nearer row): only those go out one by one; and their glow
+  const rd = [n.m2, n.m3, n.m4].map(m => m ? { d: m.getContext("2d").getImageData(0, 0, m.width, m.height).data, w: m.width, h: m.height, s: m.width / aw } : null);
+  const hid = (M, px, py) => { const ix = Math.floor(px * M.s), iy = Math.floor(py * M.s); return ix >= 0 && iy >= 0 && ix < M.w && iy < M.h && M.d[(iy * M.w + ix) * 4 + 3] > 24; };
+  const wins = [];
+  for (const w of n.wins) {
+    const M = w.li >= 1 && w.li <= 3 ? rd[w.li - 1] : null;
+    if (w.li < 1 && w.li !== -1) continue;
+    if (M && (hid(M, w.x + 0.3, w.y + 0.3) || hid(M, w.x + w.w - 0.3, w.y + 0.3) || hid(M, w.x + 0.3, w.y + w.h - 0.3) || hid(M, w.x + w.w - 0.3, w.y + w.h - 0.3) || hid(M, w.x + w.w / 2, w.y + w.h / 2))) continue;
+    if (w.li < 0) continue;
+    wins.push(w);
+  }
+  wins.sort((a, b) => a.o - b.o);
+  const bs = 0.2, bl = document.createElement("canvas"); bl.width = Math.ceil(aw * bs); bl.height = Math.ceil(ah * bs);
+  const bx = bl.getContext("2d"); bx.scale(bs, bs); bx.globalCompositeOperation = "lighter";
+  for (const w of wins) { bx.fillStyle = "rgba(" + w.col + "," + (w.a * 0.3).toFixed(3) + ")"; bx.fillRect(w.x - w.w, w.y - w.h * 0.5, w.w * 3, w.h * 2); }
+  const b2 = document.createElement("canvas"); b2.width = Math.ceil(bl.width / 3); b2.height = Math.ceil(bl.height / 3);
+  const b2x = b2.getContext("2d"); b2x.imageSmoothingQuality = "high"; b2x.drawImage(bl, 0, 0, b2.width, b2.height);
+  bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalAlpha = 0.9; bx.imageSmoothingQuality = "high"; bx.drawImage(b2, 0, 0, bl.width, bl.height);
+  B.plate = c; B.pL = L; B.pAW = aw; B.bloom = bl; B.wins = wins; B.wi = 0; B.cars = null; B.n = null;
+  B.lanes = [{ y: ah * 0.506 - 1.2 * ps, x0: aw * 0.772, x1: aw, m: n.m1, n: 6, v0: 8 }, { y: ah * 0.68 + 1.2 * ps, x0: 0, x1: aw, m: n.m3, n: 12, v0: 7 }, { y: ah * 0.78 + 2.2 * ps, x0: 0, x1: aw, m: n.m4, n: 14, v0: 9 }];
+}
+function beforeDarken() { // the windows going out, a few at a time: painted out on the plate itself as their moment comes
+  const B = BEFORE, ws = B.wins;
+  if (!ws || !B.plate || B.wi >= ws.length || ws[B.wi].o > B.out) return;
+  const x = B.plate.getContext("2d"), sc = B.plate.width / B.pAW, dk = [null, "52,52,84", "36,37,62", "24,25,42", "14,16,28"];
+  x.setTransform(sc, 0, 0, sc, 0, 0);
+  while (B.wi < ws.length && ws[B.wi].o <= B.out) { const w = ws[B.wi++]; x.fillStyle = "rgba(" + dk[w.li] + ",0.9)"; x.fillRect(w.x, w.y, w.w, w.h); }
+}
+function beforeSprite(rgb) { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"), gr = x.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, "rgba(" + rgb + ",1)"); gr.addColorStop(0.22, "rgba(" + rgb + ",0.5)"); gr.addColorStop(1, "rgba(" + rgb + ",0)"); x.fillStyle = gr; x.fillRect(0, 0, 16, 16); return c; }
+function drawBefore(t, dt) { // in drawCity, over everything outside, before the shutter: the evening
+  const B = BEFORE;
+  if (B.u < 0 || B.done || B.k < 0.002 || !B.plate) return;
+  const { apW, apH } = L, ps = clamp(apH / 540, 0.5, 1);
+  beforeDarken();
+  g.globalAlpha = B.k; g.drawImage(B.plate, 0, 0, apW, apH);
+  g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = B.k * 0.5 * (1 - 0.9 * B.out); g.drawImage(B.bloom, 0, 0, apW, apH); g.restore();
+  if (!B.spr) B.spr = [beforeSprite("255,232,196"), beforeSprite("255,62,40")];
+  for (const b of anchors.blink) { const on = Math.sin(t * 1.9 + b.ph * 3); if (on < 0.2) continue; g.globalAlpha = B.k * Math.min(1, on * 1.4); g.drawImage(B.spr[1], b.x - 4 * ps, b.y - 4 * ps, 8 * ps, 8 * ps); } // the red lights on the mast and the tall roofs, slow
+  const a = B.k * (1 - 0.75 * B.out);
+  if (B.pL === L && B.lanes && a > 0.01) { // cars: headlights one way, tail lights the other, behind whatever stands in front of their street
+    const lanes = B.lanes, s = Math.min(2, DPR), tw = Math.ceil(apW * s), th = Math.ceil(apH * s), hh = 6 * ps;
+    if (!B.cars) { B.cars = []; lanes.forEach((ln, i) => { for (let j = 0; j < ln.n; j++) { const d = Math.random() < 0.5 ? -1 : 1; B.cars.push({ l: i, x: ln.x0 + Math.random() * (ln.x1 - ln.x0), v: d * (ln.v0 + Math.random() * ln.v0) * ps }); } }); }
+    if (!B.tc || B.tc.width !== tw || B.tc.height !== th) { B.tc = document.createElement("canvas"); B.tc.width = tw; B.tc.height = th; }
+    const x = B.tc.getContext("2d"), box = ln => { const sx = Math.max(0, ln.x0 - 8), sy = Math.max(0, ln.y - hh); return [sx, sy, Math.min(apW, ln.x1 + 8) - sx, Math.min(apH, ln.y + hh) - sy]; };
+    x.setTransform(s, 0, 0, s, 0, 0); x.globalCompositeOperation = "source-over";
+    for (const ln of lanes) { const [sx, sy, sw, sh] = box(ln); x.clearRect(sx, sy, sw, sh); }
+    for (const cr of B.cars) {
+      const ln = lanes[cr.l]; if (!RM) cr.x += cr.v * dt;
+      if (cr.x < ln.x0 - 6) cr.x = ln.x1 + 6; else if (cr.x > ln.x1 + 6) cr.x = ln.x0 - 6;
+      const tail = cr.v > 0, y = ln.y + (tail ? -0.7 : 0.7) * ps, r = 3 * ps, sp = B.spr[tail ? 1 : 0];
+      x.globalAlpha = tail ? 0.5 : 0.7; x.drawImage(sp, cr.x - r, y - r, 2 * r, 2 * r); x.drawImage(sp, cr.x + 1.5 * ps - r, y - r, 2 * r, 2 * r);
+    }
+    x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
+    for (const ln of lanes) if (ln.m) { const [sx, sy, sw, sh] = box(ln), ms = ln.m.width / B.pAW; x.drawImage(ln.m, sx * ms, sy * ms, sw * ms, sh * ms, sx, sy, sw, sh); }
+    x.globalCompositeOperation = "source-over";
+    g.globalAlpha = a;
+    for (const ln of lanes) { const [sx, sy, sw, sh] = box(ln); if (sw > 1 && sh > 1) g.drawImage(B.tc, sx * s, sy * s, sw * s, sh * s, sx, sy, sw, sh); }
+  }
+  g.globalAlpha = 1;
+}
+function beforeWaterTile() { // water running down the pane: wandering streams, each with a bright edge and a dark one (it tiles top to bottom)
+  const c = document.createElement("canvas"); c.width = 256; c.height = 512;
+  const x = c.getContext("2d"), q = hashRng(5150); x.lineCap = "round";
+  const wander = (x0, k, ph, amp, k2, ph2) => y => x0 + amp * Math.sin(y / 512 * 6.2832 * k + ph) + amp * 0.5 * Math.sin(y / 512 * 6.2832 * k2 + ph2);
+  const path = (fx, dx) => { x.beginPath(); for (let y = -8; y <= 520; y += 6) { const xx = fx(y) + dx; if (y === -8) x.moveTo(xx, y); else x.lineTo(xx, y); } x.stroke(); };
+  for (let i = 0; i < 10; i++) { const fx = wander(q() * 256, 1 + Math.floor(q() * 2), q() * 6.28, 3 + q() * 6, 3 + Math.floor(q() * 3), q() * 6.28); x.lineWidth = 10 + q() * 26; x.strokeStyle = "rgba(200,212,232," + (0.015 + q() * 0.03).toFixed(3) + ")"; path(fx, 0); } // sheets of it, wide and thin
+  for (let i = 0; i < 34; i++) { // the streams: few bright, most faint, each wandering its own way
+    const fx = wander(q() * 256, 1 + Math.floor(q() * 3), q() * 6.28, 1.5 + q() * 5, 4 + Math.floor(q() * 4), q() * 6.28), wd = 0.7 + q() * q() * 3.2, a = 0.02 + Math.pow(q(), 2.2) * 0.13;
+    x.lineWidth = wd; x.strokeStyle = "rgba(8,12,20," + (a * 0.6).toFixed(3) + ")"; path(fx, wd * 0.45);
+    x.lineWidth = wd * 0.7; x.strokeStyle = "rgba(220,230,246," + a.toFixed(3) + ")"; path(fx, 0);
+    x.lineWidth = Math.max(0.5, wd * 0.25); x.strokeStyle = "rgba(240,246,255," + Math.min(1, a * 1.5).toFixed(3) + ")"; path(fx, -wd * 0.2);
+    for (let j = 0, nb = Math.floor(q() * 4); j < nb; j++) { const by = q() * 512; x.fillStyle = "rgba(236,242,252," + Math.min(0.5, a * 2.2).toFixed(3) + ")"; x.beginPath(); x.arc(fx(by), by, wd * 0.9 + 0.6, 0, 7); x.fill(); } // a bead running down it
+  }
+  return c;
+}
+function beforeWater(t) { // in drawCity, before the drops on the glass: a sheet of water thickens until the view is lost, then thins
+  const B = BEFORE, w = B.w;
+  if (B.u < 0 || B.done || w < 0.004) return;
+  const { apW, apH } = L, m = g.getTransform();
+  if (!RM && Math.abs(m.b) < 1e-6 && Math.abs(m.c) < 1e-6 && m.a > 0 && m.d > 0) { // the view through it: what is out there, soft (a small copy blown back up)
+    const sx0 = Math.max(0, m.e), sy0 = Math.max(0, m.f), sx1 = Math.min(cv.width, m.e + apW * m.a), sy1 = Math.min(cv.height, m.f + apH * m.d);
+    if (sx1 - sx0 > 16 && sy1 - sy0 > 16) {
+      const bw = Math.max(4, Math.ceil((sx1 - sx0) / 6)), bh = Math.max(4, Math.ceil((sy1 - sy0) / 6));
+      if (!B.bA || B.bA.width !== bw || B.bA.height !== bh) { B.bA = document.createElement("canvas"); B.bA.width = bw; B.bA.height = bh; B.bB = document.createElement("canvas"); B.bB.width = Math.max(2, Math.ceil(bw / 4)); B.bB.height = Math.max(2, Math.ceil(bh / 4)); }
+      const ax = B.bA.getContext("2d"), bx = B.bB.getContext("2d");
+      ax.imageSmoothingQuality = bx.imageSmoothingQuality = "high";
+      ax.drawImage(cv, sx0, sy0, sx1 - sx0, sy1 - sy0, 0, 0, bw, bh); bx.drawImage(B.bA, 0, 0, B.bB.width, B.bB.height);
+      const dx = (sx0 - m.e) / m.a, dy = (sy0 - m.f) / m.d, dw = (sx1 - sx0) / m.a, dh = (sy1 - sy0) / m.d;
+      g.globalAlpha = Math.min(1, w * 1.3); g.drawImage(B.bA, dx, dy, dw, dh);
+      g.globalAlpha = Math.min(1, w * w); g.drawImage(B.bB, dx, dy, dw, dh);
+    }
+  }
+  const k = B.k, mr = Math.round(96 + 30 * k), mg = Math.round(108 + 2 * k), mb = Math.round(128 - 2 * k); // the mist on it takes the colour of the light behind
+  g.globalAlpha = 1; g.fillStyle = "rgba(" + mr + "," + mg + "," + mb + "," + (0.32 * w).toFixed(3) + ")"; g.fillRect(0, 0, apW, apH);
+  if (!B.wt) B.wt = beforeWaterTile();
+  const o1 = RM ? 100 : (t * 46) % 512, o2 = RM ? 300 : (t * 83 + 200) % 512;
+  g.globalAlpha = 0.75 * w; for (let tx = 0; tx < apW; tx += 256) { g.drawImage(B.wt, tx, o1 - 512); g.drawImage(B.wt, tx, o1); }
+  g.globalAlpha = 0.4 * w; for (let tx = -128; tx < apW; tx += 333) { g.drawImage(B.wt, tx, o2 - 666, 333, 666); g.drawImage(B.wt, tx, o2, 333, 666); }
+  g.globalAlpha = 1;
+}
+function drawBeforeRoom() { // the room: a faint warm light from the window in place of the cold one
+  const B = BEFORE;
+  if (B.k < 0.01 || !L) return;
+  const a = B.k * (1 - 0.88 * shutterPos) * (1 - 0.6 * B.out), key = W + "x" + H;
+  if (a < 0.01) return;
+  if (B.rgK !== key) {
+    const cx = L.apX + L.apW / 2, cy = L.apY + L.apH * 0.6, gr = g.createRadialGradient(cx, cy, Math.min(L.apW, L.apH) * 0.3, cx, cy, Math.max(W, H) * 0.62);
+    for (const [p, v] of [[0, 1], [0.3, 0.5], [0.7, 0.14], [1, 0]]) gr.addColorStop(p, "rgba(40,28,26," + v + ")");
+    B.rg = gr; B.rgK = key;
+  }
+  const { apX, apY, apW, apH } = L, rv = 16;
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(apX, apY, apW, apH); g.clip("evenodd"); // never over the glass
+  g.globalCompositeOperation = "lighter"; g.globalAlpha = a; g.fillStyle = B.rg; g.fillRect(0, 0, W, H);
+  g.globalAlpha = 1; g.fillStyle = "rgba(150,108,92," + (0.05 * a).toFixed(3) + ")";
+  for (const sx of [0, 1]) { const x0 = apX + sx * apW, x1 = x0 + (sx ? -rv : rv); g.beginPath(); g.moveTo(x0, apY); g.lineTo(x1, apY + rv * 0.6); g.lineTo(x1, apY + apH - rv * 0.6); g.lineTo(x0, apY + apH); g.closePath(); g.fill(); }
+  if (L.sill) { g.fillStyle = "rgba(170,120,96," + (0.07 * a).toFixed(3) + ")"; g.fillRect(apX - 10, L.sill.y, apW + 20, L.sill.tt); }
+  g.restore();
+}
+/* the sound: the storm and the siren duck (gains spliced in after the weather gate and after the siren's volume, so the knobs still
+   work), and that evening's sound goes in through the same muffling as the outside: a low hum, far traffic and a car now and then,
+   a radio several rooms away (BEFORE_MUSIC), and at the end a far siren rising, low and soft. Unheard by ear when written: kept low */
+function beforeSndStart() {
+  const B = BEFORE;
+  if (!built || !ctx || B.snd) return;
+  const c = ctx, now = c.currentTime;
+  try {
+    if (!B.wDuck) { const d = new GainNode(c, { gain: 1 }); N.ambW.connect(d); d.connect(N.worldLp); N.ambW.disconnect(N.worldLp); B.wDuck = d; }
+    if (!B.sDuck) { const d = new GainNode(c, { gain: 1 }); N.sirenVol.connect(d); d.connect(N.worldLp); N.sirenVol.disconnect(N.worldLp); B.sDuck = d; }
+  } catch (e) {}
+  const nb = noiseKept(5.3), vol = new GainNode(c, { gain: stormVol }); vol.connect(N.worldLp);
+  const srcs = [], src = off => { const s = new AudioBufferSourceNode(c, { buffer: nb, loop: true }); s.start(now, off); srcs.push(s); return s; };
+  const osc = (f, type) => { const o = new OscillatorNode(c, { type: type || "sine", frequency: f }); o.start(now); srcs.push(o); return o; };
+  const hum = new GainNode(c, { gain: 0 }); hum.connect(vol); // the city: a low hum under everything
+  src(0.3).connect(new BiquadFilterNode(c, { type: "lowpass", frequency: 140, Q: 0.5 })).connect(new GainNode(c, { gain: 0.25 })).connect(hum);
+  const dr = new GainNode(c, { gain: 0.004 }); osc(57).connect(dr); osc(85.5).connect(new GainNode(c, { gain: 0.5 })).connect(dr); dr.connect(new BiquadFilterNode(c, { type: "lowpass", frequency: 200 })).connect(hum);
+  const trf = new GainNode(c, { gain: 0 }); trf.connect(vol); // far traffic: a wash that swells and falls, slowly
+  const sw = new GainNode(c, { gain: 0.14 }), lf = osc(0.061), lfg = new GainNode(c, { gain: 0.05 }); lf.connect(lfg).connect(sw.gain);
+  src(2.1).connect(new BiquadFilterNode(c, { type: "bandpass", frequency: 520, Q: 0.45 })).connect(new BiquadFilterNode(c, { type: "lowpass", frequency: 1300, Q: 0.4 })).connect(sw).connect(trf);
+  const radio = new GainNode(c, { gain: 1 }), musG = new GainNode(c, { gain: 0 }); // the radio, through a small speaker and some walls
+  const hp = new BiquadFilterNode(c, { type: "highpass", frequency: 420, Q: 0.7 }), lp1 = new BiquadFilterNode(c, { type: "lowpass", frequency: 1800, Q: 0.6 }), lp2 = new BiquadFilterNode(c, { type: "lowpass", frequency: 950, Q: 0.4 });
+  radio.connect(hp).connect(lp1).connect(lp2).connect(musG);
+  const dl = new DelayNode(c, { maxDelayTime: 0.5, delayTime: 0.11 }), fb = new GainNode(c, { gain: 0.28 }); lp2.connect(dl); dl.connect(fb).connect(dl); dl.connect(musG);
+  musG.connect(vol);
+  const wow = new GainNode(c, { gain: 7 }); osc(0.43).connect(wow); const fl = new GainNode(c, { gain: 2 }); osc(5.3).connect(fl).connect(wow); // the speed of it wanders a little
+  B.snd = { vol, hum, trf, radio, musG, wow, nb, srcs, sc: beforeScore(), qi: 0, carU: 6, sir: null, lt: -9, city: 0 };
+}
+function beforeScore() { // a slow waltz in A minor, twice through: a low note on the beat, the chord on two and three, a plain tune over it
+  const f = m => 440 * Math.pow(2, (m - 69) / 12), bar = 3.3, ev = [];
+  const prog = [[45, [57, 60, 64]], [50, [57, 62, 65]], [43, [55, 59, 62]], [48, [55, 60, 64]], [41, [57, 60, 65]], [50, [57, 62, 65]], [40, [56, 59, 64]], [45, [57, 60, 64]]];
+  const mel = [[76, 72, 69], [77, 76, 74], [74, 71, 67], [76, 74, 72], [72, 69, 65], [74, 72, 69], [71, 68, 64], [69, -1, -1]];
+  for (let r = 0; r < 2; r++) for (let b = 0; b < 8; b++) {
+    const t0 = (r * 8 + b) * bar, [bs, ch] = prog[b];
+    ev.push({ t: t0, f: f(bs), d: bar * 0.6, v: 0.5, k: "triangle" });
+    for (const bt of [1, 2]) for (const nn of ch) ev.push({ t: t0 + bt * bar / 3, f: f(nn), d: bar / 3 * 0.85, v: 0.14, k: "sine" });
+    mel[b].forEach((nn, i) => { if (nn > 0) ev.push({ t: t0 + i * bar / 3 + 0.02, f: f(nn), d: i === 0 ? bar / 3 * 1.3 : bar / 3 * 0.9, v: 0.3, k: "triangle" }); });
+  }
+  return ev.sort((a, b) => a.t - b.t);
+}
+function beforeNote(S2, e, at) {
+  const c = ctx, o = new OscillatorNode(c, { type: e.k, frequency: e.f }), gn = new GainNode(c, { gain: 0 });
+  S2.wow.connect(o.detune);
+  gn.gain.setValueAtTime(0, at); gn.gain.linearRampToValueAtTime(e.v, at + 0.05); gn.gain.setTargetAtTime(e.v * 0.45, at + 0.05, e.d * 0.5); gn.gain.setTargetAtTime(0, at + e.d, 0.22);
+  o.connect(gn).connect(S2.radio); o.start(at); o.stop(at + e.d + 1.6);
+  o.onended = () => { try { S2.wow.disconnect(o.detune); gn.disconnect(); } catch (er) {} };
+}
+function beforeCar(S2, at) { // a car going by somewhere below: a soft rise and fall of tyre noise, crossing
+  const c = ctx, s = new AudioBufferSourceNode(c, { buffer: S2.nb, loop: true }), f0 = 380 + Math.random() * 260;
+  const bp = new BiquadFilterNode(c, { type: "bandpass", frequency: f0, Q: 0.7 }), lp = new BiquadFilterNode(c, { type: "lowpass", frequency: 1100, Q: 0.4 }), gn = new GainNode(c, { gain: 0 }), p = new StereoPannerNode(c, { pan: 0 });
+  const len = 4 + Math.random() * 3, pk = 0.2 + Math.random() * 0.2, d = Math.random() < 0.5 ? -1 : 1;
+  bp.frequency.setValueAtTime(f0 * 1.06, at); bp.frequency.linearRampToValueAtTime(f0 * 0.94, at + len);
+  gn.gain.setValueAtTime(0, at); gn.gain.linearRampToValueAtTime(pk, at + len * 0.5); gn.gain.linearRampToValueAtTime(0, at + len);
+  p.pan.setValueAtTime(-0.5 * d, at); p.pan.linearRampToValueAtTime(0.5 * d, at + len);
+  s.connect(bp).connect(lp).connect(gn).connect(p).connect(S2.trf); s.start(at, Math.random() * 3); s.stop(at + len + 0.1);
+}
+function beforeFarSiren(S2, at, end) { // far off, as the lights go out: two low tones winding up together, soft, an echo behind them
+  const c = ctx, lp = new BiquadFilterNode(c, { type: "lowpass", frequency: 520, Q: 0.3 }), lp2 = new BiquadFilterNode(c, { type: "lowpass", frequency: 800, Q: 0.3 }), gn = new GainNode(c, { gain: 0 }), pan = new StereoPannerNode(c, { pan: 0.3 });
+  const dl = new DelayNode(c, { maxDelayTime: 1, delayTime: 0.43 }), fb = new GainNode(c, { gain: 0.3 }), dlp = new BiquadFilterNode(c, { type: "lowpass", frequency: 420 }), wet = new GainNode(c, { gain: 0.6 });
+  const os = [1, 1.2].map(r => { const o = new OscillatorNode(c, { type: "sawtooth", frequency: 100 * r }); o.frequency.setValueAtTime(100 * r, at); o.frequency.exponentialRampToValueAtTime(300 * r, at + 7); o.frequency.setTargetAtTime(150 * r, end, 3); o.connect(lp); o.start(at); o.stop(end + 9); return o; });
+  lp.connect(lp2).connect(gn); gn.connect(pan); gn.connect(dl); dl.connect(dlp).connect(fb).connect(dl); dlp.connect(wet).connect(pan); pan.connect(S2.vol);
+  gn.gain.setValueAtTime(0, at); gn.gain.linearRampToValueAtTime(0.03, at + 7); gn.gain.setValueAtTime(0.03, end); gn.gain.linearRampToValueAtTime(0, end + 6);
+  return os;
+}
+function beforeSndStep(t, u, E) {
+  const B = BEFORE, S2 = B.snd;
+  if (!S2 || !ctx) return;
+  const now = ctx.currentTime;
+  if (t - S2.lt > 0.25) {
+    S2.lt = t;
+    const storm = RM ? (u < E ? 1 - smooth01(u / 4) : smooth01((u - E) / 5)) : (u < E ? 1 - smooth01(u / 3.6) : smooth01((u - E - 1.5) / 6));
+    if (B.wDuck) B.wDuck.gain.setTargetAtTime(0.03 + 0.97 * storm, now, 0.5);
+    if (B.sDuck) B.sDuck.gain.setTargetAtTime(storm, now, 0.6);
+    const city = smooth01((u - 1.5) / 5.5) * (1 - 0.6 * B.out) * (u < E ? 1 : 1 - smooth01((u - E) / 4));
+    S2.vol.gain.setTargetAtTime(stormVol, now, 0.1);
+    S2.hum.gain.setTargetAtTime(city, now, 0.5); S2.trf.gain.setTargetAtTime(city * (1 - 0.5 * B.out), now, 0.5);
+    const mus = u < E ? smooth01((u - 8) / 6) * (1 - smooth01(B.out * 1.8)) : 0;
+    S2.musG.gain.setTargetAtTime(0.045 * BEFORE_MUSIC * mus, now, 0.6);
+    S2.city = city;
+  }
+  const mu = u - 8;
+  if (BEFORE_MUSIC > 0 && mu > -1 && B.out < 0.6) while (S2.qi < S2.sc.length && S2.sc[S2.qi].t <= mu + 0.6) { const e = S2.sc[S2.qi++]; beforeNote(S2, e, now + Math.max(0.02, e.t - mu)); }
+  if (u > 4 && u < E && S2.city > 0.3 && u >= S2.carU) { S2.carU = u + 2.5 + Math.random() * 5; beforeCar(S2, now + 0.05); }
+  if (!S2.sir && u >= E - BF_DARK + 1) S2.sir = beforeFarSiren(S2, now + 0.05, now + Math.max(1, E + 2 - u));
+}
+function beforeSndEnd() {
+  const B = BEFORE, S2 = B.snd; B.snd = null;
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (B.wDuck) B.wDuck.gain.setTargetAtTime(1, now, 0.8);
+  if (B.sDuck) B.sDuck.gain.setTargetAtTime(1, now, 0.8);
+  if (!S2) return;
+  for (const nd of [S2.hum, S2.trf, S2.musG]) nd.gain.setTargetAtTime(0, now, 0.6);
+  setTimeout(() => { for (const s of S2.srcs) try { s.stop(); } catch (e) {} try { S2.vol.disconnect(); } catch (e) {} }, 9000);
+}
+function stepBefore(t, dt) {
+  const B = BEFORE, st = STORY;
+  if (B.test && !B.tInit) { B.tInit = true; if (!/[?&]hall\b/.test(location.search)) HALL.at = -1; } // a test: the hall stays quiet too
+  if (B.at < 0 || B.done || !L) return;
+  const E = BF_IN + BF_FULL;
+  if (B.u < 0 ? (st.clk < 0 ? B.at < 40 : st.clk > B.at - 40) : B.u < E + 4) beforeBake(t);
+  if (B.u < 0) {
+    if (!built || !ctx || st.clk < B.at) return;
+    if (!B.plate || B.pL !== L || hallEvent(t) || (HALL.u >= 0 && !HALL.done) || strike || shutterTarget > 0.5 || shutterPos > 0.02 || shutterMoving || rotShown ||
+      HELL.k > 0.001 || BLOOD.hide > 0.01 || (BLOOD.s >= 0 && BLOOD.clear > 0.01) || ctx.state !== "running" || document.visibilityState !== "visible") return;
+    B.u = 0;
+    if (st.blackout && st.boT < 0 && st.boAt < st.clk + E + 25) st.boAt = st.clk + E + 25; // the power holds until it is over
+    beforeSndStart();
+  }
+  B.u += dt;
+  const u = B.u, ED = E - BF_DARK;
+  B.out = u < ED ? 0 : 0.92 * Math.pow(clamp((u - ED) / BF_DARK, 0, 1), 1.25);
+  let k, w, end;
+  if (RM) { // gently: plain slow fades, a little mist
+    k = u < E ? smooth01((u - 1) / 4) : 1 - smooth01((u - E) / 5);
+    w = 0.3 * (u < E ? Math.sin(Math.PI * clamp(u / 6, 0, 1)) : Math.sin(Math.PI * clamp((u - E + 0.5) / 6, 0, 1)));
+    end = E + 6;
+  } else {
+    w = u < 3.2 ? smooth01(u / 3.2) : u < 4.6 ? 1 : u < 9 ? 1 - smooth01((u - 4.6) / 4.4) : u < E ? 0 : u < E + 3 ? smooth01((u - E) / 3) : u < E + 4.4 ? 1 : 1 - smooth01((u - E - 4.4) / 4.4);
+    k = u < 3.4 ? 0 : u < 4.6 ? smooth01((u - 3.4) / 1.2) : u < E + 3.2 ? 1 : u < E + 4.4 ? 1 - smooth01((u - E - 3.2) / 1.2) : 0;
+    end = E + 8.8;
+  }
+  B.k = k; B.w = Math.max(0, w);
+  if (k >= 0.99 && !B.marked) { B.marked = true; if (!B.test) sfMark(4); } // counted once, when it is all there (never from a test link)
+  if (nextStrikeT < t + 8) nextStrikeT = t + 8 + Math.random() * 8; // no lightning while it is on
+  beforeSndStep(t, u, E);
+  if (u >= end) { // over: the storm is back; let go of everything
+    B.done = true; B.k = B.w = B.out = 0; beforeSndEnd(); clearTimeout(B.T); B.T = 0;
+    B.plate = B.bloom = B.lanes = B.wins = B.cars = B.tc = B.bA = B.bB = B.n = null;
+  }
+}
+
 /* ---------- SOMETHING IN THE HALL (event block: roll, score, steps, handle; hooks: HALL_LIVE by NEW_EVENTS_LIVE, one line in frame) ----------
    About three minutes into a stay, something walks up the corridor outside the shelter door: slow heavy steps, far off on wet concrete,
    coming closer, stopping right outside. A few seconds of nothing but the storm. The handle is tried two or three times, a person
@@ -7352,6 +7762,7 @@ const HALL = { at: -1, test: false, limit: HALL_LIMIT, u: -1, done: false, sc: n
 }
 function hallBusy(t) { return hallEvent(t) || !!strike || shutterMoving || (grab && grab.kind === "shutter") || rotShown; } // an event, or a moment's business (lightning, the shutter)
 function hallEvent(t) { // another event is on, or about to be
+  if (beforeBusy()) return true;
   const st = STORY, B = BLAST;
   return blastBusy(t) || (B.at >= 0 && B.t0 < -1e8) || (B.t0 > -1e8 && (!B.lifted || B.lock)) || (B.radT > -1e8 && t - B.radT < RAD_RING + GEIGER_LEN + 2) ||
     (BLAST2.on && BLAST2.ph < 3) || (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) ||
@@ -7614,8 +8025,9 @@ function stepNight(t, dt) {
   const c = NT.plan[0], dead = st.deadT >= 0;
   if (c.card === "before") { // the last card: it comes with the power out (or, if the power never failed, in an ordinary quiet moment)
     if (!BF) { NT.plan.shift(); return; }
-    if (st.clk < c.at || st.boT >= 0 && !dead) return;
-    if (dead ? t - st.deadT > 45 : !nightBusy(t, false)) { BF.at = st.clk; NT.log.push([Math.round(st.clk), "before"]); NT.plan.shift(); }
+    if (st.clk < c.at - 40 || (st.boT >= 0 && !dead) || (!dead && nightBusy(t, false))) return;
+    BF.at = Math.max(c.at, st.clk + (dead ? Math.max(8, 60 - (t - st.deadT)) : 8)); // it is told a little ahead, so its picture is made before it is wanted; never in the first minute of the dark
+    NT.log.push([Math.round(BF.at), "before"]); NT.plan.shift();
     return;
   }
   if (c.card === "lights") { // the power comes back: a few seconds after the last card is over, or about three minutes after it failed
@@ -8068,6 +8480,7 @@ function frame(now) {
   stepBlast2(t, dt, gap);
   stepBlimp(t, dt);
   stepHall(t, dt);
+  stepBefore(t, dt);
 
   let shX = 0, shY = 0;
   flashA *= stepDay(dt); // the day clock; a flash reads weaker against the grey
@@ -8112,6 +8525,7 @@ function frame(now) {
   drawFlashRoom(flashA);
   drawDayRoom();
   drawMoonRoom();
+  drawBeforeRoom();
   drawAlarm(t, amp);
   drawCRT(t);
   drawBlastRoom(t, dt);
@@ -8158,6 +8572,7 @@ window.__sirens = {
   },
   playKnock, playAttention, playBlastWave,
   get blimp() { return BLIMP; }, get night() { return NIGHT; }, get hall() { return HALL; }, nightPlay, powerBack,
+  get before() { return BEFORE; },
   get blast() { return BLAST; }, get door() { return DOOR; }, get raid() { return RAID; }, mushGeom, playShutterRun, playRelease,
   blastNow(sec) { BLAST.at = BLAST.at0 = BLAST.on + (sec || 0); BLAST.t0 = -1e9; BLAST.swapped = false; BLAST.radAt = BLAST.radT = -1e9; resize(); },
   strikeNow(kind) { if (!strike) newStrike(performance.now() / 1000, kind); },
