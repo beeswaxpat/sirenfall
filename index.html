@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=1">
   <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png?v=1">
   <link rel="apple-touch-icon" href="/favicon.png?v=1">
-<meta name="description" content="SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. First visits bring a nuclear blast and sometimes a second one far off, bombers or a huge blimp sometimes pass overhead, AI agents can leave a knock at the door and the power sometimes fails.">
+<meta name="description" content="SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. The night has a running order: a first visit opens with a nuclear blast, then bombers, a huge blimp and a blood moon come in turn, AI agents can leave a knock at the door and late on the power fails for a while.">
 <link rel="canonical" href="https://sirenfall.live/">
   <link rel="describedby" href="https://sirenfall.live/llms.txt">
 <meta name="robots" content="index, follow">
@@ -16,14 +16,14 @@
 <meta property="og:url" content="https://sirenfall.live/">
 <meta property="og:site_name" content="SIRENFALL">
 <meta property="og:title" content="SIRENFALL: a browser air raid siren scene">
-<meta property="og:description" content="SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. First visits bring a nuclear blast and sometimes a second one far off, bombers or a huge blimp sometimes pass overhead, AI agents can leave a knock at the door and the power sometimes fails.">
+<meta property="og:description" content="SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. The night has a running order: a first visit opens with a nuclear blast, then bombers, a huge blimp and a blood moon come in turn, AI agents can leave a knock at the door and late on the power fails for a while.">
 <meta property="og:image" content="https://sirenfall.live/og.jpg?v=97d92f6c">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="1005">
 <meta property="og:image:alt" content="A rainy dead city at night seen from a shelter window: a siren tower over the rooftops, smoke from a burning building, a camera monitor on the wall and the breaker waiting to be thrown.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SIRENFALL: a browser air raid siren scene">
-<meta name="twitter:description" content="SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. First visits bring a nuclear blast and sometimes a second one far off, bombers or a huge blimp sometimes pass overhead, AI agents can leave a knock at the door and the power sometimes fails.">
+<meta name="twitter:description" content="SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. The night has a running order: a first visit opens with a nuclear blast, then bombers, a huge blimp and a blood moon come in turn, AI agents can leave a knock at the door and late on the power fails for a while.">
 <meta name="twitter:image" content="https://sirenfall.live/og.jpg?v=97d92f6c">
 <script type="application/ld+json">
 {
@@ -81,15 +81,16 @@
       "@id": "https://sirenfall.live/#webapp",
       "name": "SIRENFALL",
       "url": "https://sirenfall.live/",
-      "description": "SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. First visits bring a nuclear blast and sometimes a second one far off, bombers or a huge blimp sometimes pass overhead, AI agents can leave a knock at the door and the power sometimes fails.",
+      "description": "SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. The night has a running order: a first visit opens with a nuclear blast, then bombers, a huge blimp and a blood moon come in turn, AI agents can leave a knock at the door and late on the power fails for a while.",
       "featureList": [
         "An air raid siren, also called a civil-defense siren, synthesized live in Web Audio (515 and 618 Hz, a horn turning at 4 RPM)",
-        "A nuclear blast beyond the city on every first visit",
+        "A night with a running order: something happens about every four or five minutes, one thing at a time, in an order shuffled every night",
+        "A nuclear blast beyond the city on every first visit and on about every other night after that",
         "A knock at the shelter door that AI agents can leave for the next visitor at https://sirenfall.live/door",
-        "A bomber stream with searchlights after about 1 blast in 3 and on some other return visits",
-        "A second blast far off, a minute or so after the first, on about 1 visit in 2 that has the blast",
-        "A huge blimp drifting close over the shelter on about 1 return visit in 6, its searchlight passing into the shelter",
-        "A power failure on about 1 visit in 5",
+        "A bomber stream with searchlights, over the burning city on a bomb night or the whole city on a quiet night",
+        "A second blast far off, later on a bomb night, when the first seems long over",
+        "A huge blimp drifting close over the shelter, its searchlight passing into the shelter, by night or in the gray morning",
+        "A power failure late in the gray morning that passes after a few minutes",
         "A storm that swells and eases over the minutes",
         "The real moon phase for the visitor's date, showing through breaks in the storm cloud",
         "A blood moon for anyone who stays about five minutes: a total eclipse of the moon that leaves it copper red for a few minutes",
@@ -1108,7 +1109,39 @@ const WX = { state: "calm", k: 0.3, target: 0.3, tState: -1, dwell: 60, gust: 0,
 /* the door: some visits, a message on the monitor, then someone knocks; the clock only runs while you're here */
 const STORY = { clk: -1, card: false, knock: false, fast: false, cardAt: 0, knockAt: 0, cardT: -1, knocked: -1, seen: 0, wasOn: false, doorOpen: false, glitchAt: -1, glitchT: -9,
   blackout: false, fastDark: false, darkForce: false, boAt: 0, boT: -1, deadT: -1, deadCrt: false, openClk: -1 };
-let pwrLvl = 1, roomDark = 0; // the shelter's power: 1 is normal, it stutters as it fails, 0 is gone for good
+let pwrLvl = 1, roomDark = 0; // the shelter's power: 1 is normal, it stutters as it fails, 0 is gone (until it comes back, see powerBack)
+/* ---------- THE LONG NIGHT: a stay is one night, and the night has a running order (decided here; dealt out by stepNight, far below) ----------
+   Until 2026-11-30 every visit rolled its own dice for each event, so a long stay could be empty and a short one crowded. Now the
+   TIMES are set and the THINGS are dealt like cards: something about every four or five minutes, one at a time, each waiting for
+   quiet, in an order that is shuffled every night. Two kinds of night: a bomb night ("b": the bomb first, then everything else
+   over the burning city) and a quiet night ("q": no bomb; the knock and its broadcast, the planes and the airship over the whole
+   city). A first visit is always a bomb night with the bomb at fifteen seconds and the hall after it. The eclipse (and what it
+   brings) still comes at five minutes to anyone who has not seen it whole, and on about 1 night in 6 after that. Late in the grey
+   morning the power fails, and it comes back. After the hour the cards come round again, about every six minutes.
+   Any single-event test flag (?blast, ?planes, ?blimp, ?hall, ?door, ?dark, ?blood, ?hell, ?stay, ?giant, ?before, ?after)
+   switches the night off for that page: those links behave exactly as they always did.
+   Local test (on the live site only with &evtest=1): ?night=first | bomb | quiet | vet picks the kind whatever this browser has
+   seen; &nt=S starts the story clock (and the day clock) S seconds in, with what would have happened by then taken as done;
+   &deck=raid,blimp,hall,knock,blast2 forces the order; &chain=1|0 forces the eclipse on or off; &bf=1|0 the same for the last card. */
+const NIGHT_LIVE = true; // false: every visit picks its events by the old odds, each in its own block, as before
+const NIGHT = { on: false, first: false, kind: "q", t0: 0, deck: null, chainF: 0, bfF: 0, chain: false, bf: false, begun: false, plan: [], i: 0, q: -1e9, upT: -1, pool: [], pi: 0, log: [] };
+{
+  const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
+  const m = lh ? q.match(/[?&]night(?:=([a-z]+))?(?=&|$)/) : null;
+  const test = lh && /[?&](door|dark|blast|after|planes|blast2|blimp|hall|blood|hell|stay|giant|before)(?=[=&]|$)/.test(q);
+  NIGHT.on = !test && (NIGHT_LIVE || !!m);
+  if (NIGHT.on) {
+    let sb = "0", nk = "";
+    try { sb = localStorage.getItem("sf.blast") || "0"; nk = localStorage.getItem("sf.nk") || ""; } catch (e) {}
+    const want = m && m[1] ? m[1] : "";
+    NIGHT.first = want ? want === "first" : sb !== "1";
+    NIGHT.kind = NIGHT.first || want === "bomb" ? "b" : want === "quiet" ? "q" : Math.random() < (nk === "b" ? 0.35 : 0.65) ? "b" : "q"; // the two kinds mostly take turns
+    const tm = lh ? q.match(/[?&]nt=(\d+)(?=&|$)/) : null, dm = lh ? q.match(/[?&]deck=([a-z0-9,]+)(?=&|$)/) : null;
+    if (tm) NIGHT.t0 = +tm[1];
+    if (dm) NIGHT.deck = dm[1].split(",");
+    if (lh) { NIGHT.chainF = /[?&]chain=1\b/.test(q) ? 1 : /[?&]chain=0\b/.test(q) ? -1 : 0; NIGHT.bfF = /[?&]bf=1\b/.test(q) ? 1 : /[?&]bf=0\b/.test(q) ? -1 : 0; }
+  }
+}
 {
   let last = "0";
   try { last = localStorage.getItem("sf.knock") || "0"; localStorage.setItem("sf.knock", "0"); } catch (e) {}
@@ -1123,6 +1156,7 @@ let pwrLvl = 1, roomDark = 0; // the shelter's power: 1 is normal, it stutters a
   STORY.fastDark = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]dark\b/.test(location.search);
   STORY.blackout = STORY.fastDark || Math.random() < 0.2;
   STORY.boAt = STORY.fastDark ? 15 : 120;
+  if (NIGHT.on) { STORY.knock = STORY.card = STORY.blackout = false; STORY.cardAt = STORY.boAt = 1e9; } // the long night deals these out itself
 }
 /* the blast: early in a first visit a bomb goes off beyond the city. The shelter shuts itself; when it opens again the city
    is broken, the streets are burning, a cloud is climbing into the sky, and the monitor says what it is. */
@@ -1140,6 +1174,11 @@ const BL_DROP = 0.85, BL_WAVE = 2.05, BL_LIFT = 7.6, BL_BUSY = 14; // after the 
   else if (force) BLAST.at = force[1] ? +force[1] : 15;
   else if (seen === "1") BLAST.at = Math.random() < 0.2 ? 30 + Math.random() * 90 : -1; // a return visit: once in a while it happens again
   else BLAST.at = 15; // a first visit: fifteen seconds in, every time
+  if (NIGHT.on) { // the long night: on a bomb night it is the first thing, on a quiet night it does not come (a test that opens late finds it already over)
+    const late = NIGHT.kind === "b" && NIGHT.t0 > 45;
+    BLAST.at = NIGHT.kind !== "b" || late ? -1 : NIGHT.first ? 15 : 20 + Math.random() * 20;
+    if (late) BLAST.jump = NIGHT.t0 - 30;
+  }
   // after a bomb, nobody is afraid of a knock at the door: in a visit where it goes off, the door story never starts
   if ((BLAST.at >= 0 || BLAST.jump >= 0) && !STORY.fast) { STORY.knock = false; STORY.card = false; }
   BLAST.at0 = BLAST.at;
@@ -1214,7 +1253,7 @@ let planeC = null;
   } else {
     let last = "0";
     try { last = localStorage.getItem("sf.raid") || "0"; localStorage.setItem("sf.raid", "0"); } catch (e) {}
-    if (last !== "1" && !STORY.blackout) {
+    if (!NIGHT.on && last !== "1" && !STORY.blackout) {
       if (BLAST.at >= 0) { if (Math.random() < RAID_ODDS_POST) { RAID.at = 0; RAID.post = true; } } // after the bomb, once it is quiet
       else if (BLAST.jump < 0 && !STORY.knock && Math.random() < RAID_ODDS_CITY) RAID.at = 8 + Math.random() * 6; // over the whole city
     }
@@ -1391,7 +1430,7 @@ const BLAST2 = { on: false, delay: 70, ph: 0, x: 0.5, t0: -1e9, boomAt: 0, boomT
 {
   const m = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(location.search)) ? location.search.match(/[?&]blast2(?:=(\d+))?\b/) : null;
   if (m && BLAST.at < 0 && BLAST.jump < 0) { BLAST.at = BLAST.at0 = 15; if (!STORY.fast) { STORY.knock = false; STORY.card = false; } if (RAID.at >= 0 && !RAID.post) RAID.at = -1; } // a test visit with no bomb gets one
-  if (BLAST.at >= 0 || BLAST.jump >= 0) BLAST2.on = !!m || (NEW_EVENTS_LIVE && BLAST.jump < 0 && Math.random() < 0.5); // half of the visits where the bomb goes off
+  if (BLAST.at >= 0 || BLAST.jump >= 0) BLAST2.on = !!m || (!NIGHT.on && NEW_EVENTS_LIVE && BLAST.jump < 0 && Math.random() < 0.5); // half of the visits where the bomb goes off (in the long night it is a card of its own, much later: see nightPlay)
   BLAST2.delay = m && m[1] ? +m[1] : m ? 70 : 60 + Math.random() * 30; // after the first flash
   BLAST2.x = 0.15 + Math.random() * 0.7; if (Math.abs(BLAST2.x - NUKE.x) < 0.12) BLAST2.x = 0.15 + Math.random() * 0.4; // not on top of the first one
   BLAST2.hitD = 2.4 + Math.random() * 0.6; // the air reaches the far towers this long after the flash, well before the sound reaches us
@@ -1922,7 +1961,7 @@ const BLIMP = { at: -1, u: -1, done: false, snd: null, c: null, bc: null, sil: n
   } else {
     let last = "0";
     try { last = localStorage.getItem("sf.blimp") || "0"; localStorage.setItem("sf.blimp", "0"); } catch (e) {}
-    if (NEW_EVENTS_LIVE && last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && !STORY.knock && !STORY.blackout && Math.random() < BLIMP_ODDS_ELIG) { BLIMP.at = 10 + Math.random() * 10; STORY.cardAt = Math.max(STORY.cardAt, BLIMP.at + 175 * BL_TS); } // the broadcast waits until it has gone
+    if (!NIGHT.on && NEW_EVENTS_LIVE && last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && !STORY.knock && !STORY.blackout && Math.random() < BLIMP_ODDS_ELIG) { BLIMP.at = 10 + Math.random() * 10; STORY.cardAt = Math.max(STORY.cardAt, BLIMP.at + 175 * BL_TS); } // the broadcast waits until it has gone
   }
 }
 // the hull: length, radius, rings, girders around, rib lines, height of its middle above the eye, the ground below the eye, the beam's half angle
@@ -4733,7 +4772,12 @@ const HELL = { k: 0, fix: -1, gfix: -1, gDist: -1, gLook: 0, bL: null, bS: null,
   else if (BLOOD_LIVE && MOON_LIVE) {
     let last = "0", had = "0";
     try { last = localStorage.getItem("sf.blood") || "0"; had = localStorage.getItem("sf.m2") || "0"; localStorage.setItem("sf.blood", "0"); } catch (e) {}
-    if (had !== "1") { BLOOD.on = BLOOD.stay = true; BLOOD.at = BLOOD_STAY; } // not yet seen whole: it comes to whoever stays
+    if (NIGHT.on) { // the long night: to whoever has not seen it whole, and after that on about 1 night in 6 (never two running); always the stay's kind, which waits its turn
+      const ch = NIGHT.chainF ? NIGHT.chainF > 0 : NIGHT.first || had !== "1" || (last !== "1" && Math.random() < 1 / 6);
+      if (ch && NIGHT.t0 < 240) { BLOOD.on = BLOOD.stay = true; BLOOD.at = BLOOD_STAY; }
+      NIGHT.chain = ch; // (the plan keeps the eclipse night's shape even in a test that opens after it)
+    }
+    else if (had !== "1") { BLOOD.on = BLOOD.stay = true; BLOOD.at = BLOOD_STAY; } // not yet seen whole: it comes to whoever stays
     else if (last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && BLIMP.at < 0 && Math.random() < BLOOD_ODDS_ELIG) { BLOOD.on = true; BLOOD.at = 60 + Math.random() * 60; }
   }
   const sz = lh ? q.match(/[?&]bloodsize=(\d*\.?\d+)/) : null;
@@ -7300,7 +7344,7 @@ const HALL = { at: -1, test: false, limit: HALL_LIMIT, u: -1, done: false, sc: n
     if (!/[?&](blast|after|planes)\b/.test(q)) { BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; RAID.at = -1; } // the hall alone, unless the test asks for another event too
     if (!/[?&]blimp\b/.test(q)) BLIMP.at = -1;
     STORY.blackout = STORY.fastDark; if (!STORY.fast) { STORY.knock = false; STORY.card = false; }
-  } else if (HALL_LIVE) {
+  } else if (HALL_LIVE && !NIGHT.on) {
     let seen = "0";
     try { seen = localStorage.getItem("sf.hall") || "0"; } catch (e) {}
     if (seen !== "1" || Math.random() < 1 / 3) HALL.at = HALL_AT0 + Math.random() * (HALL_AT1 - HALL_AT0);
@@ -7465,6 +7509,128 @@ function stepHall(t, dt) {
   if (H.react >= 0 && H.u >= H.react) { H.react = -1; if (!RM) { BLAST.swingV += 0.012; spawnDust(3); } } // the door takes the strain: the lamp stirs, a little dust comes down
   if (H.u > sc.tStop - 5 && H.u < sc.tL && nextStrikeT < t + 3) nextStrikeT = t + 3; // no lightning over the quiet part
   if (H.u > sc.len) hallEnd(false);
+}
+
+/* ---------- THE LONG NIGHT, dealt out (NIGHT and the reasons are near the top, by STORY; hook: stepNight after stepStory in frame) ----------
+   The plan is made when the sound comes on: a list of { at, card }, at in story seconds. A card is played when its time has come
+   AND nothing else has been going on for NT_GAP seconds, so two things never overlap and a late card pushes the ones after it.
+   Playing a card only arms the event (its own block does the rest, with its own waits). Cards: raid (the planes), blimp, hall,
+   knock, blast2 (the far blast, bomb nights only, never by day), dark (the power fails), before (the last card: see BEFORE),
+   lights (the power comes back). Story seconds of the slots: an eclipse night keeps 4:00 to about 21:00 for the eclipse, with
+   one thing of the room (the knock or the hall) while the moon comes back out; the grey morning has two; the power fails at
+   47:30 and is back about three minutes later; after 64:00 the planes, the airship and the hall come round again. */
+const NT_GAP = 35, NT_DARK = 2850, NT_LAST = 3000, NT_LOOP = 3840, NT_EVERY = 360;
+const UP_PAT = [[0, 0], [0.45, 0.1], [0.56, 0.02], [0.85, 0.4], [0.95, 0.12], [1.2, 0.75], [1.32, 0.5], [1.55, 1]], UP_LEN = 1.7; // the lamp coming back: it catches, drops, catches
+function upLevel(tt) { let v = 0; for (const [a, b] of UP_PAT) if (tt >= a) v = b; return v; }
+function nightShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+function nightSky() { const B = BLOOD; return B.on && STORY.clk > B.at - BD_VEIL - 45 && B.s < BD_GAP + BD_RUN + 90; } // the eclipse has the sky, from the cloud before it until the gap has closed again
+function nightHell() { const B = BLOOD; return HELL.k > 0.01 || (B.on && STORY.clk > B.at - BD_VEIL - 45 && B.s < BD_GAP + 120); } // its beginning, and Hell itself: nothing at all then
+function nightBusy(t, room) { // room: a thing of the room and the hall, which only minds the eclipse's beginning and Hell
+  const st = STORY, BF = typeof BEFORE === "undefined" ? null : BEFORE;
+  return hallEvent(t) || (HALL.at >= 0 && !HALL.done) || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0 || !!(BF && BF.at >= 0 && !BF.done) || (room ? nightHell() : nightSky());
+}
+function nightDeal() { // tonight's order
+  const NT = NIGHT, R = Math.random, jit = (s, j) => s + (R() * 2 - 1) * (j || 30), b = NT.kind === "b", slots = [];
+  const S = (at, o) => slots.push(Object.assign({ at }, o));
+  if (!b) S(10 + R() * 10, { open: true }); // a quiet night opens with a card; a bomb night with the bomb
+  if (NT.chain) { S(150 + R() * 30, {}); S(jit(1050), { room: true }); S(jit(1290, 20), {}); S(jit(1480, 20), {}); }
+  else { S(jit(270), {}); S(jit(540), {}); S(jit(810), {}); S(jit(1080), {}); S(jit(1350), {}); }
+  S(jit(2280), { morn: true }); S(jit(2580), { morn: true });
+  const uniq = b ? ["hall", "knock", "raid", "blimp", "blast2"] : ["knock", "raid", "blimp", "hall"];
+  const ok = (c, s, prev) => !(s.room && c !== "knock" && c !== "hall") && !(s.morn && c === "blast2") && !(s.open && c === "hall") && c !== prev;
+  let best = null;
+  for (let n = 0; n < 200 && !best; n++) {
+    const sky = nightShuffle(["raid", "blimp"]), re = nightShuffle(["raid", "blimp", "hall"]);
+    const d = NT.deck ? NT.deck.slice() : NT.first ? ["hall", "knock"].concat(nightShuffle(["blast2", sky[0]]), sky[1]) : nightShuffle(uniq); // a first night: the hall, the knock, then the far blast and one of the two in the sky, and the other by day
+    for (let k = 0; d.length < slots.length; k++) d.push(re[k % 3]); // when every card has been played once, the three that can come again
+    let good = true;
+    for (let i = 0; i < slots.length; i++) if (!ok(d[i], slots[i], i ? d[i - 1] : "")) good = false;
+    if (good || NT.deck || n === 199) best = d;
+  }
+  NT.plan = slots.map((s, i) => ({ at: s.at, card: best[i] })).filter(c => c.card && c.at >= NT.t0 - 5);
+  let bf = "0", bfl = "0";
+  try { bf = localStorage.getItem("sf.bf") || "0"; bfl = localStorage.getItem("sf.bfl") || "0"; localStorage.setItem("sf.bfl", "0"); } catch (e) {}
+  NT.bf = typeof BEFORE !== "undefined" && BEFORE_LIVE && (NT.bfF ? NT.bfF > 0 : bf !== "1" || (bfl !== "1" && R() < 1 / 6)); // the last card: to whoever has not seen it, and after that on about 1 night in 6
+  if (NT.t0 < NT_LAST + 60) { NT.plan.push({ at: Math.max(NT_DARK, NT.t0 + 20), card: "dark" }); if (NT.bf) NT.plan.push({ at: Math.max(NT_LAST, NT.t0 + 60), card: "before" }); NT.plan.push({ at: Math.max(NT_LAST, NT.t0 + 60), card: "lights" }); }
+  NT.pool = nightShuffle(["raid", "blimp", "hall"]); NT.i = 0;
+}
+function nightPlay(card, t) { // arm one event, now; false: it cannot come tonight (it has been already, or what it needs is not there)
+  const st = STORY, burned = BLAST.t0 > -1e8;
+  if (st.clk < 0) return false;
+  if (card === "raid") { const R = RAID; R.u = -1; R.done = false; R.wx = false; R.rows = []; R.post = burned; R.at = st.clk; }
+  else if (card === "blimp") { const B = BLIMP; B.u = -1; B.done = false; B.ur = 0; B.fl1 = B.fl2 = B.sizzled = false; B.whAt = 40 * BL_TS; B.at = st.clk; }
+  else if (card === "hall") { const H = HALL; H.u = -1; H.done = false; H.q = -1e9; H.at = st.clk; H.limit = st.clk + 600; }
+  else if (card === "blast2") { const Z = BLAST2; if (!burned || !BLAST.lifted || Z.ph > 0 || globalThis.sfDayK > 0.15) return false; Z.on = true; Z.ck = -1; Z.delay = t - BLAST.t0 + 14; } // its plates are made in the seconds before it
+  else if (card === "knock") {
+    if (st.knocked >= 0 || st.knock || DOOR.id || DOOR.after || DOOR.step !== 0) return false; // one knock a night, and an agent's comes first
+    if (burned) DOOR.after = true; // after the bomb: the warning breaks up, the door is open, the knock, the warning again
+    else { st.knock = true; st.card = true; st.knocked = -1; st.knockAt = st.clk + 1; st.cardAt = 1e9; } // the knock story, with its broadcast
+  }
+  else if (card === "dark") { st.blackout = true; st.darkForce = true; st.boAt = st.clk; }
+  else return false;
+  return true;
+}
+function playPowerBack() { // a relay pulls in behind the panel, and the hum of the lamp finding its level
+  if (!ctx || !built) return;
+  const t0 = ctx.currentTime + 0.02, out = interiorOut(0.35);
+  const th = new OscillatorNode(ctx, { frequency: 46 }), thg = new GainNode(ctx, { gain: 0.0001 });
+  th.frequency.setValueAtTime(46, t0); th.frequency.exponentialRampToValueAtTime(70, t0 + 0.12);
+  thg.gain.setValueAtTime(0.0001, t0); thg.gain.exponentialRampToValueAtTime(0.3, t0 + 0.012); thg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.3);
+  th.connect(thg).connect(N.ambR); th.start(t0); th.stop(t0 + 0.35);
+  const hum = new OscillatorNode(ctx, { type: "sawtooth", frequency: 96 }), hbp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 420, Q: 1.2 }), hg = new GainNode(ctx, { gain: 0.0001 });
+  hum.frequency.setValueAtTime(96, t0 + 0.4); hum.frequency.linearRampToValueAtTime(120, t0 + UP_LEN);
+  for (const [tt, lv] of UP_PAT) hg.gain.setTargetAtTime(0.01 + (lv > 0 && lv < 0.8 ? 0.05 * (1 - lv) : 0), t0 + tt, 0.03);
+  hg.gain.setTargetAtTime(0.0001, t0 + UP_LEN, 0.3);
+  hum.connect(hbp).connect(hg).connect(out); hum.start(t0); hum.stop(t0 + UP_LEN + 1.5);
+}
+function powerBack(t) { // the power returns: the lamp catches, the monitor comes up, and if the breaker is still thrown the siren winds up again
+  const st = STORY;
+  if (st.deadT < 0 && st.boT < 0) return false;
+  st.boT = -1; st.deadT = -1; st.blackout = false; st.darkForce = false; st.deadCrt = false; pwrLvl = 0; NIGHT.upT = t;
+  playPowerBack();
+  if (built && radioOn && crtShown()) playStaticBurst(UP_LEN - 0.3, 0.35, 0.025);
+  return true;
+}
+function stepNight(t, dt) {
+  const NT = NIGHT, st = STORY;
+  if (NT.upT >= 0) { // the lamp finding its level
+    const tt = t - NT.upT;
+    pwrLvl = tt >= UP_LEN || RM ? Math.min(1, tt / UP_LEN) : upLevel(tt);
+    if (tt >= UP_LEN) { pwrLvl = 1; NT.upT = -1; if (leverThT === ON_TH && !powered) setPower(true); }
+  }
+  if (!NT.on || st.clk < 0) return;
+  if (!NT.begun) { // the sound has just come on: the night starts
+    NT.begun = true;
+    if (NT.t0 > 0) { st.clk = NT.t0; DAY.m = NT.t0 / 60; }
+    nightDeal();
+    try { localStorage.setItem("sf.nk", NT.kind); } catch (e) {}
+  }
+  const BF = typeof BEFORE === "undefined" ? null : BEFORE;
+  if (BF && BF.k >= 0.99 && !BF.test && !NT.bfSeen) { NT.bfSeen = true; try { localStorage.setItem("sf.bf", "1"); localStorage.setItem("sf.bfl", "1"); } catch (e) {} } // seen: from now on it is rare
+  if (NT.i >= NT.plan.length) { // the cards come round again
+    const last = NT.plan.length ? NT.plan[NT.plan.length - 1] : null;
+    let c = NT.pool[NT.pi++ % 3]; if (last && c === last.card) c = NT.pool[NT.pi++ % 3];
+    NT.plan.push({ at: Math.max(NT_LOOP, st.clk + NT_EVERY - 40 + Math.random() * 80), card: c });
+  }
+  const c = NT.plan[NT.i], dead = st.deadT >= 0;
+  if (c.card === "before") { // the last card: it comes with the power out (or, if the power never failed, in an ordinary quiet moment)
+    if (!BF) { NT.i++; return; }
+    if (st.clk < c.at || st.boT >= 0 && !dead) return;
+    if (dead ? t - st.deadT > 45 : !nightBusy(t, false)) { BF.at = st.clk; NT.log.push([Math.round(st.clk), "before"]); NT.i++; }
+    return;
+  }
+  if (c.card === "lights") { // the power comes back: a few seconds after the last card is over, or about three minutes after it failed
+    if (!dead) { if (st.boT < 0 && st.clk > c.at + 240) NT.i++; return; }
+    if (BF && BF.at >= 0 && !BF.done) { if (BF.u < 0 && st.clk > BF.at + 120) BF.at = -1; NT.w = st.clk; return; } // (a last card that never found its moment is let go)
+    if (st.clk < c.at || t - st.deadT < 150 || st.clk - (NT.w || 0) < 6) return;
+    powerBack(t); NT.log.push([Math.round(st.clk), "lights"]); NT.i++;
+    return;
+  }
+  const room = c.card === "knock" || c.card === "hall";
+  if (nightBusy(t, room)) { NT.q = st.clk; return; }
+  if (st.clk < c.at || st.clk - NT.q < NT_GAP || !built) return;
+  const played = nightPlay(c.card, t);
+  NT.log.push([Math.round(st.clk), played ? c.card : "(" + c.card + ")"]); NT.i++; NT.q = st.clk;
 }
 
 /* ---------- lever + knob interaction ---------- */
@@ -7889,7 +8055,7 @@ function frame(now) {
   }
 
   stepBlast(t, dt, gap);
-  stepStory(t, dt);
+  stepStory(t, dt); stepNight(t, dt);
   stepRaid(t, dt);
   stepBlast2(t, dt, gap);
   stepBlimp(t, dt);
@@ -7983,7 +8149,7 @@ window.__sirens = {
     else if (what === "dark") { STORY.blackout = true; STORY.darkForce = true; STORY.boAt = STORY.clk; }
   },
   playKnock, playAttention, playBlastWave,
-  get blimp() { return BLIMP; },
+  get blimp() { return BLIMP; }, get night() { return NIGHT; }, get hall() { return HALL; }, nightPlay, powerBack,
   get blast() { return BLAST; }, get door() { return DOOR; }, get raid() { return RAID; }, mushGeom, playShutterRun, playRelease,
   blastNow(sec) { BLAST.at = BLAST.at0 = BLAST.on + (sec || 0); BLAST.t0 = -1e9; BLAST.swapped = false; BLAST.radAt = BLAST.radT = -1e9; resize(); },
   strikeNow(kind) { if (!strike) newStrike(performance.now() / 1000, kind); },
