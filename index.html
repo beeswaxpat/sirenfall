@@ -1124,7 +1124,7 @@ let pwrLvl = 1, roomDark = 0; // the shelter's power: 1 is normal, it stutters a
    seen; &nt=S starts the story clock (and the day clock) S seconds in, with what would have happened by then taken as done;
    &deck=raid,blimp,hall,knock,blast2 forces the order; &chain=1|0 forces the eclipse on or off; &bf=1|0 the same for the last card. */
 const NIGHT_LIVE = true; // false: every visit picks its events by the old odds, each in its own block, as before
-const NIGHT = { on: false, first: false, kind: "q", t0: 0, deck: null, chainF: 0, bfF: 0, chain: false, bf: false, begun: false, plan: [], i: 0, q: -1e9, upT: -1, pool: [], pi: 0, log: [] };
+const NIGHT = { on: false, first: false, kind: "q", t0: 0, deck: null, chainF: 0, bfF: 0, chain: false, bf: false, begun: false, plan: [], q: -1e9, qR: -1e9, upT: -1, pool: [], pi: 0, lastC: "", w: 0, bfSeen: false, log: [] }; // plan: the cards still to come, in order; q, qR: the last story second the sky, the room was busy; log: what was played and when
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]night(?:=([a-z]+))?(?=&|$)/) : null;
@@ -7552,7 +7552,7 @@ function nightDeal() { // tonight's order
   try { bf = localStorage.getItem("sf.bf") || "0"; bfl = localStorage.getItem("sf.bfl") || "0"; localStorage.setItem("sf.bfl", "0"); } catch (e) {}
   NT.bf = typeof BEFORE !== "undefined" && BEFORE_LIVE && (NT.bfF ? NT.bfF > 0 : bf !== "1" || (bfl !== "1" && R() < 1 / 6)); // the last card: to whoever has not seen it, and after that on about 1 night in 6
   if (NT.t0 < NT_LAST + 60) { NT.plan.push({ at: Math.max(NT_DARK, NT.t0 + 20), card: "dark" }); if (NT.bf) NT.plan.push({ at: Math.max(NT_LAST, NT.t0 + 60), card: "before" }); NT.plan.push({ at: Math.max(NT_LAST, NT.t0 + 60), card: "lights" }); }
-  NT.pool = nightShuffle(["raid", "blimp", "hall"]); NT.i = 0;
+  NT.pool = nightShuffle(["raid", "blimp", "hall"]);
 }
 function nightPlay(card, t) { // arm one event, now; false: it cannot come tonight (it has been already, or what it needs is not there)
   const st = STORY, burned = BLAST.t0 > -1e8;
@@ -7607,30 +7607,38 @@ function stepNight(t, dt) {
   }
   const BF = typeof BEFORE === "undefined" ? null : BEFORE;
   if (BF && BF.k >= 0.99 && !BF.test && !NT.bfSeen) { NT.bfSeen = true; try { localStorage.setItem("sf.bf", "1"); localStorage.setItem("sf.bfl", "1"); } catch (e) {} } // seen: from now on it is rare
-  if (NT.i >= NT.plan.length) { // the cards come round again
-    const last = NT.plan.length ? NT.plan[NT.plan.length - 1] : null;
-    let c = NT.pool[NT.pi++ % 3]; if (last && c === last.card) c = NT.pool[NT.pi++ % 3];
+  if (!NT.plan.length) { // every card has been played: they come round again
+    let c = NT.pool[NT.pi++ % 3]; if (c === NT.lastC) c = NT.pool[NT.pi++ % 3];
     NT.plan.push({ at: Math.max(NT_LOOP, st.clk + NT_EVERY - 40 + Math.random() * 80), card: c });
   }
-  const c = NT.plan[NT.i], dead = st.deadT >= 0;
+  const c = NT.plan[0], dead = st.deadT >= 0;
   if (c.card === "before") { // the last card: it comes with the power out (or, if the power never failed, in an ordinary quiet moment)
-    if (!BF) { NT.i++; return; }
+    if (!BF) { NT.plan.shift(); return; }
     if (st.clk < c.at || st.boT >= 0 && !dead) return;
-    if (dead ? t - st.deadT > 45 : !nightBusy(t, false)) { BF.at = st.clk; NT.log.push([Math.round(st.clk), "before"]); NT.i++; }
+    if (dead ? t - st.deadT > 45 : !nightBusy(t, false)) { BF.at = st.clk; NT.log.push([Math.round(st.clk), "before"]); NT.plan.shift(); }
     return;
   }
   if (c.card === "lights") { // the power comes back: a few seconds after the last card is over, or about three minutes after it failed
-    if (!dead) { if (st.boT < 0 && st.clk > c.at + 240) NT.i++; return; }
+    if (!dead) { if (st.boT < 0 && st.clk > c.at + 240) NT.plan.shift(); return; }
     if (BF && BF.at >= 0 && !BF.done) { if (BF.u < 0 && st.clk > BF.at + 120) BF.at = -1; NT.w = st.clk; return; } // (a last card that never found its moment is let go)
     if (st.clk < c.at || t - st.deadT < 150 || st.clk - (NT.w || 0) < 6) return;
-    powerBack(t); NT.log.push([Math.round(st.clk), "lights"]); NT.i++;
+    powerBack(t); NT.log.push([Math.round(st.clk), "lights"]); NT.plan.shift();
     return;
   }
-  const room = c.card === "knock" || c.card === "hall";
-  if (nightBusy(t, room)) { NT.q = st.clk; return; }
-  if (st.clk < c.at || st.clk - NT.q < NT_GAP || !built) return;
-  const played = nightPlay(c.card, t);
-  NT.log.push([Math.round(st.clk), played ? c.card : "(" + c.card + ")"]); NT.i++; NT.q = st.clk;
+  // the first card whose time has come and whose kind of quiet has lasted long enough; a thing of the room may go ahead of one that is waiting for the sky
+  const bR = nightBusy(t, true), bS = bR || nightSky();
+  if (bR) NT.qR = st.clk;
+  if (bS) NT.q = st.clk;
+  if (!built) return;
+  for (let j = 0; j < NT.plan.length; j++) {
+    const d = NT.plan[j];
+    if (st.clk < d.at || d.card === "before" || d.card === "lights") break;
+    const room = d.card === "knock" || d.card === "hall";
+    if (st.clk - (room ? NT.qR : NT.q) < NT_GAP) { if (d.card === "dark") break; continue; }
+    const played = nightPlay(d.card, t);
+    NT.log.push([Math.round(st.clk), played ? d.card : "(" + d.card + ")"]); NT.plan.splice(j, 1); NT.lastC = d.card; NT.q = NT.qR = st.clk;
+    return;
+  }
 }
 
 /* ---------- lever + knob interaction ---------- */
