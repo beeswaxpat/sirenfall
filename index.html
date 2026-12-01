@@ -1214,8 +1214,14 @@ function drawSleep(t) { // over everything: the room nearly black, the window a 
   const px = p.x + 8 * p.s, gr = g.createRadialGradient(px, p.y, 0, px, p.y, R); gr.addColorStop(0, "rgba(255,176,96," + Math.min(0.85, 0.34 * a + 0.5 * fl).toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,176,96,0)");
   g.fillStyle = gr; g.beginPath(); g.arc(px, p.y, R, 0, 7); g.fill();
   g.fillStyle = "rgba(255,198,132," + Math.min(1, a + 0.4 * fl).toFixed(3) + ")"; g.beginPath(); g.arc(px, p.y, 1.9 + 0.7 * fl, 0, 7); g.fill();
+  const lb = p.lab;
+  if (lb) { // and its word stays softly lit beside the light for as long as the room is asleep, so the switch is never an unnamed dot
+    g.save(); g.font = lb.font; try { g.letterSpacing = lb.lsp + "px"; } catch (e) {} g.textAlign = "center"; g.textBaseline = "alphabetic"; if (RTL) g.direction = "rtl";
+    g.fillStyle = "rgba(255,192,128," + Math.min(0.9, SLEEP_WORD * k + 0.3 * fl).toFixed(3) + ")";
+    g.translate(lb.x, lb.y); if (lb.sc < 1) g.scale(lb.sc, 1); g.fillText(lb.txt, 0, 0); g.restore(); // (lb.txt: in here t is the time)
+  }
 }
-const SLEEP_ROOM = 0.6, SLEEP_GLASS = 0.42; // how dark: the walls and the console, and the glass
+const SLEEP_ROOM = 0.6, SLEEP_GLASS = 0.42, SLEEP_WORD = 0.5; // how dark: the walls and the console, and the glass; and how bright the switch's word is in that dark
 /* ---------- THE LONG NIGHT: a stay is one night, and the night has a running order (decided here; dealt out by stepNight, far below) ----------
    Until 2026-11-30 every visit rolled its own dice for each event, so a long stay could be empty and a short one crowded. Now the
    TIMES are set and the THINGS are dealt like cards: something about every four or five minutes, one at a time, each waiting for
@@ -4189,7 +4195,8 @@ function buildFrame() {
   });
   { // SLEEP has no place in the row: its word sits right under its switch, at the row's size
     const Zs = p.sleep, sw = x.measureText(t("label_sleep")).width, lx0 = Zs.x + 17 * Zs.s + 5, room = Zs.side ? p.shutter.x - p.shutter.arm * 0.8 - lx0 - 2 : 62, sc = Math.min(1, Math.max(8, room) / Math.max(1, sw));
-    x.save(); x.globalAlpha = 0.8; x.translate(Zs.side ? lx0 + sw * sc / 2 : Zs.x, Zs.side ? Zs.y + fpx * 0.36 : Zs.y + 12 + fpx); if (sc < 1) x.scale(sc, 1); x.fillText(t("label_sleep"), 0, 0); x.restore();
+    Zs.lab = { x: Zs.side ? lx0 + sw * sc / 2 : Zs.x, y: Zs.side ? Zs.y + fpx * 0.36 : Zs.y + 12 + fpx, sc, font: "600 " + fpx + "px " + FFA, lsp, txt: t("label_sleep") }; // kept: asleep the word is drawn again over the dark, softly lit (drawSleep)
+    x.save(); x.globalAlpha = 0.8; x.translate(Zs.lab.x, Zs.lab.y); if (sc < 1) x.scale(sc, 1); x.fillText(t("label_sleep"), 0, 0); x.restore();
   }
   if (RTL) x.direction = "ltr";
 
