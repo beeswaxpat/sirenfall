@@ -18,6 +18,7 @@ SIRENFALL is a single-page interactive scene, not a game with a score or an endi
 - Watch a huge blimp drift close over the shelter while its searchlight passes into the shelter, by night or in the grey morning
 - Sit through a power failure that passes after a few minutes: in the dark a little over 20 minutes in on some nights, in the grey morning about 47 minutes in on others
 - Hear the storm swell and ease over the minutes
+- Use sleep mode (the SLEEP switch on the console, or open https://sirenfall.live/sleep): the lamp, the monitor and the siren go off, only the rain, the wind and soft far thunder are left, and the night is paused until the switch is thrown back
 - See the real moon phase for your date through breaks in the storm cloud (moon picture: NASA Scientific Visualization Studio, CGI Moon Kit)
 - Watch a blood moon every night (about five minutes into a first visit): a bigger full moon goes through a total eclipse while the storm opens a gap around it, and hangs copper red for a few minutes
 - Stay about half an hour with the sound on and see dawn come up grey over the city; stay another half hour and night falls again
