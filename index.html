@@ -4900,7 +4900,7 @@ const MOON = { on: MOON_LIVE, phase: 0.5, frac: 1, fixP: -1, south: false, size:
 const BLOOD_LIVE = true, BLOOD_ODDS_ELIG = 0.385; // live 11-20 on Patrick's 'go live'
 const BD_GAP = 40, BD_RUN = 840, BD_K = 2.6, BD_Y = 0.5, BD_P = 4.6, BD_LOW = 0.07; // the gap opening; first to last touch of the shadow; the shadow's radius, how far off the moon's middle it passes, the faint outer shading's radius (all in moon radii); how much lower it sits
 const BD_X1 = Math.sqrt((BD_K + 1) * (BD_K + 1) - BD_Y * BD_Y); // where the shadow's middle is at first touch
-const BLOOD_STAY = 300, BD_VEIL = 26, BD_QUIET = 20, BLOOD_LATEST = 720; // the stay's eclipse: when it starts; how long the cloud takes to cross the moon before it; the quiet it wants after another event; the latest it may start (later would run into the morning)
+const BLOOD_STAY = 300, BD_VEIL = 56, BD_SHUT = 11, BD_QUIET = 20, BLOOD_LATEST = 720; // the stay's eclipse: when it starts; how long the cloud is over the moon before it (it shuts in BD_SHUT seconds, stays shut, opens in as many: until 2026-12-02 the whole of it was 26 s with the moon gone for 4, and tonight's small moon going in and the big full one coming out read as a swap; now the sky is dark there for about half a minute, long enough to stop watching the spot); the quiet it wants after another event; the latest it may start (later would run into the morning)
 const BLOOD = { on: false, test: false, at: -1, s: -1, clear: 0, cover: 0, seen: false, size: 4, x: 1, stay: false, sw: false, hide: 0, keep: false, lastT: -1 }; // stay: the one a visitor gets for staying; sw: the moon is the eclipse's own (full, big, low); hide: the cloud over it while it changes
 const HELL = { k: 0, fix: -1, gfix: -1, gDist: -1, gLook: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null }; // (see hellStep)
 {
@@ -4946,7 +4946,7 @@ function bloodStep(t) { // how far the night has got: the gap in the cloud, and 
     const dt = B.lastT < 0 ? 0 : clamp(t - B.lastT, 0, 0.5); B.lastT = t;
     if (!B.sw && STORY.clk > B.at - BD_VEIL - 1 && bloodBusy(t)) B.at = STORY.clk + BD_VEIL + BD_QUIET;
     if (!B.sw && B.at > BLOOD_LATEST) { B.on = false; B.hide = 0; return; } // too late in the night for it: another visit
-    const v = (STORY.clk - (B.at - BD_VEIL)) / BD_VEIL, want = v <= 0 || v >= 1 ? 0 : v < 0.42 ? smooth01(v / 0.42) : v < 0.58 ? 1 : 1 - smooth01((v - 0.58) / 0.42);
+    const vs = STORY.clk - (B.at - BD_VEIL), v = vs / BD_VEIL, want = vs <= 0 || vs >= BD_VEIL ? 0 : vs < BD_SHUT ? smooth01(vs / BD_SHUT) : vs < BD_VEIL - BD_SHUT ? 1 : 1 - smooth01((vs - (BD_VEIL - BD_SHUT)) / BD_SHUT);
     B.hide += clamp(want - B.hide, -dt / 5, dt / 5);
     if (!B.sw && v >= 0.5 && (B.hide > 0.97 || v >= 1)) bloodMoonOn();
   }
