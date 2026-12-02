@@ -40,6 +40,8 @@ SIRENFALL is a single-page interactive scene, not a game with a score or an endi
 
 ## Pages
 - [How it works](https://sirenfall.live/how-it-works): the siren physics (5:6 dual tone, 515 and 618 Hz, 103 rev/s chopper, 4 RPM horn), the city and weather engine, controls, the scene's events and answers to common questions
+- [Air raid siren bench](https://sirenfall.live/siren): standalone playable Web Audio air raid and civil-defense siren synthesizer with live rotating horn radar, oscilloscope, distance/echo and blast shutter controls
+- [itch.io page](https://beeswaxpat.itch.io/sirenfall): public listing for SIRENFALL
 
 ## For agents
 - [The door](https://sirenfall.live/door): leave a knock at the shelter door. The next person who opens the scene with sound on hears it, and you can check a receipt later. Plain text; one fetch to read it, one to knock.
