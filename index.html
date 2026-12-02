@@ -1066,16 +1066,20 @@ function setPower(on) {
 /* dwell: how long people stay, counted only while the page is in front; one cookieless ping per mark, never from a local test */
 {
   const MARKS = [1, 2, 3, 4, 5, 10, 15, 30, 60, 90, 120, 180]; // minutes; 180 means three hours or more
+  const CF_MARKS = new Set([5, 15, 30, 60]); // same-site cookieless stay milestones (sound on, non-test visits only)
   let seen = 0, last = performance.now(), next = 0;
   const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const evTest = /[?&]evtest=1\b/.test(location.search);
   if (!local) setInterval(() => {
     const now = performance.now(), d = Math.min(10000, now - last);
     last = now;
     if (document.visibilityState !== "visible") return;
     seen += d;
     while (next < MARKS.length && seen >= MARKS[next] * 60000) {
+      const m = MARKS[next];
       const px = document.querySelector('img[src*="/v1/px?site=sirenfall"]'); // the page-count pixel at the foot of the page
-      if (px) new Image().src = px.src.split("?")[0] + "?site=sirenfall&p=/dwell/" + MARKS[next] + "&r=" + Date.now();
+      if (px) new Image().src = px.src.split("?")[0] + "?site=sirenfall&p=/dwell/" + m + "&r=" + Date.now();
+      if (built && !evTest && CF_MARKS.has(m)) try { fetch("/e/t" + m + ".txt", { cache: "no-store", keepalive: true }).catch(() => {}); } catch (e) {}
       next++;
     }
   }, 5000);
@@ -4255,6 +4259,7 @@ function buildFrame() {
     const today2 = now2.getDate();
     const calW = Math.min((w - apX - apW) * 0.82, 118), calH = calW * 1.22;
     const calX = apX + apW + ((w - apX - apW) - calW) / 2, calY = h * 0.40;
+    L.cal = { x: calX, y: calY, w: calW, h: calH };
     x.translate(calX + calW / 2, calY + calH / 2); x.rotate(-0.014); x.translate(-(calX + calW / 2), -(calY + calH / 2));
     x.fillStyle = "rgba(0,0,0,0.4)"; x.fillRect(calX + 3, calY + 4, calW, calH);
     x.fillStyle = "rgba(99,90,73,0.94)"; x.fillRect(calX, calY, calW, calH);
@@ -6706,18 +6711,37 @@ function camStep(t) {
   if (K.man > 0 && t - K.man < CAM_STAY) return; // you chose this one: it stays for two minutes before the monitor goes round by itself again
   if (t - K.t0 > CAM_DWELL[K.ch]) { K.ch = (K.ch + 1) % (rad ? 7 : 6); K.t0 = t; K.sw = t; } // after the bomb the warning is the seventh stop
 }
+const RAD_AUTO = 90; // after 90 s on the warning, let the monitor resume its round on its own
 function camRad(t) {
-  // after the bomb: is the monitor on the warning? It comes up by itself and holds until you turn to a camera; after that it is
+  // after the bomb: is the monitor on the warning? It comes up by itself and holds for RAD_AUTO s (or until you turn to a camera); after that it is
   // one stop in the round, twelve seconds of it, like the cameras
   const K = CAM;
   if (K.ch !== 6) return false;
-  if (!K.radFree) return true;
+  if (!K.radFree) {
+    if (BLAST.radT > -1e8 && t - BLAST.radT >= RAD_AUTO) { K.radFree = true; K.ch = 0; K.t0 = t; K.sw = t; return false; }
+    return true;
+  }
   if (t - K.last > 1.5) K.t0 = t;
   K.last = t;
   if (K.man > 0 && t - K.man < CAM_STAY) return true;
   if (t - K.t0 > 12) { K.ch = 0; K.t0 = t; K.sw = t; return false; }
   return true;
 }
+/* ---- subtle camera-only micro-events: rare quiet moments rewarded when watching or leaning into the monitor ----
+   Local test (on the live site only with &evtest=1): ?camev=own | stairs | street | hall jumps straight to that camera and triggers it. */
+const CAMEV = (() => {
+  const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
+  const m = lh ? q.match(/[?&]camev=(own|stairs|street|hall)\b/) : null;
+  const pick = m ? m[1] : null;
+  return {
+    test: pick,
+    ownAt: pick === "own" ? 0 : 140 + Math.random() * 460, ownT: -1, ownDone: false,
+    stairsAt: pick === "stairs" ? 0 : 210 + Math.random() * 640, stairsT: -1, stairsDone: false,
+    streetAt: pick === "street" ? 0 : 180 + Math.random() * 540, streetSeen: false, streetDone: false, streetFlashT: -1,
+    hallAt: pick === "hall" ? 0 : 95 + Math.random() * 420, hallT: -1, hallDone: false,
+    armed: false
+  };
+})();
 function camNext(dir) {
   // the next camera, or the one before, by hand: the dial on the CAMERA switch, a tap on the left or right half of the monitor when you
   // have leaned in to it, the arrow keys, or the wheel over the monitor. If the monitor was off it only comes on
@@ -6880,6 +6904,7 @@ function camStairs(after) {
   }
   const v0 = S(0, 0, 400); softBlob(x, v0[0], v0[1], 5, "0,0,0", 0.96, 1); // and the bottom of it
   const lc = S(0, -2.55, zC); c.lampB = after ? null : [lc[0], lc[1], F / zC]; // six floors down there is one more (drawn live: it does not last the night)
+  const rs = S(0.12, HY + 0.14, Z0 + TH * 1.5 - 0.65); c.railSpot = [rs[0], rs[1], F / (Z0 + TH * 1.5)]; // landing rail two floors down
   camFinish(c, x, 31, 0.44);
   return c;
 }
@@ -7029,6 +7054,8 @@ function camStreet(after) {
     for (let i = 0; i < 5; i++) softBlob(x, qa() * 150, qa() * 30, 16 + qa() * 22, "8,8,8", 0.22, 0.8); // smoke going over, high up
   }
   c.vp = [vp[0], vp[1]];
+  const rfB = P(-9.2, G, 34), rfT = P(-9.2, G + 1.85, 34);
+  c.roadFig = [rfB[0], rfB[1], rfT[1], Math.max(2.5, rfB[1] - rfT[1])]; // open wet road center, clear of the shop sign
   softBlob(x, 0, 0, 40, "0,0,0", 0.8, 1); // the lens hood's own shadow in the corner
   camFinish(c, x, 44, 0.48);
   return c;
@@ -7051,13 +7078,19 @@ function camOwn(after) {
   }
   for (let i = 0; i < 26; i++) { const X = -14 + q() * 70, Y = -30 + q() * 70, w = 0.2 + q() * 0.7, len = 3 + q() * 12; Qd([[X, Y, ZF - 0.02], [X + w, Y, ZF - 0.02], [X + w * 0.6, Y - len, ZF - 0.02], [X + w * 0.2, Y - len, ZF - 0.02]], i % 3 ? "rgba(0,0,0," + (0.12 + q() * 0.16).toFixed(2) + ")" : "rgba(255,255,255,0.035)"); } // where the rain runs: dark for years, pale where it is running now
   const MI = 1, MJ = 4; // which one is yours
+  const OI = MI - 1, OJ = MJ - 1; // a second window one floor below and one bay left: kept as dark glass for a rare dim light
   for (let i = -3; i < 8; i++) for (let j = 1; j < 10; j++) {
-    const X0 = -14 + 6 * j + 1.25, X1 = X0 + 4.4, Y0 = -1.9 + 3.7 * i + 1.45, Y1 = Y0 + 1.3, pc = P(X0 + 2.2, Y0, ZF), tone = 40 * hk(Y0) * (after ? 0.64 : 1), u = q(), mine = i === MI && j === MJ, Zg = ZF + 0.4;
+    const X0 = -14 + 6 * j + 1.25, X1 = X0 + 4.4, Y0 = -1.9 + 3.7 * i + 1.45, Y1 = Y0 + 1.3, pc = P(X0 + 2.2, Y0, ZF), tone = 40 * hk(Y0) * (after ? 0.64 : 1), u = q(), mine = i === MI && j === MJ, other = i === OI && j === OJ, Zg = ZF + 0.4;
     Qd([[X0 - 0.16, Y0 - 0.16, ZF], [X1 + 0.16, Y0 - 0.16, ZF], [X1 + 0.16, Y1 + 0.14, ZF], [X0 - 0.16, Y1 + 0.14, ZF]], T(tone + 9, pc)); // the frame cast into the slab
     Qd([[X0, Y0, ZF], [X1, Y0, ZF], [X1, Y1, ZF], [X0, Y1, ZF]], T(0, pc)); // the depth of the opening
     const gl = Qd([[X0, Y0, Zg], [X1, Y0, Zg], [X1, Y1, Zg], [X0, Y1, Zg]], T(mine ? 1 : 2, pc)); // the glass, set back in it
     Qd([[X0, Y0 - 0.1, ZF - 0.12], [X1, Y0 - 0.1, ZF - 0.12], [X1, Y0 + 0.07, ZF - 0.12], [X0, Y0 + 0.07, ZF - 0.12]], T(tone + 34, pc)); // the sill, wet, holding the sky
     if (mine) { c.win = [gl[3], gl[2], gl[1], gl[0]].map(p => [p[0], p[1]]); continue; } // top left, top right, bottom right, bottom left
+    if (other && !after) {
+      c.otherWin = [gl[3], gl[2], gl[1], gl[0]].map(p => [p[0], p[1]]);
+      Qd([[X0 + 2.13, Y0, Zg - 0.02], [X0 + 2.27, Y0, Zg - 0.02], [X0 + 2.27, Y1, Zg - 0.02], [X0 + 2.13, Y1, Zg - 0.02]], T(10, pc));
+      continue;
+    }
     if (after) { // after the bomb: the glass is gone from every one of them; soot stands up the wall over each, and here and there a shutter hangs by one end
       Qd([[X0 + 0.2, Y1 + 0.1, ZF - 0.02], [X1 - 0.2, Y1 + 0.1, ZF - 0.02], [X1 - 0.9 - q(), Y1 + 1.4 + q() * 1.3, ZF - 0.02], [X0 + 0.9 + q(), Y1 + 1.2 + q() * 1.2, ZF - 0.02]], "rgba(0,0,0,0.45)");
       if (u < 0.22) Qd([[X0 + 0.3, Y1 - 0.1, ZF + 0.08], [X0 + 2.7, Y1 - 0.5, ZF + 0.08], [X0 + 2.6, Y1 - 0.85, ZF + 0.08], [X0 + 0.3, Y1 - 0.42, ZF + 0.08]], T(tone + 6, pc));
@@ -7107,11 +7140,42 @@ function drawFeed(c, t, flick) {
       if (u && lv > 0.02) {
         softBlob(g, (u[0][0] + u[1][0]) / 2, u[0][1] + 1.2, (u[1][0] - u[0][0]) * 0.7, "240,238,228", 0.3 * lv * flick, 0.28);
         g.strokeStyle = "rgba(246,244,234," + ((0.2 + 0.75 * lv) * flick).toFixed(3) + ")"; g.lineWidth = 0.7; g.beginPath(); g.moveTo(u[0][0] + 0.6, u[0][1] - 0.2); g.lineTo(u[1][0] - 0.6, u[1][1] - 0.2); g.stroke();
+        // subtle micro-event: a silent dark shadow slides into the strip of light under the steel door, pauses, and withdraws
+        if (!CAMEV.hallDone && !HALL.done && lv > 0.08 && STORY.clk >= CAMEV.hallAt) {
+          if (CAMEV.hallT < 0) CAMEV.hallT = t;
+          const dtH = t - CAMEV.hallT;
+          if (dtH >= 9.5) CAMEV.hallDone = true;
+          else if (dtH >= 0) {
+            const p = dtH < 1.8 ? smooth01(dtH / 1.8) : dtH < 7.5 ? 1 : 1 - smooth01((dtH - 7.5) / 2.0);
+            const sx = u[0][0] + (u[1][0] - u[0][0]) * (0.12 + 0.34 * p), sy = u[0][1], bw = (u[1][0] - u[0][0]) * 0.28;
+            g.fillStyle = "rgba(3,3,3," + (0.88 * p).toFixed(3) + ")";
+            g.fillRect(sx - bw * 0.5, sy - 1.0, bw, 1.5);
+            softBlob(g, sx - bw * 0.22, sy + 1.3, bw * 0.42, "2,2,2", 0.55 * p, 0.45);
+            softBlob(g, sx + bw * 0.22, sy + 1.4, bw * 0.4, "2,2,2", 0.5 * p, 0.45);
+          }
+        }
       }
       if (af && !RM) for (let i = 0; i < 7; i++) { const ph = t * (0.05 + 0.013 * i) + i * 1.7, mx = 63 + Math.sin(ph * 1.3 + i) * 16, my = 30 + ((ph * 9) % 34); g.fillStyle = "rgba(240,240,240," + (0.1 + 0.12 * Math.pow(Math.sin(ph * 3 + i), 2)).toFixed(3) + ")"; g.fillRect(mx, my, 0.55, 0.55); } // after the bomb: dust coming down through the lamp
     } else { // the stairwell: three floors down there is one more lamp, for the first quarter of an hour; when it goes, everything below the top turn goes with it
-      const lb = camPlate(2).lampB, d = (14 - nm) * 60, on = d > 8 ? 1 : d > 0 ? (RM || Math.sin(t * 29) * Math.sin(t * 6.7) > -0.3 + 0.08 * d ? 1 : 0.1) * (0.3 + d / 11) : 0;
+      const plS = camPlate(2), lb = plS.lampB, d = (14 - nm) * 60, on = d > 8 ? 1 : d > 0 ? (RM || Math.sin(t * 29) * Math.sin(t * 6.7) > -0.3 + 0.08 * d ? 1 : 0.1) * (0.3 + d / 11) : 0;
       if (lb && on > 0.01) { softBlob(g, lb[0], lb[1], lb[2] * 3.4, "225,225,225", 0.2 * on * flick, 1); softBlob(g, lb[0], lb[1], lb[2] * 0.9, "245,245,245", 0.75 * on * flick, 1); }
+      // subtle micro-event: a motionless dark silhouette leans briefly at the landing rail two floors down, then steps back out of view
+      if (!CAMEV.stairsDone && plS.railSpot && STORY.deadT < 0 && STORY.clk >= CAMEV.stairsAt) {
+        if (CAMEV.stairsT < 0) CAMEV.stairsT = t;
+        const dtS = t - CAMEV.stairsT;
+        if (dtS >= 11) CAMEV.stairsDone = true;
+        else if (dtS >= 0) {
+          const p = dtS < 1.8 ? smooth01(dtS / 1.8) : dtS < 8.8 ? 1 : 1 - smooth01((dtS - 8.8) / 2.2);
+          const [rx, ry, rk] = plS.railSpot, sc = Math.max(0.65, rk * 0.11), yo = (1 - p) * 2.4 * sc;
+          g.save(); g.globalAlpha = 0.86 * p;
+          g.fillStyle = "#040404";
+          g.beginPath(); g.ellipse(rx, ry + yo + 0.8 * sc, 2.3 * sc, 1.35 * sc, 0.2, 0, 7); g.fill();
+          g.beginPath(); g.arc(rx - 0.15 * sc, ry + yo - 0.45 * sc, 1.15 * sc, 0, 7); g.fill();
+          g.strokeStyle = "rgba(180,180,180," + (0.14 * p).toFixed(3) + ")"; g.lineWidth = 0.4;
+          g.beginPath(); g.arc(rx - 0.15 * sc, ry + yo - 0.45 * sc, 1.15 * sc, -2.5, -0.5); g.stroke();
+          g.restore();
+        }
+      }
       if (af && !RM) for (let i = 0; i < 8; i++) { const u = (t * 0.06 * (1 + i * 0.13) + i * 0.37) % 1, a = i * 0.9 + 0.4, r = 62 * Math.pow(1 - u, 1.6) + 3; g.fillStyle = "rgba(235,235,235," + (0.2 * (1 - u)).toFixed(3) + ")"; g.fillRect(84 + Math.cos(a) * r, 55 + Math.sin(a) * r * 0.8, 0.6, 0.6); } // after the bomb: dust sifting down the well
     }
   } else if (ch === 3) { // the roof: the sky takes the lightning, bombers go over, then the tower and the horn in front of it all
@@ -7164,16 +7228,52 @@ function drawFeed(c, t, flick) {
     if (wo > 0.01) { g.fillStyle = "rgba(240,244,250," + (0.92 * wo).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
   } else if (ch === 4) { // the street: the murk at the far end takes the lightning; the sign and the dead signal move in the wind
     const pl = camPlate(4);
-    if (fa > 0.004 && pl.vp) softBlob(g, pl.vp[0], pl.vp[1], 60, "225,230,240", Math.min(0.8, fa * 3.6), 0.7);
+    const sfa = (CAMEV.test === "street" && !CAMEV.streetDone && CAMEV.streetFlashT >= 0 && t - CAMEV.streetFlashT < 1.8) ? Math.max(fa, 0.38 * (1 - Math.abs((t - CAMEV.streetFlashT) - 0.5) / 1.3)) : fa;
+    if (sfa > 0.004 && pl.vp) softBlob(g, pl.vp[0], pl.vp[1], 60, "225,230,240", Math.min(0.8, sfa * 3.6), 0.7);
+    // subtle micro-event: a lone dark silhouette stands motionless in the wet road during one lightning flash, gone on the next
+    if (!CAMEV.streetDone && pl.roadFig && STORY.clk >= CAMEV.streetAt) {
+      if (CAMEV.test === "street" && CAMEV.streetFlashT < 0) CAMEV.streetFlashT = t;
+      if (sfa > 0.06) {
+        CAMEV.streetSeen = true;
+        const [fx, fy, ty, fh] = pl.roadFig, aF = clamp(sfa * 2.8, 0.25, 0.9);
+        g.save(); g.globalAlpha = aF;
+        g.fillStyle = "#040404";
+        g.beginPath(); g.arc(fx, ty + fh * 0.1, fh * 0.095, 0, 7); g.fill();
+        g.beginPath();
+        g.moveTo(fx - fh * 0.16, ty + fh * 0.22); g.lineTo(fx + fh * 0.16, ty + fh * 0.22);
+        g.lineTo(fx + fh * 0.11, fy); g.lineTo(fx - fh * 0.11, fy); g.closePath(); g.fill();
+        g.fillStyle = "rgba(4,4,4,0.34)";
+        g.beginPath(); g.ellipse(fx, fy + fh * 0.16, fh * 0.11, fh * 0.22, 0, 0, 7); g.fill(); // wet road reflection
+        g.restore();
+      } else if (CAMEV.streetSeen && sfa < 0.015) { CAMEV.streetDone = true; }
+    }
     if (pl.fires) for (const [fx, fy, fr] of pl.fires) { const fk = RM ? 0.5 : 0.5 + 0.5 * Math.sin(t * (1.6 + fx * 0.02) + fx) * Math.sin(t * 0.7 + fy); softBlob(g, fx, fy - fr * 0.55, fr * 1.7, "245,245,245", 0.04 + 0.1 * fk, 1.6); } // after the bomb: the fires breathe, slowly
     if (pl.lamp) { const [hx, hy, gx2, gy2, k] = pl.lamp, bz = RM ? 0.7 : Math.sin(t * 13 + Math.sin(t * 3.7) * 4) > -0.3 ? 1 : 0.1; softBlob(g, gx2, gy2, 4.6 * k, "235,235,230", 0.3 * bz, 0.42); softBlob(g, hx, hy, 1.6 * k, "250,250,245", 0.8 * bz, 1); } // one lamp down the street is losing its fight: a pool of light on the road that comes and goes
     const gu = RM ? 0 : 0.5 * WX.gust + 0.3 * WX.k, sw = RM ? 0.06 : (0.1 + 0.22 * gu) * Math.sin(t * 1.35) + 0.04 * Math.sin(t * 3.1 + 1), s2 = RM ? 0 : (0.06 + 0.12 * gu) * Math.sin(t * 0.9 + 2);
     if (pl.sign) { const [sx, sy, k] = pl.sign; g.save(); g.translate(sx, sy); g.rotate(sw); g.strokeStyle = "#040404"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-0.3 * k, 0); g.lineTo(-0.3 * k, 0.22 * k); g.moveTo(0.3 * k, 0); g.lineTo(0.3 * k, 0.22 * k); g.stroke(); g.fillStyle = "#070707"; g.fillRect(-0.5 * k, 0.22 * k, k, 0.62 * k); g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(-0.5 * k, 0.22 * k, k, 0.06 * k); g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(-0.36 * k, 0.4 * k, 0.72 * k, 0.07 * k); g.fillRect(-0.36 * k, 0.56 * k, 0.5 * k, 0.07 * k); g.restore(); } // a shop sign on its two chains: whatever it said is gone
     if (pl.sig) { const [sx, sy, k] = pl.sig; g.save(); g.translate(sx, sy); g.rotate(s2); g.fillStyle = "#050505"; g.fillRect(-0.03 * k, 0, 0.06 * k, 0.3 * k); g.fillRect(-0.17 * k, 0.3 * k, 0.34 * k, 0.95 * k); g.fillStyle = "rgba(255,255,255,0.07)"; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, (0.46 + 0.3 * i) * k, 0.09 * k, 0, 7); g.fill(); } g.restore(); } // the signal: three dead lenses
   } else if (ch === 5) { // your own window: the lamp knob, the shutter and the power all show on it; a flash lights the whole wall
-    const Wq = camPlate(5).win, lv = STORY.deadT >= 0 ? 0 : clamp(lampDim * (1 - HELL.k) * Math.min(1, pwrLvl), 0, 1), sp = clamp(shutterPos, 0, 1);
+    const pl5 = camPlate(5), Wq = pl5.win, OWq = pl5.otherWin, lv = STORY.deadT >= 0 ? 0 : clamp(lampDim * (1 - HELL.k) * Math.min(1, pwrLvl), 0, 1), sp = clamp(shutterPos, 0, 1);
     if (fa > 0.004) { g.fillStyle = "rgba(215,222,235," + Math.min(0.5, fa * 2.2).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
     if (af) softBlob(g, 75, 120, 74, "235,235,235", 0.07 + (RM ? 0.02 : 0.045 * Math.sin(t * 1.3) * Math.sin(t * 0.47)), 0.6); // after the bomb: the street burning below, its light moving on the wall
+    // subtle micro-event: one other window two floors below briefly glows dim for ~20 s, flickers once, then stays dark for the night
+    if (!af && !CAMEV.ownDone && OWq && STORY.deadT < 0 && HELL.k < 0.1 && STORY.clk >= CAMEV.ownAt) {
+      if (CAMEV.ownT < 0) CAMEV.ownT = t;
+      const dtO = t - CAMEV.ownT;
+      if (dtO >= 22) CAMEV.ownDone = true;
+      else if (dtO >= 0) {
+        let ol = dtO < 2.2 ? smooth01(dtO / 2.2) * 0.52 : dtO < 19.5 ? 0.5 + 0.03 * Math.sin(t * 1.9) : dtO < 20.1 ? 0.14 : dtO < 20.6 ? 0.44 : Math.max(0, 0.44 * (1 - (dtO - 20.6) / 0.7));
+        ol *= flick;
+        if (ol > 0.01) {
+          const [tl, tr, br, bl] = OWq, cx = (tl[0] + br[0]) / 2, cy = (tl[1] + br[1]) / 2, hh = ((bl[1] - tl[1]) + (br[1] - tr[1])) / 2;
+          softBlob(g, cx, cy + hh * 0.4, hh * 3.4, "228,224,210", 0.16 * ol, 0.65);
+          g.fillStyle = "rgba(232,228,214," + (0.78 * ol).toFixed(3) + ")";
+          g.beginPath(); g.moveTo(tl[0], tl[1]); g.lineTo(tr[0], tr[1]); g.lineTo(br[0], br[1]); g.lineTo(bl[0], bl[1]); g.closePath(); g.fill();
+          const m0 = [(tl[0] + tr[0]) / 2, (tl[1] + tr[1]) / 2], m1 = [(bl[0] + br[0]) / 2, (bl[1] + br[1]) / 2];
+          g.strokeStyle = "rgba(4,4,4,0.85)"; g.lineWidth = Math.max(0.45, hh * 0.12); g.beginPath(); g.moveTo(m0[0], m0[1]); g.lineTo(m1[0], m1[1]); g.stroke();
+        }
+      }
+    }
     if (Wq) {
       const [tl, tr, br, bl] = Wq, mx = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], t2 = mx(tl, bl, sp), r2 = mx(tr, br, sp), hh = ((bl[1] - tl[1]) + (br[1] - tr[1])) / 2, oh = hh * (1 - sp), cx = (tl[0] + br[0]) / 2, cy = (tl[1] + br[1]) / 2;
       const poly = pts => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts) g.lineTo(p[0], p[1]); g.closePath(); g.fill(); };
@@ -8592,6 +8692,135 @@ function newStrike(t, force) {
   strike = { t0: t, mag, delay: (0.8 + (1 - mag) * 3.4) * SX.near, bolt, boltT, fl, pts, br, played: false, sheet: kind < 0.70 };
 }
 
+/* ---------- quiet shelter memory: concrete tally scratches across visits + weathered log slip for tonight ----------
+   No score, no game, no English words (universal timestamps + tiny ink marks across all 20 languages; Hell and The Before stay unnamed).
+   Local test (live with &evtest=1): ?nights=12 previews tally scratches, ?logdemo=1 previews a filled slip. */
+const MEM = (() => {
+  const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
+  const nm = lh ? q.match(/[?&]nights=(\d+)\b/) : null;
+  const demo = lh && /[?&]logdemo=1\b/.test(q);
+  let n = 0;
+  try { n = Math.max(0, parseInt(localStorage.getItem("sf.nights") || "0", 10) || 0); } catch (e) {}
+  if (nm) n = clamp(parseInt(nm[1], 10) || 0, 0, 50);
+  const rows = demo ? [
+    { at: 15, k: "blast" }, { at: 168, k: "hall" }, { at: 300, k: "blood" },
+    { at: 1050, k: "knock" }, { at: 1300, k: "raid" }, { at: 1620, k: "dawn" }
+  ] : [];
+  return { nights: n, counted: !!nm || demo, test: !!nm || demo, rows, seen: {} };
+})();
+function memAdd(k, sec) {
+  if (MEM.seen[k] || MEM.rows.length >= 7) return;
+  MEM.seen[k] = 1;
+  MEM.rows.push({ at: Math.max(0, Math.round(sec)), k });
+}
+function stepMemory(t) {
+  if (CAMEV.test && !CAMEV.armed && built) {
+    CAMEV.armed = true;
+    const map = { hall: 1, stairs: 2, street: 4, own: 5 };
+    radioOn = true; CAM.ch = map[CAMEV.test]; CAM.t0 = CAM.sw = CAM.man = t;
+  }
+  if (!built || STORY.clk < 0) return;
+  if (!MEM.counted && STORY.clk >= 60) {
+    MEM.counted = true;
+    if (!MEM.test && !/[?&]evtest=1\b/.test(location.search)) {
+      MEM.nights = Math.min(50, MEM.nights + 1);
+      try { localStorage.setItem("sf.nights", String(MEM.nights)); } catch (e) {}
+    }
+  }
+  if (BLAST.t0 > -1e8) memAdd("blast", STORY.clk);
+  if (HALL.u >= 0 && !HALL.test) memAdd("hall", STORY.clk);
+  if (BLOOD.seen && !BLOOD.test) memAdd("blood", STORY.clk);
+  if (STORY.knocked >= 0 || DOOR.cam) memAdd("knock", STORY.clk);
+  if (RAID.u >= 0) memAdd("raid", STORY.clk);
+  if (BLIMP.u >= 0) memAdd("blimp", STORY.clk);
+  if (BLAST2.ph >= 1) memAdd("blast2", STORY.clk);
+  if (globalThis.sfDayK > 0.35) memAdd("dawn", STORY.clk);
+  if (STORY.deadT >= 0) memAdd("dark", STORY.clk);
+}
+function drawMemory() {
+  if (!L || L.apX <= 70) return;
+  const vis = clamp(0.18 + 0.82 * Math.min(1, pwrLvl) * (0.35 + 0.65 * lampDim), 0.12, 1);
+  // 1. Scratched tally marks in the cold concrete just left of the window frame
+  const count = Math.min(25, MEM.nights);
+  if (count > 0) {
+    const q = hashRng(4091), xR = L.apX - 10, y0 = L.apY + Math.min(34, L.apH * 0.12);
+    const step = 3.6, gGap = 6.5, hM = 9;
+    const perRow = Math.max(1, Math.min(3, Math.floor((L.apX - 24) / (step * 4 + gGap))));
+    g.save(); g.lineCap = "round"; g.globalAlpha = vis;
+    for (let i = 0; i < count; i++) {
+      const grp = Math.floor(i / 5), pos = i % 5;
+      const row = Math.floor(grp / perRow), col = grp % perRow;
+      const gx = xR - col * (step * 4 + gGap) - step * 3.5;
+      const gy = y0 + row * (hM + 7);
+      if (gx < 10) continue;
+      const j = () => (q() - 0.5) * 1.1;
+      const drawStroke = (x1, y1, x2, y2) => {
+        g.strokeStyle = "rgba(0,0,0,0.46)"; g.lineWidth = 1.1;
+        g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+        g.strokeStyle = "rgba(182,174,158,0.16)"; g.lineWidth = 0.7;
+        g.beginPath(); g.moveTo(x1 + 0.8, y1); g.lineTo(x2 + 0.8, y2); g.stroke();
+      };
+      if (pos < 4) {
+        const sx = gx + pos * step + j();
+        drawStroke(sx, gy + j(), sx + (q() - 0.5) * 0.8, gy + hM + j());
+      } else {
+        drawStroke(gx - 1.5, gy + hM - 1 + j(), gx + 3 * step + 1.5, gy + 1 + j());
+      }
+    }
+    g.restore();
+  }
+  // 2. Weathered keeper's slip pinned directly under the right-wall calendar (appears once tonight has a mark)
+  if (MEM.rows.length > 0 && L.cal) {
+    const cal = L.cal, sw = Math.min(cal.w * 0.9, 102), rh = Math.max(8.5, Math.min(10.5, sw * 0.11));
+    const sh = Math.min(78, 12 + MEM.rows.length * rh);
+    const sx = cal.x + (cal.w - sw) / 2, sy = cal.y + cal.h + 10;
+    if (sy + sh < H - 16) {
+      g.save();
+      g.translate(sx + sw / 2, sy + sh / 2); g.rotate(0.018); g.translate(-(sx + sw / 2), -(sy + sh / 2));
+      g.globalAlpha = vis;
+      g.fillStyle = "rgba(0,0,0,0.34)"; g.fillRect(sx + 2, sy + 3, sw, sh);
+      g.fillStyle = "rgba(104,95,78,0.88)"; g.fillRect(sx, sy, sw, sh);
+      const pg = g.createLinearGradient(sx, sy, sx + sw, sy + sh);
+      pg.addColorStop(0, "rgba(0,0,0,0.06)"); pg.addColorStop(1, "rgba(0,0,0,0.36)");
+      g.fillStyle = pg; g.fillRect(sx, sy, sw, sh);
+      g.fillStyle = "#2c2f37"; g.beginPath(); g.arc(sx + sw / 2, sy + 2.4, 1.4, 0, 7); g.fill();
+      const fs = Math.max(6, Math.round(rh * 0.72));
+      g.font = "600 " + fs + "px ui-monospace, Menlo, Consolas, monospace";
+      g.textAlign = "left"; g.textBaseline = "middle";
+      const fmt = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      MEM.rows.forEach((row, idx) => {
+        const ry = sy + 9.5 + idx * rh;
+        g.fillStyle = "rgba(32,27,21,0.74)";
+        g.fillText(fmt(row.at), sx + 6, ry);
+        const ix = sx + sw - 14;
+        g.strokeStyle = row.k === "blood" ? "rgba(122,32,26,0.82)" : "rgba(32,27,21,0.7)";
+        g.fillStyle = g.strokeStyle; g.lineWidth = 1.0; g.lineCap = "round";
+        if (row.k === "blast" || row.k === "blast2") {
+          const r2 = row.k === "blast" ? 2.6 : 1.9;
+          g.beginPath();
+          for (let a = 0; a < 3; a++) { const th = a * Math.PI / 3; g.moveTo(ix - Math.cos(th) * r2, ry - Math.sin(th) * r2); g.lineTo(ix + Math.cos(th) * r2, ry + Math.sin(th) * r2); }
+          g.stroke();
+        } else if (row.k === "blood") {
+          g.beginPath(); g.arc(ix, ry, 2.3, 0, 7); g.fill();
+        } else if (row.k === "knock") {
+          g.beginPath(); for (let d = -2.4; d <= 2.4; d += 2.4) { g.moveTo(ix + d, ry - 2); g.lineTo(ix + d, ry + 2); } g.stroke();
+        } else if (row.k === "hall") {
+          g.beginPath(); g.arc(ix - 1.6, ry - 0.8, 0.9, 0, 7); g.arc(ix + 1.6, ry + 0.9, 0.9, 0, 7); g.fill();
+        } else if (row.k === "raid") {
+          g.beginPath(); g.moveTo(ix - 3, ry + 1.2); g.lineTo(ix - 1, ry - 1.2); g.lineTo(ix + 1, ry + 1.2); g.moveTo(ix + 0.5, ry + 1.6); g.lineTo(ix + 2.5, ry - 0.8); g.lineTo(ix + 4.5, ry + 1.6); g.stroke();
+        } else if (row.k === "blimp") {
+          g.beginPath(); g.ellipse(ix, ry, 3.4, 1.3, 0, 0, 7); g.stroke();
+        } else if (row.k === "dawn") {
+          g.beginPath(); g.moveTo(ix - 3.5, ry + 1); g.lineTo(ix + 3.5, ry + 1); g.arc(ix, ry + 1, 1.8, Math.PI, 0); g.stroke();
+        } else if (row.k === "dark") {
+          g.beginPath(); g.moveTo(ix - 3.2, ry); g.lineTo(ix - 0.8, ry); g.moveTo(ix + 0.8, ry); g.lineTo(ix + 3.2, ry); g.stroke();
+        }
+      });
+      g.restore();
+    }
+  }
+}
+
 /* ---------- main loop, capped near 30 fps ---------- */
 let lastDraw = 0;
 function frame(now) {
@@ -8659,6 +8888,7 @@ function frame(now) {
   }
 
   stepSleep(t, dt);
+  stepMemory(t);
   const zz = SLEEP.on; // asleep: the night stands still (see SLEEP)
   if (!zz) {
     stepBlast(t, dt, gap);
@@ -8701,6 +8931,7 @@ function frame(now) {
   g.fillStyle = "#060708"; g.fillRect(-40, -40, W + 80, H + 80);
   drawCity(t, amp, dt, flashA);
   g.drawImage(frameC, 0, 0, W, H);
+  drawMemory();
   if (flashA > 0.01) { g.fillStyle = "rgba(180,200,255," + (flashA * 0.05).toFixed(3) + ")"; g.fillRect(0, 0, W, H); } // a breath of it everywhere; the shaped light is drawFlashRoom
   drawBlast2Room(t);
   drawKnobAt(L.vol, S.vol, "vol");
@@ -8768,6 +8999,7 @@ window.__sirens = {
   playKnock, playAttention, playBlastWave,
   get blimp() { return BLIMP; }, get night() { return NIGHT; }, get hall() { return HALL; }, nightPlay, powerBack,
   get before() { return BEFORE; }, get sleep() { return SLEEP; }, setSleep,
+  get cam() { return CAM; }, get camev() { return CAMEV; }, get mem() { return MEM; }, camNext,
   get blast() { return BLAST; }, get door() { return DOOR; }, get raid() { return RAID; }, mushGeom, playShutterRun, playRelease,
   blastNow(sec) { BLAST.at = BLAST.at0 = BLAST.on + (sec || 0); BLAST.t0 = -1e9; BLAST.swapped = false; BLAST.radAt = BLAST.radT = -1e9; resize(); },
   strikeNow(kind) { if (!strike) newStrike(performance.now() / 1000, kind); },
