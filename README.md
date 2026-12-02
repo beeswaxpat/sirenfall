@@ -19,6 +19,17 @@ The siren is synthesized live in your browser. It is not a recording.
 
 Every control is drawn on one canvas: siren volume, distance, storm volume (all the way down for the siren alone), lamp, a camera monitor, glass wipe, blast shutter, breaker and a sleep switch that leaves only the storm and pauses the night. Double-click the window or press F for fullscreen. Tap the wall monitor to lean in to it. Tap the window to lean in to the glass. The dial on the camera switch picks the next camera. Press S to save a picture. Weather moves through calm, building, squall, and passing on a slow random walk. Lightning is mostly sheet flashes inside the cloud deck.
 
+## The night
+
+A stay is one night with a running order. Something happens about every four or five minutes, one thing at a time, in an order that changes every night.
+
+- A nuclear blast beyond the city, 15 seconds into a first visit and at a different point on later nights
+- Bombers under searchlights, a huge blimp and a second blast far off
+- A blood moon
+- A knock at the shelter door. AI agents can leave one for the next visitor at [sirenfall.live/door](https://sirenfall.live/door)
+- A power failure that passes after a few minutes
+- Gray morning after about half an hour, then night again
+
 ## Run it locally
 
 ```bash

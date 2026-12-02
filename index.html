@@ -17,14 +17,14 @@
 <meta property="og:site_name" content="SIRENFALL">
 <meta property="og:title" content="SIRENFALL: a browser air raid siren scene">
 <meta property="og:description" content="SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. The night has a running order: a first visit opens with a nuclear blast, then bombers, a huge blimp and a blood moon come in turn, AI agents can leave a knock at the door and the power fails for a while.">
-<meta property="og:image" content="https://sirenfall.live/og.jpg?v=654b8398">
+<meta property="og:image" content="https://sirenfall.live/og.jpg?v=fd97e4f7">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="1005">
 <meta property="og:image:alt" content="A rainy dead city at night seen from a shelter window: a siren tower over the rooftops, smoke from a burning building, a camera monitor on the wall and the breaker waiting to be thrown.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SIRENFALL: a browser air raid siren scene">
 <meta name="twitter:description" content="SIRENFALL: a free browser scene, a shelter overlooking a rainy city. Sit out the night in the shelter. Dawn comes if you stay. Pull the breaker to power an air raid siren, a civil-defense siren synthesized live in Web Audio. The night has a running order: a first visit opens with a nuclear blast, then bombers, a huge blimp and a blood moon come in turn, AI agents can leave a knock at the door and the power fails for a while.">
-<meta name="twitter:image" content="https://sirenfall.live/og.jpg?v=654b8398">
+<meta name="twitter:image" content="https://sirenfall.live/og.jpg?v=fd97e4f7">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -3005,6 +3005,10 @@ function computeLayout() {
   const cyC = Math.max(Math.min(cy, cyMax), Math.min(cyMin, cyMax));
   const room = (cyC - arm * 1.5) - sillY;
   const hintY = room >= 46 ? sillY + Math.min((h - sillY) * 0.14, room - 44) : sillY - 46;
+  const slSide = cyC - arm * 1.05 < sillY + 29.5; // a short screen: SLEEP sits under the plate's top edge (see sleep, below)
+  // the CAMERA switch: its dial is the only way to change the camera without leaning in, and at its old size (a 13 px dial) people on a desktop did
+  // not see it. It is drawn up to half as big again where there is room between LAMP and WIPE; on a phone on its side there is none, and it stays as it was
+  const radS = clamp(Math.min((apW * 0.07 - 17) / 21, (apW * 0.095 - knobR * 0.85 - 12) / 21, (arm * 1.05 - 26) / 15), 1, slSide ? 1.15 : 1.5); // (the third: it stays clear of SLEEP's word above it)
   return {
     w, h, portrait, apX, apY, apW, apH, sillY,
     lever: { x: apX + apW * 0.845, y: cyC, arm },
@@ -3013,11 +3017,11 @@ function computeLayout() {
     dist: { x: apX + apW * 0.225, y: cyC, r: knobR },
     storm: { x: apX + apW * 0.335, y: cyC, r: knobR },
     dim: { x: apX + apW * 0.435, y: cyC, r: knobR * 0.85 },
-    radio: { x: apX + apW * 0.53, y: cyC },
+    radio: { x: apX + apW * 0.53, y: cyC, s: radS },
     wipe: { x: apX + apW * 0.6, y: cyC },
     // SLEEP: over CAMERA and WIPE with its word under it; on a short screen (a phone on its side, not fullscreen) there is no room for that, so it is
     // smaller (s), right under the plate's top edge, with its word beside it
-    sleep: cyC - arm * 1.05 < sillY + 29.5 ? { x: apX + apW * 0.535, y: Math.max(cyC - arm * 1.5, sillY + 19) + 9, s: 0.78, side: true } : { x: apX + apW * 0.565, y: cyC - arm * 1.05, s: 1, side: false },
+    sleep: slSide ? { x: apX + apW * 0.535, y: Math.max(cyC - arm * 1.5, sillY + 19) + 9, s: 0.78, side: true } : { x: apX + apW * 0.565, y: cyC - arm * 1.05, s: 1, side: false },
     hintY
   };
 }
@@ -6369,40 +6373,54 @@ function drawShutterLever() {
   g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 2;
   g.beginPath(); g.moveTo(hx - pxr * gl * 0.8, hy - pyr * gl * 0.8 - 2.4); g.lineTo(hx + pxr * gl * 0.8, hy + pyr * gl * 0.8 - 2.4); g.stroke();
 }
-function drawRadio(t) {
-  const { x, y } = L.radio;
+function drawRadio(t) { // the CAMERA switch: a lever on the left (the monitor's power) and a dial on the right (the next camera), drawn at L.radio.s
+  const R = L.radio, x = 0, y = 0;
   const hot = hover === "radio" || (grab && grab.kind === "radio");
+  const live = radioOn && pwrLvl > 0.5, dialHot = hot && ptrX > R.x - 5 * R.s;
+  g.save(); g.translate(R.x, R.y); g.scale(R.s, R.s);
   const rg3 = g.createLinearGradient(0, y - 15, 0, y + 15);
   rg3.addColorStop(0, "#1b181c"); rg3.addColorStop(1, "#0f0d11");
   g.fillStyle = rg3; roundRect(g, x - 21, y - 15, 42, 30, 5); g.fill();
   g.strokeStyle = hot ? "#3d4048" : "#26292f"; g.lineWidth = 1.4; roundRect(g, x - 21, y - 15, 42, 30, 5); g.stroke();
-  g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 1.6;
-  for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - 16, y - 9 + i * 4); g.lineTo(x - 6, y - 9 + i * 4); g.stroke(); }
-  // tuning dial with a live needle when the set is on
-  g.fillStyle = "#0a0a0c"; g.beginPath(); g.arc(x + 10, y - 5, 6.5, 0, 7); g.fill();
-  g.strokeStyle = "#33363e"; g.lineWidth = 1; g.beginPath(); g.arc(x + 10, y - 5, 6.5, 0, 7); g.stroke();
-  const live = radioOn && pwrLvl > 0.5, dialHot = hot && ptrX > x + 1;
-  const ca = i => i > 5 ? Math.PI * 0.42 : -Math.PI / 2 + (i - 2.5) * 0.62, na = ca(CAM.ch); // the camera selector: six marks round the top, the needle on the one that is showing
-  g.strokeStyle = dialHot ? "#8a8f9c" : "#4a4e58"; g.lineWidth = 1; g.beginPath();
-  for (let i = 0; i < 6; i++) { g.moveTo(x + 10 + Math.cos(ca(i)) * 7.6, y - 5 + Math.sin(ca(i)) * 7.6); g.lineTo(x + 10 + Math.cos(ca(i)) * 9.4, y - 5 + Math.sin(ca(i)) * 9.4); }
+  g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 1.4;
+  for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - 17, y - 11 + i * 3); g.lineTo(x - 9, y - 11 + i * 3); g.stroke(); }
+  // the dial: a real knob now, a pale rim and bright marks, big enough to see from a chair; the needle is on the camera that is showing
+  const dx = x + 8, dy = y - 1, dr = 8.4;
+  const ca = i => i > 5 ? Math.PI * 0.42 : -Math.PI / 2 + (i - 2.5) * 0.58, na = ca(CAM.ch); // six marks round the top
+  g.strokeStyle = dialHot ? "#c9cede" : "#8b90a0"; g.lineWidth = 1.1; g.beginPath();
+  for (let i = 0; i < 6; i++) { g.moveTo(dx + Math.cos(ca(i)) * (dr + 1.4), dy + Math.sin(ca(i)) * (dr + 1.4)); g.lineTo(dx + Math.cos(ca(i)) * (dr + 3.6), dy + Math.sin(ca(i)) * (dr + 3.6)); }
   g.stroke();
-  if (dialHot) { g.strokeStyle = "#5d616b"; g.beginPath(); g.arc(x + 10, y - 5, 6.5, 0, 7); g.stroke(); }
-  if (BLAST.radT > -1e8) { g.strokeStyle = "#b8862e"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 10 + Math.cos(ca(6)) * 7.6, y - 5 + Math.sin(ca(6)) * 7.6); g.lineTo(x + 10 + Math.cos(ca(6)) * 9.6, y - 5 + Math.sin(ca(6)) * 9.6); g.stroke(); } // after the bomb a seventh mark, amber: the warning
-  g.strokeStyle = radioOn ? "#e8b97a" : "#5a5248"; g.lineWidth = 1.3;
-  g.beginPath(); g.moveTo(x + 10, y - 5); g.lineTo(x + 10 + Math.cos(na) * 5.4, y - 5 + Math.sin(na) * 5.4); g.stroke();
-  const up = radioOn;
+  if (BLAST.radT > -1e8) { g.strokeStyle = "#c8922f"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(dx + Math.cos(ca(6)) * (dr + 1.4), dy + Math.sin(ca(6)) * (dr + 1.4)); g.lineTo(dx + Math.cos(ca(6)) * (dr + 3.8), dy + Math.sin(ca(6)) * (dr + 3.8)); g.stroke(); } // after the bomb a seventh mark, amber: the warning
+  g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.arc(dx + 0.5, dy + 1.1, dr + 0.4, 0, 7); g.fill(); // its shadow on the plate
+  const dg = g.createRadialGradient(dx - 2.4, dy - 2.8, 0.5, dx, dy, dr);
+  dg.addColorStop(0, dialHot ? "#4a4f5c" : "#3a3e49"); dg.addColorStop(0.7, "#1d2027"); dg.addColorStop(1, "#111318");
+  g.fillStyle = dg; g.beginPath(); g.arc(dx, dy, dr, 0, 7); g.fill();
+  g.strokeStyle = dialHot ? "#a9afc0" : "#6b7080"; g.lineWidth = 1.1; g.beginPath(); g.arc(dx, dy, dr, 0, 7); g.stroke();
+  g.strokeStyle = "rgba(0,0,0,0.45)"; g.lineWidth = 0.7; g.beginPath(); // grip notches round the rim
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.26; g.moveTo(dx + Math.cos(a) * (dr - 2.1), dy + Math.sin(a) * (dr - 2.1)); g.lineTo(dx + Math.cos(a) * (dr - 0.5), dy + Math.sin(a) * (dr - 0.5)); }
+  g.stroke();
+  g.lineCap = "round";
+  g.strokeStyle = radioOn ? "#f0c080" : "#9a8a70"; g.lineWidth = 1.7;
+  g.beginPath(); g.moveTo(dx + Math.cos(na) * 1.6, dy + Math.sin(na) * 1.6); g.lineTo(dx + Math.cos(na) * (dr - 1.6), dy + Math.sin(na) * (dr - 1.6)); g.stroke();
+  g.lineCap = "butt";
+  g.fillStyle = "#0c0d10"; g.beginPath(); g.arc(dx, dy, 1.5, 0, 7); g.fill();
+  // the lever
+  const up = radioOn, lx = x - 13;
   g.strokeStyle = "#0a0b0d"; g.lineWidth = 5.5;
-  g.beginPath(); g.moveTo(x - 11, y + 6); g.lineTo(x - 11, up ? y - 2 : y + 13); g.stroke();
-  g.strokeStyle = hot ? "#c5a373" : "#a8865c"; g.lineWidth = 3.8;
-  g.beginPath(); g.moveTo(x - 11, y + 6); g.lineTo(x - 11, up ? y - 2 : y + 13); g.stroke();
-  g.fillStyle = "#1c1e24"; g.beginPath(); g.arc(x - 11, y + 6, 2.8, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(lx, y + 6); g.lineTo(lx, up ? y - 1 : y + 12); g.stroke();
+  g.strokeStyle = hot && !dialHot ? "#c5a373" : "#a8865c"; g.lineWidth = 3.8;
+  g.beginPath(); g.moveTo(lx, y + 6); g.lineTo(lx, up ? y - 1 : y + 12); g.stroke();
+  g.fillStyle = "#1c1e24"; g.beginPath(); g.arc(lx, y + 6, 2.8, 0, 7); g.fill();
+  // the pilot light
+  const px2 = x - 5.2, py2 = y + 11;
   g.fillStyle = live ? "rgba(140,220,150,0.9)" : "rgba(60,80,64,0.5)";
-  g.beginPath(); g.arc(x + 10, y + 8, 1.9, 0, 7); g.fill();
+  g.beginPath(); g.arc(px2, py2, 1.7, 0, 7); g.fill();
   if (live) {
-    const rg2 = g.createRadialGradient(x + 10, y + 8, 0, x + 10, y + 8, 7);
+    const rg2 = g.createRadialGradient(px2, py2, 0, px2, py2, 6);
     rg2.addColorStop(0, "rgba(140,220,150,0.35)"); rg2.addColorStop(1, "rgba(140,220,150,0)");
-    g.fillStyle = rg2; g.beginPath(); g.arc(x + 10, y + 8, 7, 0, 7); g.fill();
+    g.fillStyle = rg2; g.beginPath(); g.arc(px2, py2, 6, 0, 7); g.fill();
   }
+  g.restore();
 }
 function drawWipe(t) {
   const { x, y } = L.wipe;
@@ -8241,7 +8259,7 @@ function hitTest(px, py) {
   zone("lever", Math.hypot(px - L.lever.x, py - L.lever.y) / (L.lever.arm * 1.05));
   zone("shutter", Math.hypot(px - L.shutter.x, py - L.shutter.y) / (L.shutter.arm * 1.1));
   for (const k of KNOB_KEYS) zone(k, Math.hypot(px - L[k].x, py - L[k].y) / (L[k].r + 18));
-  zone("radio", Math.max(Math.abs(px - L.radio.x) / 23, Math.abs(py - L.radio.y) / 17));
+  zone("radio", Math.max(Math.abs(px - L.radio.x) / (23 * L.radio.s), Math.abs(py - L.radio.y) / (17 * L.radio.s)));
   zone("wipe", Math.hypot(px - L.wipe.x, py - L.wipe.y) / 14);
   zone("sleep", Math.max(Math.abs(px - L.sleep.x) / 23, Math.abs(py - L.sleep.y) / 15));
   if (best) return best;
@@ -8311,7 +8329,7 @@ function endGrab(e) {
       playShutterRun(shutterTarget > 0.5, Math.abs(shutterTarget - shutterPos) / (shutterTarget > 0.5 ? 1.05 : 0.7));
     }
   } else if (grab.kind === "radio" && grab.moved < 7) { // the CAMERA switch: its lever (left) is the power, its dial (right) is the next camera
-    if (grab.x0 > L.radio.x + 1) camNext(1); else setRadio(!radioOn);
+    if (grab.x0 > L.radio.x - 5 * L.radio.s) camNext(1); else setRadio(!radioOn);
   } else if (grab.kind === "sleep" && grab.moved < 9) {
     setSleep(!(SLEEP.on || SLEEP.want));
   } else if (grab.kind === "wipe" && grab.moved < 7) {
