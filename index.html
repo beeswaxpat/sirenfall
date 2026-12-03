@@ -4828,8 +4828,8 @@ function drawCity(t, amp, dt, flashA) {
   const glassOpen = shutterPos < 0.3;
   if (glassOpen && droplets.length < 90 && Math.random() < (0.02 + 0.07 * rk) * (1 - hellK) * (1 - BEFORE.k))
     droplets.push({ x: Math.random() * apW, y: Math.random() * apH, r: 0.5 + Math.random() * 0.7, a: 0.04 + Math.random() * 0.06 });
-  // a gust at squall strength throws a spatter across the glass all at once
-  if (!RM && glassOpen && !WX.spatDone && WX.gust > 0.55 * WX.gustA && WX.k > 0.45 && BEFORE.k < 0.3) {
+  // a gust at squall strength throws a spatter across the glass all at once (suppressed in Hell)
+  if (!RM && glassOpen && !WX.spatDone && WX.gust > 0.55 * WX.gustA && WX.k > 0.45 && BEFORE.k < 0.3 && hellK < 0.3) {
     WX.spatDone = true;
     const n3 = 6 + Math.floor(WX.gust * 14), x0 = Math.random() * apW * 0.7;
     for (let i = 0; i < n3 && droplets.length < 110; i++)
@@ -4852,8 +4852,13 @@ function drawCity(t, amp, dt, flashA) {
     wg2.addColorStop(1, "rgba(230,240,250,0.20)");
     g.fillStyle = wg2; g.fillRect(bandX - 40, 0, 50, apH);
   }
+  const mixC = (a, b) => Math.round(a[0] + (b[0] - a[0]) * hellK) + "," + Math.round(a[1] + (b[1] - a[1]) * hellK) + "," + Math.round(a[2] + (b[2] - a[2]) * hellK);
+  const drRgb = hellK > 0.02 ? mixC([200, 215, 235], [228, 124, 72]) : "200,215,235";
+  const rnRgb = hellK > 0.02 ? mixC([190, 210, 235], [218, 108, 60]) : "190,210,235";
+  const rnHead = hellK > 0.02 ? mixC([235, 245, 255], [244, 152, 96]) : "235,245,255";
+  const rnFade = 1 - 0.65 * hellK;
   for (const d3 of droplets) {
-    g.fillStyle = "rgba(200,215,235," + d3.a.toFixed(3) + ")";
+    g.fillStyle = "rgba(" + drRgb + "," + (d3.a * (1 - 0.35 * hellK)).toFixed(3) + ")";
     g.beginPath(); g.arc(d3.x, d3.y, d3.r, 0, 7); g.fill();
   }
   for (const rn of runnels) {
@@ -4863,11 +4868,11 @@ function drawCity(t, amp, dt, flashA) {
       if (rn.y - rn.ln > apH) { if (hellK > 0.3 || Math.random() < 0.7 - 0.55 * rk) rn.dead = true; else { rn.y = -4; rn.x = Math.random() * apW; rn.sp = 15 + Math.random() * 30; } }
     }
     const tg2 = g.createLinearGradient(0, rn.y - rn.ln, 0, rn.y);
-    tg2.addColorStop(0, "rgba(190,210,235,0)");
-    tg2.addColorStop(1, "rgba(190,210,235,0.15)");
+    tg2.addColorStop(0, "rgba(" + rnRgb + ",0)");
+    tg2.addColorStop(1, "rgba(" + rnRgb + "," + (0.15 * rnFade).toFixed(3) + ")");
     g.strokeStyle = tg2; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(rn.x, rn.y - rn.ln); g.lineTo(rn.x, rn.y); g.stroke();
-    g.fillStyle = "rgba(235,245,255,0.42)";
+    g.fillStyle = "rgba(" + rnHead + "," + (0.42 * rnFade).toFixed(3) + ")";
     g.beginPath(); g.arc(rn.x, rn.y, 1.3, 0, 7); g.fill();
   }
   if (runnels.some(rn => rn.dead)) runnels = runnels.filter(rn => !rn.dead);
@@ -4922,7 +4927,7 @@ const BD_GAP = 40, BD_RUN = 840, BD_K = 2.6, BD_Y = 0.5, BD_P = 4.6, BD_LOW = 0.
 const BD_X1 = Math.sqrt((BD_K + 1) * (BD_K + 1) - BD_Y * BD_Y); // where the shadow's middle is at first touch
 const BLOOD_STAY = 300, BD_VEIL = 56, BD_SHUT = 11, BD_QUIET = 20, BLOOD_LATEST = 720; // the stay's eclipse: when it starts; how long the cloud is over the moon before it (it shuts in BD_SHUT seconds, stays shut, opens in as many: until 2026-12-02 the whole of it was 26 s with the moon gone for 4, and tonight's small moon going in and the big full one coming out read as a swap; now the sky is dark there for about half a minute, long enough to stop watching the spot); the quiet it wants after another event; the latest it may start (later would run into the morning)
 const BLOOD = { on: false, test: false, at: -1, s: -1, clear: 0, cover: 0, seen: false, size: 4, x: 1, stay: false, sw: false, hide: 0, keep: false, lastT: -1 }; // stay: the one a visitor gets for staying; sw: the moon is the eclipse's own (full, big, low); hide: the cloud over it while it changes
-const HELL = { k: 0, fix: -1, gfix: -1, gDist: -1, gLook: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null }; // (see hellStep)
+const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gDist: -1, gLook: 0, gV: 0, gHere: 0, gStep: 0, gWalk: 0, gMoon: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null }; // (see hellStep)
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]blood(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null, hm = lh ? q.match(/[?&]hell(?:=(\d*\.?\d+))?(?=&|$)/) : null;
@@ -5008,6 +5013,13 @@ function hellStep() {
   if (H.st < 6 && !H.T) H.T = setTimeout(() => { H.T = 0; if (L && H.bL === L) hellBake(); }, H.st ? 140 : 500);
   const want = H.fix >= 0 ? H.fix : smooth01((BLOOD.cover - 0.5) / 0.5) * (1 - DAY.k);
   H.k = H.base ? want : 0;
+  // 3-act intensity curve across totality: Act 1 awakens from the horizon, Act 2 peaks as the Giant crosses, Act 3 banks down to crimson coals
+  if (H.fix >= 0) {
+    H.arc = H.gfix >= 0 && H.gfix > 565 ? clamp(1 - ((H.gfix - 565) / 130) * 0.34, 0.66, 1) : 1;
+  } else if (BLOOD.s >= 0) {
+    const s = BLOOD.s;
+    H.arc = s < 305 ? 0.82 + 0.18 * smooth01((s - 270) / 35) : s < 568 ? 1 + 0.06 * (H.gHere || 0) : 1 - 0.34 * smooth01((s - 568) / 72);
+  } else H.arc = 1;
   if (H.k >= 0.99) { sfMark(2); if (!H.s2 && !BLOOD.test && H.fix < 0) { H.s2 = 1; try { localStorage.setItem("sf.m2", "1"); } catch (e) {} } } // seen whole: from now on it is rare
 }
 function hellBake() { // one piece each call: the city's black shape, the four rows in front of it, then the plates
@@ -5040,137 +5052,255 @@ function hellBird(x, cx, cy, W, d, a, fs, tilt) { // a pterosaur (the crested ki
   x.quadraticCurveTo(0.045, -0.075, 0.022, -0.03); x.closePath(); x.fill();
   x.restore();
 }
-/* The giant (Hell's second minute on): a horned figure the height of the sky, far beyond the last towers, seen from the waist up over the
-   far line. The horned devil of the medieval Last Judgment walls (long horns, pointed ears, a long goat's face, gaunt, long arms), drawn as
-   our own: plain black going to the fire's colour at its foot, smoke drifting across it, two dull embers for eyes. It walks in along the
-   far line from the left, stops, turns its head to the window and looks at you for two minutes, turns away and walks on, passing in front
-   of the moon as it goes. It never comes nearer and nothing in the room moves for it. Each part is drawn twice over, from the front and
-   from the side, and blended as it turns. Local test: ?giant=S holds it at second S of its walk (0 in, 66 turning, 76 to 196 looking,
-   204 on, about 278 at the moon, 320 gone). */
-const HG = (() => { // each part twice: f from the front, p from the side (facing right); the two are blended as it turns. Units: the height from the top of its head to the far line. w: how shaggy each point is
+/* The giant (Hell's second act): a horned figure the height of the sky, far beyond the last towers, seen from the waist up over the
+   far line. Slow, heavy, deliberate stride from the left, halting to turn its head and shoulders toward your shelter window for ~82 seconds
+   of living stillness (breathing smoke, subtle gaze focus, a tiny hand shift), then turning away and walking slowly past the siren tower and
+   directly across the lower edge of the blood moon. Local test: ?giant=S holds it at second S of its walk (0 in, 62 turning, 72 to 154
+   looking, 165 on, ~240 crossing the blood moon, 272 gone). */
+const HG = (() => { // each part twice: f from the front, p from the side (facing right); blended as it turns. Units: height from top of head to far line. w: tattered mantle/hair weight
   const mir = a => a.map(q => [-q[0], q[1]]);
-  const fR = [[0.03, 0.13], [0.036, 0.185], [0.075, 0.215], [0.14, 0.24], [0.21, 0.255], [0.24, 0.275], [0.235, 0.31], [0.19, 0.35], [0.175, 0.42], [0.16, 0.5], [0.13, 0.57], [0.085, 0.62], [0.075, 0.7], [0.115, 0.78], [0.12, 0.86], [0.125, 1.08]]; // one side, neck to thigh: neck, the slope to the point of the shoulder, the armpit, the cage of the ribs, a hollow waist, the hip bone
-  const pR = [[0.055, 0.135], [0.048, 0.19], [0.04, 0.22], [0.05, 0.25], [0.07, 0.275], [0.085, 0.31], [0.095, 0.35], [0.09, 0.4], [0.08, 0.46], [0.065, 0.52], [0.04, 0.57], [0.015, 0.63], [0.02, 0.7], [0.05, 0.78], [0.055, 0.86], [0.06, 1.08]]; // side on, its front: throat, the keel of the chest, a sunk belly
-  const pL = [[-0.005, 0.115], [-0.035, 0.165], [-0.07, 0.2], [-0.105, 0.235], [-0.13, 0.27], [-0.145, 0.31], [-0.14, 0.35], [-0.135, 0.4], [-0.13, 0.46], [-0.12, 0.52], [-0.105, 0.57], [-0.085, 0.63], [-0.08, 0.7], [-0.09, 0.78], [-0.085, 0.86], [-0.075, 1.08]]; // and its back: the nape, the hump of the shoulders
-  const wS = [0.2, 0.5, 1, 1, 1, 1, 0.8, 0.3, 0.25, 0.25, 0.25, 0.1, 0.15, 0.7, 0.9, 1];
-  const fAr = [[0.215, 0.265], [0.25, 0.29], [0.262, 0.4], [0.268, 0.5], [0.285, 0.535], [0.27, 0.57], [0.262, 0.66], [0.262, 0.72], [0.238, 0.72], [0.24, 0.6], [0.238, 0.5], [0.225, 0.38], [0.2, 0.33]]; // an arm: thin, the knob of the elbow, hanging clear of the body
-  const fMr = [[0.238, 0.71], [0.264, 0.71], [0.268, 0.77], [0.284, 0.87], [0.262, 0.79], [0.264, 0.91], [0.252, 0.795], [0.246, 0.92], [0.242, 0.795], [0.226, 0.885], [0.233, 0.78], [0.21, 0.815], [0.232, 0.745]]; // a hand: four long claws and a thumb
-  const fHr = [[0.026, 0.012], [0.08, -0.085], [0.125, -0.21], [0.062, -0.33]], fEr = [[0.046, 0.035], [0.125, 0], [0.085, 0.04], [0.05, 0.075]]; // a horn (out, up, and in at the tip) and a long torn ear
+  // Front half-torso: heavier sloping traps into wide gaunt shoulders, recessed ribcage and deep ancient frame
+  const fR = [[0.036, 0.132], [0.056, 0.175], [0.112, 0.208], [0.184, 0.232], [0.244, 0.256], [0.258, 0.296], [0.244, 0.336], [0.202, 0.37], [0.184, 0.435], [0.164, 0.51], [0.136, 0.58], [0.098, 0.64], [0.092, 0.715], [0.124, 0.79], [0.13, 0.87], [0.136, 1.08]];
+  // Profile front: firmer barrel ribcage rather than wasp-waisted pinch
+  const pR = [[0.058, 0.132], [0.056, 0.182], [0.054, 0.218], [0.072, 0.252], [0.094, 0.286], [0.11, 0.326], [0.114, 0.37], [0.106, 0.425], [0.092, 0.485], [0.074, 0.545], [0.052, 0.595], [0.036, 0.65], [0.04, 0.715], [0.064, 0.79], [0.068, 0.87], [0.072, 1.08]];
+  // Profile back: heavy ancient hunched nape and shoulder-blade mass
+  const pL = [[-0.012, 0.115], [-0.048, 0.16], [-0.092, 0.2], [-0.132, 0.242], [-0.162, 0.286], [-0.174, 0.332], [-0.168, 0.38], [-0.158, 0.435], [-0.146, 0.495], [-0.132, 0.555], [-0.114, 0.61], [-0.098, 0.665], [-0.095, 0.725], [-0.105, 0.795], [-0.102, 0.87], [-0.094, 1.08]];
+  const wS = [0.22, 0.55, 0.95, 1.0, 0.95, 0.85, 0.55, 0.22, 0.18, 0.16, 0.14, 0.1, 0.12, 0.45, 0.65, 0.8];
+  const fAr = [[0.224, 0.262], [0.264, 0.292], [0.278, 0.405], [0.284, 0.505], [0.298, 0.545], [0.284, 0.585], [0.276, 0.68], [0.274, 0.745], [0.248, 0.745], [0.252, 0.615], [0.25, 0.508], [0.236, 0.388], [0.212, 0.335]];
+  const fMr = [[0.248, 0.735], [0.276, 0.735], [0.282, 0.795], [0.3, 0.905], [0.274, 0.818], [0.276, 0.945], [0.263, 0.822], [0.256, 0.955], [0.251, 0.822], [0.233, 0.915], [0.241, 0.805], [0.216, 0.84], [0.24, 0.77]];
+  // Subtle natural horn asymmetry: right horn curves a hair taller and wider than left
+  const fHr = [[0.028, 0.012], [0.092, -0.09], [0.14, -0.225], [0.068, -0.352]];
+  const fHl = [[-0.027, 0.014], [-0.086, -0.084], [-0.129, -0.212], [-0.061, -0.334]];
+  const fEr = [[0.046, 0.04], [0.104, 0.014], [0.078, 0.048], [0.05, 0.076]];
   return {
     fT: fR.concat(mir(fR).reverse()), pT: pR.concat(pL.slice().reverse()), wT: wS.concat(wS.slice().reverse()),
-    fAr, fAl: mir(fAr), wA: [0.6, 0.9, 0.9, 0.6, 0.2, 0.9, 0.9, 0.3, 0.1, 0.2, 0.2, 0.2, 0.3],
-    pAr: [[0, 0.28], [0.02, 0.3], [0.025, 0.4], [0.025, 0.5], [0.03, 0.535], [0.03, 0.57], [0.03, 0.66], [0.03, 0.72], [0.005, 0.72], [0, 0.6], [-0.005, 0.5], [-0.01, 0.38], [-0.015, 0.33]],
-    pAl: [[-0.045, 0.27], [-0.06, 0.3], [-0.058, 0.4], [-0.055, 0.5], [-0.075, 0.535], [-0.05, 0.57], [-0.035, 0.66], [-0.025, 0.72], [0, 0.72], [-0.012, 0.6], [-0.02, 0.5], [-0.015, 0.38], [-0.01, 0.33]],
-    fMr, fMl: mir(fMr), pMr: fMr.map(q => [0.017 + (q[0] - 0.25) * 0.3, 0.7 + (q[1] - 0.71) * 0.4]), pMl: fMr.map(q => [-(q[0] - 0.25) * 0.9 - 0.012, q[1]]),
-    fH: [[0, 0], [0.028, 0.004], [0.046, 0.028], [0.05, 0.06], [0.04, 0.085], [0.034, 0.12], [0.022, 0.16], [0.012, 0.185], [0, 0.235], [-0.012, 0.185], [-0.022, 0.16], [-0.034, 0.12], [-0.04, 0.085], [-0.05, 0.06], [-0.046, 0.028], [-0.028, 0.004]], // a long skull: cheekbones, a narrow jaw, the point of a beard
-    pH: [[-0.012, 0], [0.028, 0.002], [0.052, 0.03], [0.062, 0.058], [0.085, 0.09], [0.105, 0.128], [0.09, 0.15], [0.062, 0.165], [0.05, 0.24], [0.035, 0.16], [0.01, 0.135], [-0.02, 0.115], [-0.042, 0.085], [-0.056, 0.05], [-0.052, 0.02], [-0.035, 0.004]],
-    wH: [0, 0, 0, 0.3, 0.6, 0.8, 0.8, 0.5, 0, 0.5, 0.8, 0.8, 0.6, 0.3, 0, 0],
-    fEr, fEl: mir(fEr), pEr: [[0, 0.04], [0, 0.03], [0, 0.045], [0, 0.06]], pEl: [[-0.03, 0.03], [-0.115, -0.02], [-0.075, 0.035], [-0.04, 0.075]],
-    fHr, fHl: mir(fHr), pHr: [[0, 0.004], [-0.02, -0.105], [-0.09, -0.21], [-0.2, -0.25]], pHl: [[-0.012, 0.006], [-0.045, -0.09], [-0.12, -0.18], [-0.225, -0.2]], // side on, both horns sweep back over the hump
-    fYr: [0.02, 0.068], fYl: [-0.02, 0.068], pYr: [0.05, 0.06], pYl: [0.03, 0.06]
+    fAr, fAl: mir(fAr), wA: [0.55, 0.75, 0.65, 0.4, 0.15, 0.55, 0.5, 0.2, 0.08, 0.12, 0.14, 0.15, 0.25],
+    pAr: [[0.008, 0.278], [0.032, 0.3], [0.036, 0.405], [0.034, 0.505], [0.04, 0.545], [0.038, 0.585], [0.036, 0.68], [0.035, 0.745], [0.008, 0.745], [0.004, 0.615], [-0.002, 0.508], [-0.008, 0.388], [-0.014, 0.335]],
+    pAl: [[-0.052, 0.272], [-0.072, 0.3], [-0.068, 0.405], [-0.064, 0.505], [-0.082, 0.545], [-0.058, 0.585], [-0.044, 0.68], [-0.032, 0.745], [-0.004, 0.745], [-0.016, 0.615], [-0.024, 0.508], [-0.02, 0.388], [-0.014, 0.335]],
+    fMr, fMl: mir(fMr), pMr: fMr.map(q => [0.022 + (q[0] - 0.26) * 0.36, 0.73 + (q[1] - 0.735) * 0.48]), pMl: fMr.map(q => [-(q[0] - 0.26) * 0.92 - 0.018, q[1]]),
+    fH: [[0, -0.004], [0.032, 0.004], [0.052, 0.032], [0.056, 0.066], [0.044, 0.094], [0.036, 0.13], [0.024, 0.168], [0.013, 0.194], [0, 0.24], [-0.013, 0.194], [-0.024, 0.168], [-0.036, 0.13], [-0.044, 0.094], [-0.056, 0.066], [-0.052, 0.032], [-0.032, 0.004]],
+    pH: [[-0.014, -0.004], [0.032, 0.002], [0.058, 0.032], [0.07, 0.062], [0.094, 0.094], [0.112, 0.132], [0.096, 0.156], [0.068, 0.172], [0.054, 0.244], [0.038, 0.168], [0.01, 0.14], [-0.024, 0.12], [-0.048, 0.088], [-0.064, 0.052], [-0.06, 0.02], [-0.04, 0.004]],
+    wH: [0, 0, 0, 0.22, 0.45, 0.65, 0.6, 0.38, 0, 0.38, 0.6, 0.65, 0.45, 0.22, 0, 0],
+    fEr, fEl: mir(fEr), pEr: [[0, 0.042], [0, 0.032], [0, 0.048], [0, 0.062]], pEl: [[-0.032, 0.034], [-0.098, -0.006], [-0.068, 0.04], [-0.04, 0.075]],
+    fHr, fHl, pHr: [[0.004, 0.002], [-0.024, -0.118], [-0.104, -0.228], [-0.224, -0.266]], pHl: [[-0.014, 0.006], [-0.052, -0.096], [-0.132, -0.194], [-0.244, -0.208]],
+    fYr: [0.022, 0.072], fYl: [-0.022, 0.072], pYr: [0.056, 0.064], pYl: [0.034, 0.064]
   };
 })();
-function hellGiantShape(x, Hh, u, v, sw, br, tilt) { // its black shape, the top of its head at the origin: bone and hair, no smooth edge on it. Hh the height from there to the far line, u how far the head has turned to us (0 side on, 1 full face), v the body the same, sw the swing of its arm, br its breath, tilt the lean of its head. Returns where the eyes are and the outline of its trunk
+function hellGiantShape(x, Hh, u, v, sw, br, tilt, reach, lean) { // black silhouette, top of head at origin; returns eye coords (canvas px) and torso outline
+  reach = reach || 0; lean = lean || 0;
   const mix = (f, pp, w) => f.map((q, i) => [(pp[i][0] + (q[0] - pp[i][0]) * w) * Hh, (pp[i][1] + (q[1] - pp[i][1]) * w) * Hh]);
   const rnd = k => { const z = Math.sin(k * 127.1 + 311.7) * 43758.5453; return z - Math.floor(z); };
   const fill = pts => { x.beginPath(); pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); };
-  const rag = (pts, wts, seed, amp) => { // hair: along each shaggy edge, tufts standing off it and hanging down (the same ones every frame)
+  const rag = (pts, wts, seed, amp) => { // tattered scorched hair/mantle drooping along the heavy shoulders and back
     const out = [], n = pts.length; let ar = 0;
     for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; }
     const sg = ar >= 0 ? 1 : -1;
     for (let i = 0; i < n; i++) {
       const a = pts[i], b = pts[(i + 1) % n], w = (wts[i] + wts[(i + 1) % n]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = sg * dy / len, ny = -sg * dx / len;
       out.push(a);
-      if (w < 0.18 || len < amp) continue;
-      const m = Math.max(1, Math.round(len / (amp * 1.5)));
+      if (w < 0.2 || len < amp * 1.1) continue;
+      const m = Math.max(1, Math.round(len / (amp * 1.85)));
       for (let k = 0; k < m; k++) {
-        const r1 = rnd(seed + i * 17.3 + k * 3.1), r2 = rnd(seed + i * 29.7 + k * 7.9 + 1), s0 = (k + 0.2) / m, s1 = (k + 0.9) / m, sm = s0 + (s1 - s0) * (0.3 + 0.5 * r2), h = amp * w * (0.45 + 0.9 * r1);
-        out.push([a[0] + dx * s0, a[1] + dy * s0], [a[0] + dx * sm + nx * h, a[1] + dy * sm + ny * h + amp * w * (0.4 + 1.2 * r2)], [a[0] + dx * s1, a[1] + dy * s1]);
+        const r1 = rnd(seed + i * 17.3 + k * 3.1), r2 = rnd(seed + i * 29.7 + k * 7.9 + 1), s0 = (k + 0.18) / m, s1 = (k + 0.88) / m, sm = s0 + (s1 - s0) * (0.3 + 0.45 * r2), h = amp * w * (0.38 + 0.72 * r1);
+        out.push([a[0] + dx * s0, a[1] + dy * s0], [a[0] + dx * sm + nx * h, a[1] + dy * sm + ny * h + amp * w * (0.65 + 1.35 * r2)], [a[0] + dx * s1, a[1] + dy * s1]);
       }
     }
     return out;
   };
-  const hang = (a, k) => { for (const q of a) q[0] += k * Math.pow(clamp((q[1] / Hh - 0.28) / 0.44, 0, 1.4), 1.3); return a; }; // the near arm swings from the shoulder as it walks
+  const hang = (a, k, lift) => {
+    for (const q of a) {
+      const f = Math.pow(clamp((q[1] / Hh - 0.27) / 0.46, 0, 1.45), 1.28);
+      q[0] += k * f;
+      if (lift) q[1] -= lift * Math.max(0, f - 0.25);
+    }
+    return a;
+  };
+  x.save();
+  if (lean) { x.translate(0, 0.88 * Hh); x.rotate(lean); x.translate(0, -0.88 * Hh); }
   const T = mix(HG.fT, HG.pT, v); for (const i of [4, 5, 6, 7, 8, 9, 22, 23, 24, 25, 26, 27]) T[i][0] *= br;
-  fill(rag(T, HG.wT, 11, 0.024 * Hh));
-  fill(rag(mix(HG.fAr, HG.pAr, v), HG.wA, 23, 0.02 * Hh)); fill(mix(HG.fMr, HG.pMr, v));
-  { const k = (1 - v) * sw * Hh * 0.13; fill(rag(hang(mix(HG.fAl, HG.pAl, v), k), HG.wA, 37, 0.02 * Hh)); fill(hang(mix(HG.fMl, HG.pMl, v), k)); }
-  x.save(); x.translate(0.035 * (1 - u) * Hh, 0); x.translate(0, 0.15 * Hh); x.rotate(tilt); x.translate(0, -0.15 * Hh); // the head: carried forward of the body, low on its neck
-  fill(rag(mix(HG.fH, HG.pH, u), HG.wH, 53, 0.013 * Hh)); fill(mix(HG.fEr, HG.pEr, u)); fill(mix(HG.fEl, HG.pEl, u));
-  for (const [f, pp] of [[HG.fHr, HG.pHr], [HG.fHl, HG.pHl]]) { // a horn: a long curve thinning to a point, ringed like an ibex's
+  fill(rag(T, HG.wT, 11, 0.019 * Hh));
+  // Far arm (right from front): subtle counter-swing while walking, plus tiny uncurling shift mid-stare
+  {
+    const kR = -(1 - v * 0.85) * sw * Hh * 0.085 + v * reach * Hh * 0.032;
+    const liftR = v * reach * Hh * 0.022;
+    fill(rag(hang(mix(HG.fAr, HG.pAr, v), kR, liftR), HG.wA, 23, 0.013 * Hh));
+    const mr = hang(mix(HG.fMr, HG.pMr, v), kR, liftR);
+    if (reach > 0.01 && v > 0.3) { for (const q of mr) if (q[1] > 0.79 * Hh) q[0] += (q[0] - 0.26 * Hh) * 0.28 * reach * v; }
+    fill(mr);
+  }
+  // Near arm (left from front): full heavy pendulum counterweight swing while walking
+  {
+    const kL = (1 - v * 0.85) * sw * Hh * 0.145;
+    fill(rag(hang(mix(HG.fAl, HG.pAl, v), kL, 0), HG.wA, 37, 0.013 * Hh));
+    fill(hang(mix(HG.fMl, HG.pMl, v), kL, 0));
+  }
+  x.save(); x.translate(0.038 * (1 - u) * Hh, 0.008 * u * Hh); x.translate(0, 0.155 * Hh); x.rotate(tilt); x.translate(0, -0.155 * Hh);
+  fill(rag(mix(HG.fH, HG.pH, u), HG.wH, 53, 0.01 * Hh)); fill(mix(HG.fEr, HG.pEr, u)); fill(mix(HG.fEl, HG.pEl, u));
+  for (let hi = 0; hi < 2; hi++) {
+    const [f, pp] = hi ? [HG.fHl, HG.pHl] : [HG.fHr, HG.pHr];
     const c = mix(f, pp, u), L1 = [], L2 = [];
     for (let i = 0; i <= 40; i++) {
       const s = i / 40, r = 1 - s, bx = r * r * r * c[0][0] + 3 * r * r * s * c[1][0] + 3 * r * s * s * c[2][0] + s * s * s * c[3][0], by = r * r * r * c[0][1] + 3 * r * r * s * c[1][1] + 3 * r * s * s * c[2][1] + s * s * s * c[3][1];
-      const dx = 3 * r * r * (c[1][0] - c[0][0]) + 6 * r * s * (c[2][0] - c[1][0]) + 3 * s * s * (c[3][0] - c[2][0]), dy = 3 * r * r * (c[1][1] - c[0][1]) + 6 * r * s * (c[2][1] - c[1][1]) + 3 * s * s * (c[3][1] - c[2][1]), dl = Math.hypot(dx, dy) || 1, w = 0.0175 * Hh * Math.pow(r, 0.75) * (1 + (s < 0.82 ? 0.2 * Math.max(0, Math.sin(s * 44)) : 0));
+      const dx = 3 * r * r * (c[1][0] - c[0][0]) + 6 * r * s * (c[2][0] - c[1][0]) + 3 * s * s * (c[3][0] - c[2][0]), dy = 3 * r * r * (c[1][1] - c[0][1]) + 6 * r * s * (c[2][1] - c[1][1]) + 3 * s * s * (c[3][1] - c[2][1]), dl = Math.hypot(dx, dy) || 1;
+      const w = (hi ? 0.0178 : 0.019) * Hh * Math.pow(r, 0.76) * (1 + (s < 0.8 ? 0.22 * Math.max(0, Math.sin(s * 42 + hi * 1.4)) : 0));
       L1.push([bx - dy / dl * w, by + dx / dl * w]); L2.unshift([bx + dy / dl * w, by - dx / dl * w]);
     }
     fill(L1.concat(L2));
   }
-  const tf = x.getTransform(), E = [mix([HG.fYr], [HG.pYr], u)[0], mix([HG.fYl], [HG.pYl], u)[0]].map(q => [tf.a * q[0] + tf.c * q[1] + tf.e, tf.b * q[0] + tf.d * q[1] + tf.f]); // (in the canvas's own pixels)
+  const tf = x.getTransform(), E = [mix([HG.fYr], [HG.pYr], u)[0], mix([HG.fYl], [HG.pYl], u)[0]].map(q => [tf.a * q[0] + tf.c * q[1] + tf.e, tf.b * q[0] + tf.d * q[1] + tf.f]);
+  x.restore();
   x.restore();
   return { E, T };
 }
-function hellGiantPaint(c, sc, gw, gh, oy, Hh, u, v, sw, br, tilt, tt, ey) { // the whole of it into its own small canvas: the shape, its colour, the fire catching it from below, the bones showing, the smoke across it, its eyes
+function hellGiantPaint(c, sc, gw, gh, oy, Hh, u, v, sw, br, tilt, tt, ey, reach, lean, breathP, moonRim) {
   const x = c.getContext("2d"), tw = c.width, th = c.height;
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
   x.setTransform(sc, 0, 0, sc, gw / 2 * sc, oy * sc); x.fillStyle = "#000";
-  const { E, T } = hellGiantShape(x, Hh, u, v, sw, br, tilt);
-  // the fire under it catches every edge that faces down: the shape again in the fire's colour, less the shape moved up a little
+  const { E, T } = hellGiantShape(x, Hh, u, v, sw, br, tilt, reach, lean);
+  // Under-lit furnace rim: edges facing the blaze below catch warm copper-orange light
   if (!c.rim || c.rim.width !== tw || c.rim.height !== th) { c.rim = document.createElement("canvas"); c.rim.width = tw; c.rim.height = th; }
-  const rx = c.rim.getContext("2d"), d = Math.max(1, Math.round(Hh * 0.0075 * sc));
+  const rx = c.rim.getContext("2d"), d = Math.max(1, Math.round(Hh * 0.007 * sc));
   rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = "copy"; rx.drawImage(c, 0, 0);
   rx.globalCompositeOperation = "destination-out"; rx.drawImage(c, 0, -d);
-  rx.globalCompositeOperation = "source-in"; { const rg = rx.createLinearGradient(0, 0, 0, th); rg.addColorStop(0, "rgba(255,96,30,0.3)"); rg.addColorStop(0.5, "rgba(255,110,36,0.55)"); rg.addColorStop(1, "rgba(255,130,44,0.7)"); rx.fillStyle = rg; rx.fillRect(0, 0, tw, th); }
-  x.globalCompositeOperation = "source-atop"; x.setTransform(sc, 0, 0, sc, 0, 0); // its colour: black overhead, the fire's own at its foot, where it is lost in it
-  const gd = x.createLinearGradient(0, 0, 0, gh);
-  gd.addColorStop(0, "rgb(8,2,2)"); gd.addColorStop(0.5, "rgb(17,5,4)"); gd.addColorStop(0.8, "rgb(52,13,7)"); gd.addColorStop(0.93, "rgb(112,30,11)"); gd.addColorStop(1, "rgb(164,48,14)");
-  x.fillStyle = gd; x.fillRect(0, 0, gw, gh);
-  x.setTransform(sc, 0, 0, sc, gw / 2 * sc, oy * sc); // the bones under the skin, where the light finds them: the ribs, the breastbone, the collar bones
-  const edge = (y, i0, i1) => { for (let i = i0; i < i1; i++) { const a = T[i], b = T[i + 1]; if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); } return 0; };
-  x.lineCap = "round"; x.lineWidth = Math.max(0.5, Hh * 0.0055);
-  for (let i = 0; i < 6; i++) {
-    const y = (0.365 + 0.04 * i) * Hh, xr = edge(y, 0, 15), xl = edge(y, 16, 31), cx = (xr + xl) / 2, hf = (xr - xl) / 2;
-    x.strokeStyle = "rgba(255,104,36," + (0.27 - 0.03 * i).toFixed(3) + ")";
-    for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(cx + sd * hf * 0.93, y); x.quadraticCurveTo(cx + sd * hf * 0.6, y - 0.004 * Hh, cx + sd * hf * 0.16, y - 0.034 * Hh); x.stroke(); }
+  rx.globalCompositeOperation = "source-in"; { const rg = rx.createLinearGradient(0, 0, 0, th); rg.addColorStop(0, "rgba(255,96,34," + (0.24 + 0.34 * moonRim).toFixed(3) + ")"); rg.addColorStop(0.5, "rgba(255,108,36,0.48)"); rg.addColorStop(1, "rgba(255,134,46,0.68)"); rx.fillStyle = rg; rx.fillRect(0, 0, tw, th); }
+  // When grazing the blood moon, kiss the moon-facing upper horn/skull rim with hot crimson-gold light
+  if (moonRim > 0.02) {
+    if (!c.mrim || c.mrim.width !== tw || c.mrim.height !== th) { c.mrim = document.createElement("canvas"); c.mrim.width = tw; c.mrim.height = th; }
+    const mx = c.mrim.getContext("2d"), md = Math.max(1, Math.round(Hh * 0.0085 * sc));
+    mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalCompositeOperation = "copy"; mx.drawImage(c, 0, 0);
+    mx.globalCompositeOperation = "destination-out"; mx.drawImage(c, -md, md * 0.6);
+    mx.globalCompositeOperation = "source-in";
+    const mg = mx.createLinearGradient(0, 0, 0, th * 0.45);
+    mg.addColorStop(0, "rgba(255,138,74," + (0.72 * moonRim).toFixed(3) + ")"); mg.addColorStop(0.7, "rgba(220,66,34," + (0.4 * moonRim).toFixed(3) + ")"); mg.addColorStop(1, "rgba(180,40,20,0)");
+    mx.fillStyle = mg; mx.fillRect(0, 0, tw, th);
   }
-  { const y0 = 0.29 * Hh, y1 = 0.56 * Hh, c0 = (edge(y0, 0, 15) + edge(y0, 16, 31)) / 2, c1 = (edge(y1, 0, 15) + edge(y1, 16, 31)) / 2; x.strokeStyle = "rgba(255,104,36," + (0.18 * v).toFixed(3) + ")"; x.beginPath(); x.moveTo(c0, y0); x.lineTo(c1, y1); x.stroke();
-    x.strokeStyle = "rgba(255,104,36," + (0.3 * v).toFixed(3) + ")"; for (const [a, b] of [[T[1], T[5]], [T[30], T[26]]]) { x.beginPath(); x.moveTo(a[0] * 0.8, a[1] + 0.04 * Hh); x.lineTo(b[0] * 0.86, b[1] + 0.014 * Hh); x.stroke(); } }
+  x.globalCompositeOperation = "source-atop"; x.setTransform(sc, 0, 0, sc, 0, 0);
+  const gd = x.createLinearGradient(0, 0, 0, gh);
+  gd.addColorStop(0, "rgb(7,2,2)"); gd.addColorStop(0.48, "rgb(15,4,3)"); gd.addColorStop(0.78, "rgb(46,12,6)"); gd.addColorStop(0.92, "rgb(104,28,10)"); gd.addColorStop(1, "rgb(158,46,14)");
+  x.fillStyle = gd; x.fillRect(0, 0, gw, gh);
+  // Organic recessed furnace glow inside the chest cavity instead of flat uniform radiator stripes
+  x.setTransform(sc, 0, 0, sc, gw / 2 * sc, oy * sc);
+  if (lean) { x.translate(0, 0.88 * Hh); x.rotate(lean); x.translate(0, -0.88 * Hh); }
+  const edge = (y, i0, i1) => { for (let i = i0; i < i1; i++) { const a = T[i], b = T[i + 1]; if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); } return 0; };
+  const cMid = (edge(0.45 * Hh, 0, 15) + edge(0.45 * Hh, 16, 31)) / 2;
+  const chestGlow = (0.42 + 0.58 * v) * (0.86 + 0.14 * (br - 1) / 0.02);
+  softBlob(x, cMid, 0.465 * Hh, 0.145 * Hh, "216,66,18", 0.24 * chestGlow, 1.35);
+  softBlob(x, cMid, 0.44 * Hh, 0.08 * Hh, "255,112,38", 0.15 * chestGlow, 1.2);
+  x.lineCap = "round";
+  for (let i = 0; i < 5; i++) {
+    const y = (0.37 + 0.044 * i) * Hh, xr = edge(y, 0, 15), xl = edge(y, 16, 31), cx = (xr + xl) / 2, hf = (xr - xl) / 2;
+    const ribA = (0.175 - 0.022 * i) * (0.48 + 0.52 * v) * (0.88 + 0.12 * Math.sin(i * 2.1 + 0.5));
+    x.lineWidth = Math.max(0.45, Hh * (0.0052 - 0.0005 * i));
+    x.strokeStyle = "rgba(248,96,30," + ribA.toFixed(3) + ")";
+    for (const sd of [-1, 1]) {
+      const span = sd < 0 && v < 0.4 ? 0.58 : 0.86;
+      x.beginPath();
+      x.moveTo(cx + sd * hf * span, y + 0.004 * Hh);
+      x.quadraticCurveTo(cx + sd * hf * (span * 0.58), y - 0.012 * Hh, cx + sd * hf * 0.15, y - 0.032 * Hh);
+      x.stroke();
+    }
+  }
+  { // Recessed sternum shadow and faint collarbone catch (front view)
+    const y0 = 0.29 * Hh, y1 = 0.56 * Hh, c0 = (edge(y0, 0, 15) + edge(y0, 16, 31)) / 2, c1 = (edge(y1, 0, 15) + edge(y1, 16, 31)) / 2;
+    x.strokeStyle = "rgba(14,3,2," + (0.38 * v).toFixed(3) + ")"; x.lineWidth = Math.max(0.8, Hh * 0.011);
+    x.beginPath(); x.moveTo(c0, y0); x.lineTo(c1, y1); x.stroke();
+    x.strokeStyle = "rgba(255,102,34," + (0.22 * v).toFixed(3) + ")"; x.lineWidth = Math.max(0.5, Hh * 0.0048);
+    for (const [a, b] of [[T[1], T[5]], [T[30], T[26]]]) { x.beginPath(); x.moveTo(a[0] * 0.78, a[1] + 0.044 * Hh); x.lineTo(b[0] * 0.84, b[1] + 0.012 * Hh); x.stroke(); }
+  }
   x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c.rim, 0, 0);
+  if (moonRim > 0.02 && c.mrim) x.drawImage(c.mrim, 0, 0);
+  // Layered dark-crimson atmospheric smoke wrapping in front of its torso and shoulders
   x.setTransform(sc, 0, 0, sc, 0, 0);
-  for (let i = 0; i < 4; i++) softBlob(x, ((tt * 0.011 * (1 + i * 0.3) + i * 0.37) % 1.5 - 0.25) * gw, gh * (0.44 + 0.13 * i), gw * 0.55, "150,40,14", 0.22, 0.26); // the smoke between it and us, across its body (its head stands clear)
-  x.globalCompositeOperation = "source-over"; x.setTransform(1, 0, 0, 1, 0, 0); // its eyes: embers, dull while it walks, a little more when it looks at you
-  const er = Hh * 0.017 * sc;
-  E.forEach((q, i) => { const a = ey * (i ? u : 1); if (a > 0.01) { softBlob(x, q[0], q[1], er * 2.6, "255,96,30", 0.5 * a, 1); softBlob(x, q[0], q[1], er, "255,150,70", a, 1); } });
+  for (let i = 0; i < 5; i++) {
+    const sx = ((tt * 0.009 * (1 + i * 0.28) + i * 0.31) % 1.6 - 0.3) * gw;
+    softBlob(x, sx, gh * (0.4 + 0.115 * i), gw * (0.48 + 0.08 * (i % 2)), i % 2 ? "148,38,14" : "92,22,10", i % 2 ? 0.2 : 0.24, 0.24);
+  }
+  // Eyes and living smoke exhalation (drawn source-over so smoke can curl past the chin/shoulders)
+  x.globalCompositeOperation = "source-over";
+  if (breathP > 0.01 && !RM) {
+    const bx = gw * 0.5 + 0.03 * Hh * (1 - u), by = oy + 0.22 * Hh;
+    for (let i = 0; i < 4; i++) {
+      const pu = clamp(breathP * 1.35 - i * 0.14, 0, 1);
+      if (pu <= 0 || pu >= 1) continue;
+      const ba = Math.sin(Math.PI * pu) * 0.22 * u;
+      softBlob(x, bx + (i - 1.4) * 0.03 * Hh + pu * 0.11 * Hh, by - pu * 0.075 * Hh, (0.045 + 0.075 * pu) * Hh, "22,6,4", ba, 0.65);
+      if (i < 3) {
+        x.fillStyle = "rgba(255,134,54," + (ba * 2.1).toFixed(3) + ")";
+        x.fillRect(bx + pu * (0.07 + 0.04 * i) * Hh, by - pu * (0.05 + 0.03 * i) * Hh, Math.max(0.8, 0.006 * Hh), Math.max(0.8, 0.006 * Hh));
+      }
+    }
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const er = Hh * 0.0165 * sc;
+  E.forEach((q, i) => {
+    const a = ey * (i ? u : 1);
+    if (a > 0.01) {
+      softBlob(x, q[0], q[1], er * 2.9, "255,88,24", 0.46 * a, 1);
+      softBlob(x, q[0], q[1], er * 1.15, "255,154,68", a, 1);
+      if (u > 0.5) softBlob(x, q[0], q[1], er * 0.45, "255,218,150", 0.55 * a * u, 1);
+    }
+  });
 }
-function drawHellGiant(t) { // it does not walk, it glides, like a thing from somewhere else: it comes into being far to the left and slides along the far line without a stride, hanging a little off true, faint echoes of itself trailing where it has just been; it slows to a stand over a long while, looks, and slides away faster and faster until it thins out and is gone
+function drawHellGiant(t) { // slow heavy tectonic walk from far left, halting to watch the shelter for ~82s, then walking past the tower and across the lower blood moon
   const H = HELL, k = H.k;
-  if (k < 0.01 || !H.sil) { H.gDist = -1; H.gHere = 0; return; }
+  if (k < 0.01 || !H.sil) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; return; }
   const ta = (H.gfix >= 0 ? H.gfix : BLOOD.s) - 300;
-  if (ta < 0 || ta > 325) { H.gDist = -1; H.gHere = 0; return; }
-  const { apW, apH } = L, xAt = a => a < 65 ? -0.02 + 0.36 * (1 - Math.pow(1 - clamp(a, 0, 65) / 65, 2.2)) : a < 204 ? 0.34 : 0.34 + 0.72 * Math.pow((a - 204) / 120, 2); // in fast and ever slower, to a stand; away slow and ever faster
-  const xk = xAt(ta), vel = (xAt(ta + 0.5) - xAt(ta - 0.5)) * apW; // (its speed, a second's worth of the window)
-  const u = ta < 66 ? 0 : ta < 76 ? smooth01((ta - 66) / 10) : ta < 196 ? 1 : ta < 206 ? 1 - smooth01((ta - 196) / 10) : 0; // the head comes round to the window, and two minutes later goes back
-  const v = 0.85 * (ta < 68 ? 0 : ta < 82 ? smooth01((ta - 68) / 14) : ta < 192 ? 1 : ta < 206 ? 1 - smooth01((ta - 192) / 14) : 0); // the shoulders follow it, almost square to you
-  const here = smooth01(ta / 14) * (1 - smooth01((ta - 311) / 13)); // it comes into being, and at the end thins out
-  H.gDist = xk; H.gLook = u; H.gV = v; H.gHere = here;
-  if (ta >= 196) sfMark(3);
-  const Hh = apH * 0.38, gw = Hh * 0.96, gh = Hh * 1.46, oy = Hh * 0.38, sc = Math.min(2, Math.max(1, DPR)), tw = Math.ceil(gw * sc), th = Math.ceil(gh * sc), pad = Hh * 0.62, bw = Math.ceil((gw + 2 * pad) * sc);
+  if (ta < 0 || ta > 272) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; return; }
+  const { apW, apH } = L;
+  // Walk path: slow decelerating approach (0..62), dead-still stare (62..165), slow steady departure crossing the blood moon (~238..248)
+  const xAt = a => a < 62 ? -0.04 + 0.38 * (1 - Math.pow(1 - clamp(a, 0, 62) / 62, 1.75)) : a < 165 ? 0.34 : 0.34 + 0.74 * Math.pow(clamp((a - 165) / 107, 0, 1), 1.32);
+  const xk = xAt(ta), vel = (xAt(ta + 0.5) - xAt(ta - 0.5)) * apW;
+  const u = ta < 62 ? 0 : ta < 71 ? smooth01((ta - 62) / 9) : ta < 154 ? 1 : ta < 163 ? 1 - smooth01((ta - 154) / 9) : 0; // head turns first, then turns away first
+  const v = 0.88 * (ta < 65 ? 0 : ta < 78 ? smooth01((ta - 65) / 13) : ta < 156 ? 1 : ta < 168 ? 1 - smooth01((ta - 156) / 12) : 0); // heavy shoulders follow
+  const here = smooth01(ta / 14) * (1 - smooth01((ta - 258) / 14));
+  // Distance-locked stride cycle (~5.5s per slow heavy step, zero foot-sliding, settles naturally to zero when halted)
+  const moveK = RM ? 0 : clamp(Math.abs(vel) / (apW * 0.0028), 0, 1);
+  const stepPh = ((xk + 0.04) / 0.058) * Math.PI;
+  const armSw = Math.sin(stepPh) * moveK;
+  const stepY = Math.pow(Math.abs(Math.sin(stepPh)), 0.78) * moveK;
+  const lean = (1 - v) * (0.026 * moveK + 0.011 * Math.sin(stepPh * 2) * moveK);
+  // Living stare beats (72..154): focus chin-drop & eye swell (92..120), subtle hand uncurl (114..136), slow smoke breath every ~17s
+  const stareT = ta - 72;
+  const focusK = stareT > 18 && stareT < 54 ? Math.sin(Math.PI * clamp((stareT - 18) / 36, 0, 1)) : 0;
+  const reachK = stareT > 42 && stareT < 66 ? Math.sin(Math.PI * clamp((stareT - 42) / 24, 0, 1)) : 0;
+  const breathCycle = (t % 17) / 17;
+  const breathP = u > 0.75 && breathCycle < 0.34 ? breathCycle / 0.34 : 0;
+  const Hh = apH * 0.385, gx = apW * xk;
+  // Detect blood moon graze as it walks past right pane
+  const moonRim = MOON.r > 0 && xk > 0.62 ? clamp(1 - Math.abs(gx - MOON.mx) / (Hh * 0.34), 0, 1) * (1 - u) : 0;
+  H.gDist = xk; H.gLook = u; H.gV = v; H.gHere = here; H.gStep = armSw; H.gWalk = moveK; H.gMoon = moonRim;
+  if (ta >= 154) sfMark(3);
+  const gw = Hh * 1.02, gh = Hh * 1.48, oy = Hh * 0.4, sc = Math.min(2, Math.max(1, DPR)), tw = Math.ceil(gw * sc), th = Math.ceil(gh * sc), pad = Hh * 0.32, bw = Math.ceil((gw + 2 * pad) * sc);
   if (!H.gntC || H.gntC.width !== tw || H.gntC.height !== th) { H.gntC = document.createElement("canvas"); H.gntC.width = tw; H.gntC.height = th; H.gntB = document.createElement("canvas"); H.gntB.width = bw; H.gntB.height = th; }
-  const tt = RM ? 0 : t, X0 = apW * xk - gw / 2 - pad, Y0 = apH * 0.54 - Hh - oy + (RM ? 0 : Math.sin(tt * 0.47) * Hh * 0.007); // (it hangs: a slow rise and fall, nothing like a step)
+  const tt = RM ? 0 : t, X0 = gx - gw / 2 - pad;
+  const Y0 = apH * 0.545 - Hh - oy - stepY * Hh * 0.022 + (RM ? 0 : Math.sin(tt * 0.37) * Hh * 0.003 * (1 - moveK)) + focusK * Hh * 0.008;
   if (X0 > apW || X0 + gw + 2 * pad < 0) return;
-  const ey = RM ? 0.6 : (0.34 + 0.4 * u) * (0.9 + 0.1 * Math.sin(tt * 1.6) * Math.sin(tt * 0.43));
-  hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, 0, 1 + 0.012 * Math.sin(tt * 0.9) * u, 0.035 * Math.sin(tt * 0.13) * u, tt, ey);
+  const ey = RM ? 0.6 : (0.34 + 0.44 * u + 0.16 * focusK) * (0.91 + 0.09 * Math.sin(tt * 1.5) * Math.sin(tt * 0.41));
+  const br = 1 + (0.015 * Math.sin(tt * 0.42) + 0.008 * Math.sin(Math.PI * breathP)) * u;
+  const tilt = (0.032 * Math.sin(tt * 0.14) + 0.044 * focusK) * u + 0.014 * Math.sin(stepPh * 2) * moveK * (1 - u);
+  hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, armSw, br, tilt, tt, ey, reachK, lean, breathP, moonRim);
   const x = H.gntB.getContext("2d");
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, bw, th);
-  // it is not quite all here: laid down in thin bands that slide a hair against each other, slowly, now and then more; and where it has just been, two echoes of it fading (when it stands they draw in and breathe either side of it)
-  const sw = RM ? 0 : Math.pow(Math.max(0, Math.sin(tt * 0.21) * Math.sin(tt * 0.083 + 1)), 3), amp = RM ? 0 : Hh * (0.004 + 0.02 * sw) * sc, n = 34, bh = th / n;
-  const lay = (dx, a) => { x.globalAlpha = a; for (let i = 0; i < n; i++) x.drawImage(H.gntC, 0, i * bh, tw, bh + 1, pad * sc + dx * sc + Math.sin(i * 0.9 + tt * 0.6 + dx) * amp, i * bh, tw, bh + 1); };
-  const still = 1 - clamp(Math.abs(vel) / (Hh * 0.02), 0, 1), dr = Hh * 0.035 * still * (RM ? 0 : Math.sin(tt * 0.23));
-  if (!RM) { lay(clamp(-vel * 7, -pad, pad) - dr * 1.6, 0.13); lay(clamp(-vel * 3.5, -pad, pad) + dr, 0.26); }
-  lay(0, 1);
+  // Subtle rising heat shimmer only (strongest near the burning horizon, near zero at the head/horns: no trailing ghost smears)
+  if (RM) {
+    x.drawImage(H.gntC, pad * sc, 0);
+  } else {
+    const n = 22, bh = th / n, baseA = Hh * 0.0045 * sc;
+    for (let i = 0; i < n; i++) {
+      const f = Math.pow(i / n, 1.8);
+      const dx = baseA * f * (0.65 * Math.sin(i * 1.2 - tt * 3.4) + 0.35 * Math.sin(i * 0.5 - tt * 1.9 + 1.7));
+      x.drawImage(H.gntC, 0, i * bh, tw, bh + 1, pad * sc + dx, i * bh, tw, bh + 1);
+    }
+  }
   x.globalAlpha = 1; x.globalCompositeOperation = "destination-out"; // the city stands in front of it
   const sk = H.sil.width / apW; x.drawImage(H.sil, X0 * sk, Y0 * sk, (gw + 2 * pad) * sk, gh * sk, 0, 0, bw, th);
   g.globalAlpha = k * here; g.drawImage(H.gntB, X0, Y0, gw + 2 * pad, gh); g.globalAlpha = 1;
+  // Subtle crimson corona bloom where its horns graze the blood moon
+  if (moonRim > 0.05 && MOON.r > 0) {
+    g.save(); g.globalCompositeOperation = "lighter";
+    softBlob(g, MOON.mx, MOON.my, MOON.r * 2.4, "218,54,24", 0.24 * k * here * moonRim, 1);
+    g.restore();
+  }
 }
 function drawHellFlyers(t, back) { // what flies in it: pterosaurs, each going round a slow flat circle far off, two slow beats and a long glide; one of them crosses the moon each round. back: the far half of each round (drawn behind the towers)
   const H = HELL, k = H.k;
@@ -5292,12 +5422,12 @@ function hellCompose() {
 function drawHellSky(t) { // under the moon: the night city gone dark and warm, the sky and the streets burning behind it
   const H = HELL, k = H.k;
   if (k < 0.01 || !H.base) return;
-  const { apW, apH } = L, f1 = RM ? 0.7 : 0.6 + 0.4 * Math.sin(t * 0.83) * Math.sin(t * 0.31 + 1.1), f2 = RM ? 0.7 : 0.6 + 0.4 * Math.sin(t * 0.67 + 2.3) * Math.sin(t * 0.23);
+  const { apW, apH } = L, arc = H.arc || 1, f1 = RM ? 0.7 : 0.6 + 0.4 * Math.sin(t * 0.83) * Math.sin(t * 0.31 + 1.1), f2 = RM ? 0.7 : 0.6 + 0.4 * Math.sin(t * 0.67 + 2.3) * Math.sin(t * 0.23);
   g.save();
   g.globalCompositeOperation = "multiply"; g.globalAlpha = k; g.fillStyle = "rgb(240,92,70)"; g.fillRect(0, 0, apW, apH);
-  g.globalCompositeOperation = "lighter"; g.drawImage(H.base, 0, 0, apW, apH);
-  g.globalAlpha = k * f1; g.drawImage(H.gA, 0, 0, apW, apH); // the fires breathe, slowly, half on one beat and half on another
-  g.globalAlpha = k * f2; g.drawImage(H.gB, 0, 0, apW, apH);
+  g.globalCompositeOperation = "lighter"; g.globalAlpha = k * (0.72 + 0.28 * arc); g.drawImage(H.base, 0, 0, apW, apH);
+  g.globalAlpha = k * f1 * arc; g.drawImage(H.gA, 0, 0, apW, apH); // the fires breathe, slowly, half on one beat and half on another
+  g.globalAlpha = k * f2 * arc; g.drawImage(H.gB, 0, 0, apW, apH);
   g.restore();
 }
 function drawHellFront() { // over the moon: the stakes and the towers
@@ -5305,41 +5435,52 @@ function drawHellFront() { // over the moon: the stakes and the towers
   if (H.k < 0.01 || !H.fg) return;
   g.globalAlpha = H.k; g.drawImage(H.fg, 0, 0, L.apW, L.apH); g.globalAlpha = 1;
 }
-function drawHellAir(t) { // where the rain was: ash coming down slowly on the wind, and embers going up out of the streets, a few of them close to the glass
+function drawHellAir(t) { // where the rain was: ash coming down slowly on the wind, and curling cinders rising out of the streets
   const H = HELL, k = H.k;
   if (k < 0.01) return;
-  const { apW, apH } = L, ps = clamp(apH / 540, 0.5, 1), tt = RM ? 0 : t;
-  if (!H.air) { const q = hashRng(4104); H.air = []; for (let i = 0; i < 150; i++) H.air.push({ x: q(), y: q(), s: 0.7 + q() * 1.5, v: 0.011 + q() * 0.02, ph: q() * 6.28, kind: i < 56 ? 0 : i < 140 ? 1 : 2 }); }
+  const { apW, apH } = L, ps = clamp(apH / 540, 0.5, 1), tt = RM ? 0 : t, arc = H.arc || 1;
+  if (!H.air) { const q = hashRng(4104); H.air = []; for (let i = 0; i < 168; i++) H.air.push({ x: q(), y: q(), s: 0.7 + q() * 1.5, v: 0.011 + q() * 0.02, ph: q() * 6.28, kind: i < 64 ? 0 : i < 152 ? 1 : 2 }); }
   for (const a of H.air) {
-    if (a.kind === 0) { // ash: a flake turning as it falls
-      const u = (tt * a.v + a.y) % 1, xx = (((a.x + 0.035 * Math.sin(tt * 0.33 + a.ph) + tt * 0.004 * a.s) % 1) + 1) % 1 * apW, w = a.s * 1.25 * ps;
-      g.fillStyle = "rgba(168,128,112," + (0.42 * k * (0.6 + 0.4 * Math.sin(tt * 1.1 + a.ph))).toFixed(3) + ")"; g.fillRect(xx, u * apH, w, w * (0.5 + 0.5 * Math.abs(Math.sin(tt * 0.7 + a.ph))));
+    if (a.kind === 0) { // ash: a flake turning as it falls, slightly thicker as fires bank down in Act 3
+      const u = (tt * a.v + a.y) % 1, xx = (((a.x + 0.038 * Math.sin(tt * 0.33 + a.ph) + tt * 0.004 * a.s) % 1) + 1) % 1 * apW, w = a.s * 1.25 * ps;
+      const ashA = (0.42 + 0.14 * (1 - arc)) * k * (0.6 + 0.4 * Math.sin(tt * 1.1 + a.ph));
+      g.fillStyle = "rgba(168,124,108," + ashA.toFixed(3) + ")"; g.fillRect(xx, u * apH, w, w * (0.5 + 0.5 * Math.abs(Math.sin(tt * 0.7 + a.ph))));
       continue;
     }
-    const near = a.kind === 2, u = (tt * a.v * (near ? 2.6 : 1.5) + a.y) % 1, yy = apH * (near ? 1.02 - 1.1 * u : 0.84 - 0.62 * u); // an ember: up from the streets on the wind, out before it is far into the sky
-    const xx = (((a.x + (near ? 0.16 : 0.07) * u + 0.014 * Math.sin(tt * 0.9 + a.ph) + 0.01 * Math.sin(tt * 2.3 + a.ph * 3) * u) % 1) + 1) % 1 * apW;
-    const al = Math.sin(Math.PI * Math.min(1, u * 1.12)) * (0.6 + 0.4 * Math.sin(tt * 5.3 + a.ph)) * k;
+    const near = a.kind === 2, u = (tt * a.v * (near ? 2.4 : 1.45) + a.y) % 1, yy = apH * (near ? 1.03 - 1.12 * u : 0.85 - 0.64 * u);
+    const curl = (near ? 0.022 : 0.015) * Math.sin(tt * 0.85 + a.ph + u * 4.2) + 0.011 * Math.sin(tt * 2.1 + a.ph * 2.7) * u;
+    const xx = (((a.x + (near ? 0.15 : 0.075) * u + curl) % 1) + 1) % 1 * apW;
+    const al = Math.sin(Math.PI * Math.min(1, u * 1.12)) * (0.58 + 0.42 * Math.sin(tt * 4.9 + a.ph)) * k * (0.65 + 0.35 * arc);
     if (al < 0.02) continue;
-    if (near) { const z = a.s * 1.2 * ps; softBlob(g, xx, yy, a.s * 3.2 * ps, "255,120,40", 0.5 * al, 1); g.fillStyle = "rgba(255,200,120," + (0.9 * al).toFixed(3) + ")"; g.fillRect(xx - z / 2, yy - z / 2, z, z); }
-    else { const z = a.s * 0.95 * ps; g.fillStyle = "rgba(255,150,60," + (0.8 * al).toFixed(3) + ")"; g.fillRect(xx, yy, z, z); }
+    if (near) { const z = a.s * 1.15 * ps; softBlob(g, xx, yy, a.s * 3.6 * ps, "255,112,34", 0.48 * al, 1); g.fillStyle = "rgba(255,204,122," + (0.88 * al).toFixed(3) + ")"; g.fillRect(xx - z / 2, yy - z / 2, z, z); }
+    else { const z = a.s * 0.95 * ps; g.fillStyle = "rgba(255,146,56," + (0.78 * al).toFixed(3) + ")"; g.fillRect(xx, yy, z, z); }
   }
 }
-function drawHellFlames(t) { // the fire itself, along the far line: tongues of it standing up behind the roofs, leaning the way the wind goes, each rising and sinking slowly. Drawn small and soft, cut by the city, added as light
+function drawHellFlames(t) { // turbulent horizon fire plumes + glowing heat caps behind the roofs, cut by the city and scaled by Hell's 3-act arc
   const H = HELL, k = H.k;
   if (k < 0.01 || !H.sil || !H.flames) return;
-  const { apW, apH } = L, tt = RM ? 3 : t, sc = 0.5, y0 = apH * 0.26, hh = apH * 0.31, tw = Math.ceil(apW * sc), th = Math.ceil(hh * sc), yb = apH * 0.555;
+  const { apW, apH } = L, tt = RM ? 3 : t, arc = H.arc || 1, sc = 0.5, y0 = apH * 0.24, hh = apH * 0.33, tw = Math.ceil(apW * sc), th = Math.ceil(hh * sc), yb = apH * 0.555;
   if (!H.flC || H.flC.width !== tw || H.flC.height !== th) { H.flC = document.createElement("canvas"); H.flC.width = tw; H.flC.height = th; }
   const x = H.flC.getContext("2d");
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, tw, th);
   x.setTransform(sc, 0, 0, sc, 0, -y0 * sc); x.globalCompositeOperation = "lighter";
-  for (const f of H.flames) for (let j = 0; j < 3; j++) {
-    const ph = f.ph + j * 2.1, lick = 0.62 + 0.38 * Math.sin(tt * (0.9 + 0.23 * j) + ph) * Math.sin(tt * 0.37 + ph * 1.7), h = f.h * (j ? 0.5 + 0.12 * j : 1) * lick, w = f.w * (j ? 0.6 : 1), bx = f.x + [0, -0.75, 0.7][j] * f.w;
-    const sway = w * (0.9 * Math.sin(tt * 0.7 + ph) + 0.5 * Math.sin(tt * 1.6 + ph * 2.3)) + h * 0.12, gd = x.createLinearGradient(0, yb, 0, yb - h);
-    gd.addColorStop(0, "rgba(255,206,110,0.9)"); gd.addColorStop(0.3, "rgba(255,136,40,0.8)"); gd.addColorStop(0.7, "rgba(226,56,14,0.5)"); gd.addColorStop(1, "rgba(160,20,6,0)");
-    x.fillStyle = gd; x.beginPath(); x.moveTo(bx - w, yb);
-    x.bezierCurveTo(bx - w * 1.1, yb - h * 0.35, bx + sway * 0.4 - w * 0.3, yb - h * 0.7, bx + sway, yb - h);
-    x.bezierCurveTo(bx + sway * 0.5 + w * 0.5, yb - h * 0.62, bx + w * 1.15, yb - h * 0.3, bx + w, yb);
-    x.closePath(); x.fill();
+  for (const f of H.flames) {
+    // Soft turbulent heat-smoke cap rising above each horizon fire gap
+    const capSway = f.w * (1.2 * Math.sin(tt * 0.52 + f.ph) + 0.5 * Math.sin(tt * 1.15 + f.ph * 1.9)) + f.h * 0.16;
+    const capH = f.h * (0.78 + 0.22 * Math.sin(tt * 0.61 + f.ph)) * (0.65 + 0.35 * arc);
+    softBlob(x, f.x + capSway * 0.65, yb - capH * 0.72, f.w * 2.9, "220,58,14", 0.26 * arc, 1.45);
+    for (let j = 0; j < 3; j++) {
+      const ph = f.ph + j * 2.1, lick = (0.58 + 0.42 * Math.sin(tt * (0.85 + 0.21 * j) + ph) * Math.sin(tt * 0.35 + ph * 1.7)) * (0.6 + 0.4 * arc);
+      const h = f.h * (j ? 0.52 + 0.12 * j : 0.96) * lick, w = f.w * (j ? 0.66 : 1.08), bx = f.x + [0, -0.72, 0.68][j] * f.w;
+      const sway = w * (0.95 * Math.sin(tt * 0.68 + ph) + 0.52 * Math.sin(tt * 1.55 + ph * 2.3)) + h * 0.14;
+      const gd = x.createLinearGradient(0, yb, 0, yb - h);
+      gd.addColorStop(0, "rgba(255,204,106,0.82)"); gd.addColorStop(0.28, "rgba(255,132,38,0.72)"); gd.addColorStop(0.68, "rgba(218,52,14,0.42)"); gd.addColorStop(1, "rgba(148,18,6,0)");
+      x.fillStyle = gd; x.beginPath(); x.moveTo(bx - w, yb);
+      x.bezierCurveTo(bx - w * 1.18, yb - h * 0.38, bx + sway * 0.38 - w * 0.44, yb - h * 0.78, bx + sway - w * 0.1, yb - h * 0.96);
+      x.quadraticCurveTo(bx + sway + w * 0.04, yb - h * 1.03, bx + sway + w * 0.18, yb - h * 0.94);
+      x.bezierCurveTo(bx + sway * 0.54 + w * 0.52, yb - h * 0.68, bx + w * 1.2, yb - h * 0.32, bx + w, yb);
+      x.closePath(); x.fill();
+    }
   }
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "destination-out";
   const sk = H.sil.width / apW; x.drawImage(H.sil, 0, y0 * sk, apW * sk, hh * sk, 0, 0, tw, th);
@@ -5383,8 +5524,15 @@ function hellSoundBuild(ac, out) {
     const bp = new BiquadFilterNode(ac, { type: "bandpass", frequency: 800, Q: 0.6 }), lp = new BiquadFilterNode(ac, { type: "lowpass", frequency: 1500, Q: 0.5 }), gn = new GainNode(ac, { gain: 0.3 });
     loop(cb, 0).connect(bp).connect(lp).connect(gn).connect(G);
   }
-  const gH = new GainNode(ac, { gain: 0 }); // the giant: three low notes close together, beating slowly against each other
-  { const lp = new BiquadFilterNode(ac, { type: "lowpass", frequency: 380, Q: 0.5 }); lp.connect(gH).connect(G); for (const [f, a] of [[110, 0.5], [110.9, 0.5], [155.56, 0.32], [220.6, 0.12]]) { const gn = new GainNode(ac, { gain: a }); osc(f).connect(gn).connect(lp); } }
+  const gH = new GainNode(ac, { gain: 0 }); // the giant: restrained low iron-pipe sub-harmonic presence (no loud footsteps), breathing slowly while it watches
+  {
+    const lp = new BiquadFilterNode(ac, { type: "lowpass", frequency: 245, Q: 0.7 }), lfoG = new GainNode(ac, { gain: 48 });
+    osc(0.055).connect(lfoG).connect(lp.frequency);
+    lp.connect(gH).connect(G);
+    for (const [f, a, tp] of [[55, 0.55, "sine"], [55.45, 0.45, "sine"], [110, 0.42, "triangle"], [110.65, 0.36, "sine"], [164.8, 0.18, "sine"]]) {
+      const gn = new GainNode(ac, { gain: a }); osc(f, tp).connect(gn).connect(lp);
+    }
+  }
   const bell = at => { // a great bell a long way off: a low hum under it, the stroke soft with distance, dying over many seconds
     const lp = new BiquadFilterNode(ac, { type: "lowpass", frequency: 620, Q: 0.5 }), gn = new GainNode(ac, { gain: 0.22 });
     lp.connect(gn).connect(G);
@@ -5396,16 +5544,18 @@ function hellSoundBuild(ac, out) {
   };
   return { G, gH, bell, stop: () => { for (const q of live) { try { q.stop(); } catch (e) {} } try { G.disconnect(); } catch (e) {} } };
 }
-const HELL_VOL = 0.1; // the whole of Hell's sound against the rest: a low bed about as loud as far thunder rolling, well under the siren
+const HELL_VOL = 0.11; // the whole of Hell's sound against the rest: a low bed about as loud as far thunder rolling, well under the siren
 function hellSoundStep(t) { // twice a second, with the weather's own sound
   const H = HELL;
   if (!built || !ctx) return;
-  if (H.k > 0.01 && !H.snd) { H.snd = hellSoundBuild(ctx, N.ambE); H.bellT = t + 9; }
+  if (H.k > 0.01 && !H.snd) { H.snd = hellSoundBuild(ctx, N.ambE); H.bellT = t + 10; }
   if (!H.snd) return;
-  const now = ctx.currentTime;
-  H.snd.G.gain.setTargetAtTime(H.k * HELL_VOL, now, 1.2);
-  H.snd.gH.gain.setTargetAtTime(0.09 * (H.gHere || 0) * (0.35 + 0.65 * (H.gLook || 0)), now, 1.5);
-  if (H.k > 0.35 && t > H.bellT) { H.snd.bell(now + 0.05); H.bellT = t + 19 + Math.random() * 8; }
+  const now = ctx.currentTime, arc = H.arc || 1;
+  H.snd.G.gain.setTargetAtTime(H.k * HELL_VOL * (0.78 + 0.22 * arc), now, 1.2);
+  // Restrained low presence hum: quiet while walking, gently felt while eyes are locked on the shelter window
+  H.snd.gH.gain.setTargetAtTime(0.24 * (H.gHere || 0) * (0.28 + 0.72 * (H.gLook || 0)), now, 1.6);
+  // Hold back the distant bell during dead-still eye contact so nothing breaks the hush; let it toll again once it turns away
+  if (H.k > 0.35 && (H.gLook || 0) < 0.65 && t > H.bellT) { H.snd.bell(now + 0.05); H.bellT = t + 21 + Math.random() * 9; }
   if (H.k < 0.005) { if (!H.offT) H.offT = t; else if (t - H.offT > 6) { H.snd.stop(); H.snd = null; H.offT = 0; } } else H.offT = 0;
 }
 function moonPhaseNow(date) { // Meeus, abridged (the same terms as lumara-core.js): the phase 0..1 (0 new, 0.5 full) and the lit fraction
@@ -5522,13 +5672,74 @@ function drawMoon(t, flashA) { // in the backdrop: over the painted sky, under t
 function drawMoonRoom() { // in a clear spell the window's right reveal and the wet sill catch a little of it: cold, and only just there
   const M = MOON;
   if (!M.on || !L) return;
-  if (HELL.k > 0.01) { // Hell: the fire outside moves on the reveal and the sill, dull and slow
-    const { apX, apY, apW, apH } = L, rv = 16, tt = performance.now() / 1000, fl = RM ? 0.8 : 0.75 + 0.25 * Math.sin(tt * 1.3) * Math.sin(tt * 0.47 + 1), ha = HELL.k * (1 - 0.92 * shutterPos) * fl;
-    g.save(); g.globalCompositeOperation = "lighter";
-    g.fillStyle = "rgba(186,60,20," + (0.085 * ha).toFixed(3) + ")";
-    for (const sx of [0, 1]) { const x0 = apX + sx * apW, x1 = x0 + (sx ? -rv : rv); g.beginPath(); g.moveTo(x0, apY); g.lineTo(x1, apY + rv * 0.6); g.lineTo(x1, apY + apH - rv * 0.6); g.lineTo(x0, apY + apH); g.closePath(); g.fill(); }
-    if (L.sill) { g.fillStyle = "rgb(190,64,22)"; g.globalAlpha = 0.11 * ha; g.fillRect(apX - 10, L.sill.y, apW + 20, L.sill.tt); }
-    g.restore();
+  if (HELL.k > 0.01) { // Hell: breathing furnace firelight reaching into your shelter (reveals, sill, mullion, console top edge, breaker & CRT bezel)
+    const { apX, apY, apW, apH } = L, rv = 18, tt = performance.now() / 1000, arc = HELL.arc || 1;
+    const fl = RM ? 0.82 : 0.74 + 0.16 * Math.sin(tt * 1.15) * Math.sin(tt * 0.43 + 1.1) + 0.1 * Math.sin(tt * 2.1 + 0.4);
+    const gShadow = 1 - 0.22 * (HELL.gHere || 0) * (HELL.gLook || 0); // subtle dimming when the Giant stands directly outside blocking horizon blaze
+    const ha = HELL.k * (1 - 0.92 * shutterPos) * fl * (0.72 + 0.28 * arc) * gShadow;
+    if (ha > 0.005) {
+      g.save(); g.globalCompositeOperation = "lighter";
+      // Soft gradient on left and right concrete window reveals
+      for (const sx of [0, 1]) {
+        const x0 = apX + sx * apW, x1 = x0 + (sx ? -rv : rv);
+        const rg = g.createLinearGradient(x0, 0, x1, 0);
+        rg.addColorStop(0, "rgba(210,66,22," + (0.145 * ha).toFixed(3) + ")");
+        rg.addColorStop(1, "rgba(186,54,18," + (0.04 * ha).toFixed(3) + ")");
+        g.fillStyle = rg;
+        g.beginPath(); g.moveTo(x0, apY); g.lineTo(x1, apY + rv * 0.6); g.lineTo(x1, apY + apH - rv * 0.6); g.lineTo(x0, apY + apH); g.closePath(); g.fill();
+      }
+      // Subtle firelight catch along the center window mullion
+      g.fillStyle = "rgba(218,74,24," + (0.07 * ha).toFixed(3) + ")";
+      g.fillRect(apX + apW * 0.5 - 2.5, apY + 2, 5, apH - 4);
+      // Warm breathing wash across the window sill and down the concrete wall below it
+      if (L.sill) {
+        const sg = g.createLinearGradient(apX, 0, apX + apW, 0);
+        sg.addColorStop(0, "rgba(218,76,24,0.65)"); sg.addColorStop(0.5, "rgba(238,94,32,1)"); sg.addColorStop(1, "rgba(218,76,24,0.65)");
+        g.fillStyle = sg;
+        g.globalAlpha = 0.175 * ha; g.fillRect(apX - 10, L.sill.y, apW + 20, L.sill.tt);
+        g.globalAlpha = 0.055 * ha; g.fillRect(apX - 10, L.sill.y + L.sill.tt, apW + 20, L.sill.t - L.sill.tt);
+        g.globalAlpha = 1;
+        softBlob(g, apX + apW * 0.5, L.sill.y + L.sill.t + 10, apW * 0.56, "196,58,18", 0.048 * ha, 0.34);
+      }
+      // Subtle firelight catch along the console top bevel and brass breaker handle
+      if (L.console) {
+        const cs = L.console;
+        const cg = g.createLinearGradient(cs.px0, 0, cs.px1, 0);
+        cg.addColorStop(0, "rgba(212,68,22,0)"); cg.addColorStop(0.2, "rgba(226,84,28,1)"); cg.addColorStop(0.8, "rgba(226,84,28,1)"); cg.addColorStop(1, "rgba(212,68,22,0)");
+        g.fillStyle = cg; g.globalAlpha = 0.24 * ha; g.fillRect(cs.px0 + 6, cs.py0 + 0.5, cs.px1 - cs.px0 - 12, 1.8);
+        g.globalAlpha = 1;
+        g.save(); g.beginPath(); g.rect(cs.px0, cs.py0, cs.px1 - cs.px0, 48); g.clip();
+        softBlob(g, apX + apW * 0.5, cs.py0 + 2, apW * 0.42, "212,68,22", 0.055 * ha, 0.22);
+        g.restore();
+      }
+      if (L.lever) softBlob(g, L.lever.x, L.lever.y, L.lever.arm * 0.9, "228,84,28", 0.05 * ha, 0.9);
+      // Warm catch along the window-facing left edge of the CRT monitor casing
+      if (crtShown()) {
+        const c = crtRect(), bw = 7 * (1 + (c.s - 1) * 0.55);
+        g.fillStyle = "rgba(224,78,26," + (0.14 * ha).toFixed(3) + ")";
+        g.fillRect(c.x - bw, c.y - bw + 4, 2.2, c.h + bw * 2 - 8);
+      }
+      // Faint warm haze on the lower window glass (and subtle red gaze-haze when the Giant stares directly in)
+      g.save(); g.beginPath(); g.rect(apX, apY, apW, apH); g.clip();
+      const hg = g.createLinearGradient(0, apY + apH, 0, apY + apH * 0.62);
+      hg.addColorStop(0, "rgba(214,66,22," + (0.065 * ha).toFixed(3) + ")"); hg.addColorStop(1, "rgba(214,66,22,0)");
+      g.fillStyle = hg; g.fillRect(apX, apY + apH * 0.62, apW, apH * 0.38);
+      const glk = (HELL.gHere || 0) * (HELL.gLook || 0);
+      if (glk > 0.25) softBlob(g, apX + apW * 0.34, apY + apH * 0.32, apW * 0.32, "210,56,22", 0.032 * HELL.k * glk * (1 - 0.9 * shutterPos), 0.75);
+      g.restore();
+      // Microscopic dust motes sifting down from the top window lintel while the Giant walks outside (zero screen shake)
+      if (!RM && (HELL.gHere || 0) * (HELL.gWalk || 0) > 0.15) {
+        const dkM = HELL.k * HELL.gHere * HELL.gWalk * (1 - 0.85 * shutterPos);
+        for (let i = 0; i < 8; i++) {
+          const u = (tt * (0.042 + 0.009 * (i % 3)) + i * 0.37) % 1;
+          const dx = apX + apW * (0.08 + 0.84 * ((i * 0.618 + 0.13) % 1)) + Math.sin(tt * 0.6 + i * 2.1) * 7;
+          const dy = apY + 2 + u * apH * 0.42;
+          const da = Math.sin(Math.PI * u) * 0.24 * dkM;
+          if (da > 0.01) { g.fillStyle = "rgba(235,148,104," + da.toFixed(3) + ")"; g.fillRect(dx, dy, 1.2, 1.2); }
+        }
+      }
+      g.restore();
+    }
   }
   if (M.room < 0.01) return;
   const a = M.room * (1 - 0.92 * shutterPos) * (1 - 0.6 * BLIMP.dk) * (1 - BEFORE.k);
@@ -6475,12 +6686,12 @@ function drawLampAndGlow(t, amp, flashA) {
     g.fillStyle = "rgba(2,2,3," + dk.toFixed(3) + ")";
     g.fill("evenodd");
   };
-  const la = lampPos(), u = la.u, sw = RM ? 0 : BLAST.swing;
+  const la = lampPos(), u = la.u, sw = RM ? 0 : BLAST.swing + 0.0045 * HELL.k * (HELL.gHere || 0) * (HELL.gStep || 0);
   const swing = () => { if (sw) { g.translate(la.x, 0); g.rotate(sw); g.translate(-la.x, 0); } };
   g.save(); swing(); drawLampFixture(g, la); g.restore(); // the fixture sits in the room's light like everything else
   if (!deadK) shade(); // with power, the lamps glow on top of the room; without it they sink into the dark with everything else
   const lv = L.lever, x = lv.x + lv.arm * 0.47 - 12, y = lv.y - lv.arm * 1.28 + 16; // top corner of the breaker plate
-  const glow = Math.min(1, amp * pwrLvl);
+  const glow = Math.min(1, amp * pwrLvl) * (1 - 0.14 * HELL.k * (HELL.gHere || 0) * (HELL.gLook || 0));
   g.fillStyle = "rgb(" + Math.round(58 + glow * 197) + "," + Math.round(35 + glow * 105) + "," + Math.round(19 + glow * 40) + ")";
   g.strokeStyle = "#3a2618"; g.lineWidth = 1.4;
   g.beginPath(); g.arc(x, y, 3.6, 0, 7); g.fill(); g.stroke();
@@ -7202,7 +7413,7 @@ function drawFeed(c, t, flick) {
       if (HELL.gHere > 0.01) { // the giant, far beyond the tower and still taller than it from down here
         const gx = 75 + (HELL.gDist - 0.47) * 170, Hh = 66;
         g.save(); g.globalAlpha = hk * HELL.gHere * 0.8; g.translate(gx, 30); g.fillStyle = "#070505";
-        const er = 0.018 * Hh * g.getTransform().a, E = hellGiantShape(g, Hh, HELL.gLook, HELL.gV || 0, 0, 1, 0).E; g.restore();
+        const er = 0.018 * Hh * g.getTransform().a, E = hellGiantShape(g, Hh, HELL.gLook, HELL.gV || 0, HELL.gStep || 0, 1, 0, 0, 0).E; g.restore();
         g.save(); g.setTransform(1, 0, 0, 1, 0, 0); E.forEach((q, i) => { const a = hk * HELL.gHere * (0.4 + 0.5 * HELL.gLook) * (i ? HELL.gLook : 1); if (a > 0.01) { softBlob(g, q[0], q[1], er * 2.4, "255,110,50", 0.5 * a, 1); softBlob(g, q[0], q[1], er, "255,170,110", a, 1); } }); g.restore(); // its eyes (the one colour in the picture besides the beacon)
       }
       g.save(); g.globalAlpha = hk; g.strokeStyle = g.fillStyle = "#050404"; g.lineCap = "round"; g.lineJoin = "round";
@@ -7303,24 +7514,25 @@ function drawFeed(c, t, flick) {
     const bw = clamp(0.8 * (BLIMP.F || 0), 0, 0.6); if (bw > 0.01) { g.fillStyle = "rgba(235,240,250," + bw.toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); } // the airship's lamp crossing the wall
   } else if (ch === 0 && af) softBlob(g, 2, 64, 62, "235,235,235", 0.09 + (RM ? 0.02 : 0.05 * Math.sin(t * 1.1) * Math.sin(t * 0.37)), 1.3); // the door after the bomb: something burning off to one side
   const hk = HELL.k;
-  if (hk > 0.02 && !af) { // Hell, as each camera sees it. Nothing of it is inside: the cameras indoors get only its light
+  if (hk > 0.02) { // Hell, as each camera sees it (works both before and after the bomb). Indoors gets only firelight; street gets stakes and the walking Giant
     const fl = RM ? 0.8 : 0.72 + 0.28 * Math.sin(t * 1.3) * Math.sin(t * 0.47 + 1);
     if (ch === 0) softBlob(g, 2, 64, 66, "255,120,70", (0.2 + 0.1 * fl) * hk, 1.3); // the door: fire off to one side, moving on the steel
     else if (ch === 1) { softBlob(g, 36, 72, 30, "255,104,64", 0.13 * hk * fl, 1.2); softBlob(g, 4, 60, 40, "255,104,64", 0.1 * hk * fl, 1.6); } // the hall: a dull red from the doorway on the left, on the floor
     else if (ch === 2) softBlob(g, 150, 0, 78, "255,112,70", 0.2 * hk * fl, 1); // the stairs: it comes down the well from above
-    else if (ch === 4) { // the street: the far end of it is burning, stakes stand down the middle of the road, and beyond the last roofs the giant goes by
+    else if (ch === 4) { // the street: the far end of it is burning, stakes stand down the middle of the road, and beyond the last roofs the giant strides by
       const vp = camPlate(4).vp, N0 = [70, 100];
       softBlob(g, vp[0], vp[1] + 4, 46, "255,150,96", (0.42 + 0.14 * fl) * hk, 0.75); softBlob(g, vp[0], vp[1] + 2, 15, "255,226,180", (0.5 + 0.2 * fl) * hk, 0.9);
       softBlob(g, vp[0] - 26, vp[1] + 26, 60, "255,130,84", 0.14 * hk * fl, 0.45); // its light along the road
-      if (HELL.gHere > 0.01) { // the lower part of the giant, across the far end: so big only a piece of it is in the picture
-        const gx = 128 + (HELL.gDist - 0.34) * 70, q = hashRng(7717), yb = vp[1] + 9;
-        g.fillStyle = "rgba(6,4,4," + (0.82 * hk * HELL.gHere).toFixed(3) + ")"; g.beginPath(); g.moveTo(gx - 9, -4);
-        for (let i = 0; i <= 9; i++) g.lineTo(gx - 9 + 3.5 * (i / 9) - (i % 2 ? 1.6 * q() : 0), -4 + (yb + 4) * i / 9 + (i % 2 ? 2 * q() : 0)); // one side of it, shaggy
-        g.lineTo(gx - 3, yb); g.lineTo(gx + 5, yb);
-        for (let i = 9; i >= 0; i--) g.lineTo(gx + 8.5 - 3 * (i / 9) + (i % 2 ? 1.6 * q() : 0), -4 + (yb + 4) * i / 9 + (i % 2 ? 2 * q() : 0));
+      if (HELL.gHere > 0.01) { // the lower part of the giant, across the far end: synced with its slow stride and hanging clawed hand
+        const st = HELL.gStep || 0, gx = 122 + (HELL.gDist - 0.34) * 76, q = hashRng(7717), yb = vp[1] + 9 - Math.abs(st) * 1.4;
+        g.fillStyle = "rgba(6,4,4," + (0.84 * hk * HELL.gHere).toFixed(3) + ")"; g.beginPath(); g.moveTo(gx - 9.5, -4);
+        for (let i = 0; i <= 9; i++) g.lineTo(gx - 9.5 + 3.5 * (i / 9) - (i % 2 ? 1.4 * q() : 0), -4 + (yb + 4) * i / 9 + (i % 2 ? 1.8 * q() : 0));
+        g.lineTo(gx - 3, yb); g.lineTo(gx + 5.5, yb);
+        for (let i = 9; i >= 0; i--) g.lineTo(gx + 9 - 3 * (i / 9) + (i % 2 ? 1.4 * q() : 0), -4 + (yb + 4) * i / 9 + (i % 2 ? 1.8 * q() : 0));
         g.closePath(); g.fill();
-        for (let j = 0; j < 4; j++) { g.beginPath(); g.moveTo(gx + 12 + j * 1.5, 22); g.lineTo(gx + 11.4 + j * 2.1, 34 + (j % 2) * 2); g.lineTo(gx + 13.2 + j * 1.5, 22); g.closePath(); g.fill(); } // a hand hanging by it, the claws
-        g.fillRect(gx + 11.5, -4, 6, 26.5);
+        const ax = gx + 11.5 + st * 4.2;
+        for (let j = 0; j < 4; j++) { g.beginPath(); g.moveTo(ax + 0.5 + j * 1.5, 22); g.lineTo(ax - 0.1 + j * 2.1 + st * 1.2, 34 + (j % 2) * 2); g.lineTo(ax + 1.7 + j * 1.5, 22); g.closePath(); g.fill(); } // hanging clawed hand swaying with its walk
+        g.beginPath(); g.moveTo(gx + 11.5, -4); g.lineTo(gx + 17.5, -4); g.lineTo(ax + 6, 22.5); g.lineTo(ax, 22.5); g.closePath(); g.fill();
       }
       g.strokeStyle = g.fillStyle = "rgba(4,3,3," + (0.94 * hk).toFixed(3) + ")"; g.lineCap = "round";
       [[0.3, -3, 1], [0.45, 2.5, 0], [0.58, -2, 1], [0.68, 2, 1], [0.77, -1.4, 0], [0.84, 1.2, 1]].forEach(([sd, off, fig], i) => { // (how far down the road, which side of its middle, bare or not)
