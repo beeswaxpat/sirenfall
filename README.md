@@ -4,7 +4,7 @@ A shelter window over a dead city, in the rain. Pull the breaker and a civil-def
 
 The siren is synthesized live in your browser. It is not a recording.
 
-**Play it: [sirenfall.live](https://sirenfall.live)** (sound on, landscape on phones). [How it works](https://sirenfall.live/how-it-works).
+**Play it: [sirenfall.live](https://sirenfall.live)** (sound on, landscape on phones). [7-Siren Test Bench](https://sirenfall.live/siren) · [How it works](https://sirenfall.live/how-it-works).
 
 <img src="og.jpg" width="640" alt="A rainy dead city at night seen from a shelter window: a siren tower over the rooftops, smoke from a burning building, a camera monitor on the wall and the breaker waiting to be thrown.">
 

@@ -40,7 +40,7 @@ SIRENFALL is a single-page interactive scene, not a game with a score or an endi
 
 ## Pages
 - [How it works](https://sirenfall.live/how-it-works): the siren physics (5:6 dual tone, 515 and 618 Hz, 103 rev/s chopper, 4 RPM horn), the city and weather engine, controls, the scene's events and answers to common questions
-- [Air raid siren bench](https://sirenfall.live/siren): standalone playable Web Audio air raid and civil-defense siren synthesizer with live rotating horn radar, oscilloscope, distance/echo and blast shutter controls
+- [Air raid siren bench](https://sirenfall.live/siren): standalone playable Web Audio simulator with 7 live synthesized civil-defense and tornado sirens (Sirenfall 5:6, Thunderbolt 1000T, 3T22, 2001-130, Hormann E57, Chicago Modulator Alternate Wail and Chrysler Victory V8), Alert/Attack/Hi-Lo/Growl modes, custom bench tuning, night rain and blast shutter controls
 - [itch.io page](https://beeswaxpat.itch.io/sirenfall): public listing for SIRENFALL
 
 ## For agents

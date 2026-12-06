@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#060708">
-<title>Air Raid Siren Simulator Online (Live Web Audio) | Sirenfall</title>
-<meta name="description" content="Play a live air raid siren and civil-defense tornado siren simulator in your browser. Synthesized in real time with Web Audio at 515 and 618 Hz with a 4 RPM rotating horn, Doppler sweep and city echo. Free, no recordings, no download.">
+<title>Air Raid Siren Simulator Online: 7 Classic Sirens (Live Web Audio) | Sirenfall</title>
+<meta name="description" content="Play 7 live air raid and tornado sirens synthesized in your browser with Web Audio: Sirenfall 5:6, Thunderbolt 1000T, 3T22, 2001-130, Hormann E57, Chicago Modulator Alternate Wail and Chrysler Victory V8. Alert, Attack, Hi-Lo and manual growl modes with rotating horn and city echo.">
 <link rel="canonical" href="https://sirenfall.live/siren">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="describedby" href="/llms.txt">
 <link rel="alternate" type="text/markdown" href="/llms.txt">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SIRENFALL">
-<meta property="og:title" content="Air Raid Siren Simulator Online (Live Web Audio) | Sirenfall">
-<meta property="og:description" content="A live rotating civil-defense air raid siren synthesized in your browser with Web Audio at 515 and 618 Hz. Pull the breaker to spin up the rotor, aim the horn and hear it across 2.8 km of city echo.">
+<meta property="og:title" content="Air Raid Siren Simulator Online: 7 Classic Sirens | Sirenfall">
+<meta property="og:description" content="Play 7 live air raid, civil-defense and tornado sirens synthesized in real time with Web Audio. Thunderbolt 1000T, 3T22, 2001-130, E57, Chicago Modulator and Chrysler V8 with real spin-up physics, horn sweep and distant city echo.">
 <meta property="og:url" content="https://sirenfall.live/siren">
 <meta property="og:image" content="https://sirenfall.live/og.jpg?v=fd97e4f7">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="1005">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Air Raid Siren Simulator Online (Live Web Audio) | Sirenfall">
-<meta name="twitter:description" content="Play a rotating air raid and civil-defense siren synthesized live in Web Audio at 515 and 618 Hz. No recordings, no install.">
+<meta name="twitter:title" content="Air Raid Siren Simulator Online: 7 Classic Sirens | Sirenfall">
+<meta name="twitter:description" content="7 live mechanical and electronic air raid sirens synthesized in Web Audio. No recordings, no download.">
 <meta name="twitter:image" content="https://sirenfall.live/og.jpg?v=fd97e4f7">
 <script type="application/ld+json">
 {
@@ -30,11 +30,11 @@
       "@type": "WebPage",
       "@id": "https://sirenfall.live/siren#page",
       "url": "https://sirenfall.live/siren",
-      "name": "Air Raid Siren Simulator Online (Live Web Audio)",
-      "description": "Play a live air raid siren and civil-defense tornado siren simulator in your browser. Synthesized in real time with Web Audio at 515 and 618 Hz with a 4 RPM rotating horn, Doppler sweep and city echo.",
+      "name": "Air Raid Siren Simulator Online: 7 Classic Sirens (Live Web Audio)",
+      "description": "Play 7 live air raid and tornado sirens synthesized in real time with Web Audio: Sirenfall 5:6, Thunderbolt 1000T, 3T22, 2001-130, Hormann E57, Chicago Modulator Alternate Wail and Chrysler Victory V8.",
       "inLanguage": "en",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-05",
       "isPartOf": { "@id": "https://sirenfall.live/#website" },
       "about": { "@id": "https://sirenfall.live/siren#tool" },
       "image": "https://sirenfall.live/og.jpg?v=fd97e4f7"
@@ -51,10 +51,10 @@
       "author": { "@id": "https://sirenfall.live/#creator" },
       "publisher": { "@id": "https://sirenfall.live/#organization" },
       "featureList": [
-        "Dual-port rotor synthesis at 103 revolutions per second producing 515 and 618 Hz (5:6 minor third)",
-        "4 RPM rotating horn with live directional low-pass filter, Doppler delay and stereo panning",
-        "Distance control from 150 meters to 2.8 kilometers with air absorption and city echo",
-        "Blast shutter acoustic baffle toggle and real-time Web Audio oscilloscope"
+        "7 live synthesized sirens: Sirenfall 5:6, Thunderbolt 1000T, 3T22, 2001-130, Hormann E57, Chicago Modulator Alternate Wail and Chrysler Victory V8",
+        "Civil-defense controller modes: Steady Alert, Attack Wail, Solenoid Hi-Lo and Manual Growl hold",
+        "Custom bench tuning for port ratios, chopper pitch level, horn RPM and rotor inertia",
+        "Distance and cold city echo from 150 meters to 2.8 kilometers with night rain and steel blast shutter toggle"
       ]
     },
     {
@@ -70,13 +70,13 @@
 <style>
   :root {
     color-scheme: dark;
-    --bg: #060708;
+    --bg: #050607;
     --panel: #11100e;
     --panel-hi: #191714;
-    --edge: rgba(214, 196, 166, 0.14);
+    --edge: rgba(214, 196, 166, 0.13);
     --edge-hi: rgba(214, 196, 166, 0.28);
     --ink: #b9b1a3;
-    --ink-hi: #d6c4a6;
+    --ink-hi: #dfd0b6;
     --ink-dim: rgba(168, 158, 142, 0.68);
     --amber: #e29d48;
     --red: #d44935;
@@ -87,7 +87,9 @@
   html { background: var(--bg); }
   body {
     margin: 0;
-    background: var(--bg);
+    background:
+      radial-gradient(ellipse 90% 45% at 50% 0%, rgba(28, 34, 42, 0.28), transparent 72%),
+      var(--bg);
     color: var(--ink);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
     font-size: 16px;
@@ -95,70 +97,192 @@
   }
   a { color: var(--ink-hi); text-decoration-color: rgba(214, 196, 166, 0.4); }
   a:hover, a:focus-visible { text-decoration-color: var(--ink-hi); outline: none; }
-  a:focus-visible, button:focus-visible, input:focus-visible { outline: 1px solid var(--ink-hi); outline-offset: 3px; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 1px solid var(--ink-hi);
+    outline-offset: 2px;
+  }
 
   .top {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: 16px;
-    padding: 18px 20px;
-    max-width: 920px;
+    padding: 13px 20px;
+    max-width: 960px;
     margin: 0 auto;
   }
   .wm {
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 6px;
-    color: rgba(214, 196, 166, 0.62);
+    color: rgba(214, 196, 166, 0.64);
     text-decoration: none;
   }
-  .nav { display: flex; gap: 18px; font-size: 13px; letter-spacing: 0.6px; }
-
-  main { max-width: 920px; margin: 0 auto; padding: 6px 20px 72px; }
-  .eyebrow {
+  .nav { display: flex; align-items: center; gap: 16px; font-size: 13px; letter-spacing: 0.5px; }
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: linear-gradient(180deg, #332416 0%, #1d150e 100%);
+    border: 1px solid rgba(226, 157, 72, 0.58);
+    color: #f0dec0;
+    text-decoration: none;
     font-family: var(--mono);
     font-size: 11px;
-    letter-spacing: 2.5px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
     text-transform: uppercase;
-    color: var(--ink-dim);
-    margin: 0 0 6px;
+    padding: 7px 13px;
+    border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    transition: background 0.14s, border-color 0.14s;
+  }
+  .nav-cta:hover { background: linear-gradient(180deg, #47301b 0%, #291c11 100%); border-color: var(--amber); }
+
+  main { max-width: 960px; margin: 0 auto; padding: 2px 20px 68px; }
+  .hero-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-bottom: 12px;
   }
   h1 {
-    font-size: clamp(24px, 4vw, 32px);
+    font-size: clamp(22px, 3.4vw, 28px);
     font-weight: 600;
     letter-spacing: 0.4px;
     color: var(--ink-hi);
-    margin: 0 0 8px;
-    line-height: 1.22;
+    margin: 0;
+    line-height: 1.2;
   }
-  .lead { margin: 0 0 22px; max-width: 66ch; color: var(--ink); }
+  .lead { margin: 0; font-size: 14px; color: var(--ink-dim); }
 
   /* Industrial civil-defense test bench */
   .bench {
-    background: linear-gradient(180deg, #171512 0%, #0e0d0c 100%);
+    background: linear-gradient(180deg, #161412 0%, #0b0a09 100%);
     border: 1px solid var(--edge-hi);
     border-radius: 6px;
-    box-shadow: inset 0 1px 0 rgba(255, 236, 204, 0.06), 0 18px 44px rgba(0, 0, 0, 0.65);
-    padding: 20px;
+    box-shadow: inset 0 1px 0 rgba(255, 236, 204, 0.06), 0 22px 54px rgba(0, 0, 0, 0.78);
+    padding: 15px 16px;
     position: relative;
   }
+  .bench.live {
+    box-shadow: inset 0 1px 0 rgba(255, 210, 180, 0.09), 0 0 42px rgba(176, 46, 28, 0.14), 0 22px 54px rgba(0, 0, 0, 0.8);
+  }
+
+  /* Siren model selector rack */
+  .rack-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin: 0 0 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .model-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .model-btn {
+    cursor: pointer;
+    text-align: left;
+    background: linear-gradient(180deg, #171513 0%, #0f0e0d 100%);
+    border: 1px solid var(--edge);
+    border-radius: 4px;
+    padding: 9px 9px 8px;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: border-color 0.14s, background 0.14s, transform 0.08s;
+  }
+  .model-btn:hover { border-color: rgba(226, 157, 72, 0.5); background: #1a1815; }
+  .model-btn:active { transform: translateY(1px); }
+  .model-btn[aria-pressed="true"] {
+    background: linear-gradient(180deg, #271f17 0%, #16120e 100%);
+    border-color: rgba(226, 157, 72, 0.85);
+    box-shadow: inset 0 0 14px rgba(226, 157, 72, 0.12);
+  }
+  .model-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .model-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--ink-hi);
+    line-height: 1.2;
+  }
+  .model-led {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2b2620;
+    flex-shrink: 0;
+  }
+  .model-btn[aria-pressed="true"] .model-led {
+    background: var(--amber);
+    box-shadow: 0 0 7px rgba(226, 157, 72, 0.9);
+  }
+  .model-sub {
+    font-size: 11px;
+    line-height: 1.25;
+    color: var(--ink-dim);
+  }
+  .model-btn[aria-pressed="true"] .model-sub { color: #c7bba6; }
+
   .bench-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
-    padding-bottom: 14px;
-    margin-bottom: 18px;
-    border-bottom: 1px solid var(--edge);
+    gap: 10px;
+    padding: 10px 13px;
+    margin-bottom: 13px;
+    background: #0a0908;
+    border: 1px solid var(--edge);
+    border-radius: 4px;
   }
+  .head-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .copy-btn {
+    cursor: pointer;
+    background: #13110f;
+    border: 1px solid var(--edge-hi);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    padding: 6px 9px;
+    border-radius: 3px;
+    transition: border-color 0.14s, color 0.14s;
+  }
+  .copy-btn:hover { border-color: var(--amber); color: var(--ink-hi); }
+  .unit-info { min-width: 0; flex: 1; }
   .plate-id {
     font-family: var(--mono);
     font-size: 11px;
-    letter-spacing: 2px;
+    letter-spacing: 1.8px;
     text-transform: uppercase;
-    color: var(--ink-dim);
+    color: var(--amber);
+    display: block;
+    margin-bottom: 2px;
+  }
+  .unit-desc {
+    font-size: 13px;
+    color: var(--ink);
+    margin: 0;
+    line-height: 1.45;
   }
   .status-pill {
     display: inline-flex;
@@ -169,10 +293,11 @@
     letter-spacing: 1.8px;
     text-transform: uppercase;
     color: var(--ink-hi);
-    background: #0a0908;
+    background: #060605;
     border: 1px solid var(--edge);
     border-radius: 3px;
-    padding: 5px 10px;
+    padding: 6px 11px;
+    white-space: nowrap;
   }
   .pilot {
     width: 8px;
@@ -193,14 +318,14 @@
 
   .bench-grid {
     display: grid;
-    grid-template-columns: 230px 1fr;
-    gap: 18px;
+    grid-template-columns: 236px 1fr;
+    gap: 16px;
     align-items: stretch;
   }
 
-  /* Left side: Radar + Breaker */
+  /* Left side: Radar + Breaker + Signal Mode */
   .radar-box {
-    background: #080909;
+    background: #070808;
     border: 1px solid var(--edge);
     border-radius: 4px;
     padding: 12px;
@@ -211,21 +336,25 @@
     gap: 12px;
   }
   canvas.radar {
-    width: 196px;
-    height: 196px;
+    width: 186px;
+    height: 186px;
     display: block;
     border-radius: 50%;
+  }
+  @keyframes breakerGlow {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.25), 0 0 14px rgba(226, 157, 72, 0.28), 0 4px 14px rgba(0, 0, 0, 0.6); }
+    50% { box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.35), 0 0 24px rgba(226, 157, 72, 0.52), 0 4px 16px rgba(0, 0, 0, 0.65); }
   }
   .breaker-btn {
     width: 100%;
     cursor: pointer;
-    border: 1px solid rgba(214, 196, 166, 0.28);
-    background: linear-gradient(180deg, #25201a 0%, #161310 100%);
-    color: var(--ink-hi);
+    border: 1px solid rgba(235, 174, 88, 0.85);
+    background: linear-gradient(180deg, #643c16 0%, #3d230c 100%);
+    color: #fff0d6;
     font-family: var(--mono);
     font-size: 13px;
     font-weight: 700;
-    letter-spacing: 2.2px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     padding: 14px 12px;
     border-radius: 4px;
@@ -233,41 +362,65 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.1), 0 4px 12px rgba(0, 0, 0, 0.5);
-    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    animation: breakerGlow 2.4s ease-in-out infinite;
+    transition: background 0.14s, border-color 0.14s, transform 0.08s;
+    user-select: none;
+    touch-action: manipulation;
   }
-  .breaker-btn:hover { border-color: rgba(226, 157, 72, 0.65); }
+  .breaker-btn:hover {
+    background: linear-gradient(180deg, #79491b 0%, #4b2b0f 100%);
+    border-color: #f3bd6d;
+  }
   .breaker-btn:active { transform: translateY(1px); }
   .bench.live .breaker-btn {
-    background: linear-gradient(180deg, #471c15 0%, #2a100c 100%);
-    border-color: rgba(212, 73, 53, 0.78);
-    color: #f4d6cc;
+    animation: none;
+    background: linear-gradient(180deg, #5d2117 0%, #35120d 100%);
+    border-color: rgba(232, 84, 61, 0.9);
+    color: #ffe2d9;
+    box-shadow: inset 0 1px 0 rgba(255, 200, 185, 0.2), 0 0 18px rgba(212, 73, 53, 0.35), 0 4px 14px rgba(0, 0, 0, 0.6);
   }
   .breaker-dot {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    background: #2b2620;
+    border: 1px solid rgba(255, 240, 210, 0.45);
+    background: #f0b156;
+    box-shadow: 0 0 9px rgba(240, 177, 86, 0.9);
   }
   .bench.live .breaker-dot {
     background: #ff6248;
-    box-shadow: 0 0 10px rgba(255, 98, 72, 0.9);
+    box-shadow: 0 0 10px rgba(255, 98, 72, 0.95);
+  }
+  @media (prefers-reduced-motion: reduce) { .breaker-btn { animation: none; } }
+  .breaker-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--ink-dim);
+    text-align: center;
   }
 
-  /* Right side: Oscilloscope + Meters + Sliders */
+  /* Right side: Oscilloscope + Signal modes + Meters + Sliders */
   .rack {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     min-width: 0;
   }
   .scope-wrap {
-    background: #060907;
+    background: #050806;
     border: 1px solid var(--edge);
     border-radius: 4px;
     padding: 10px 12px;
     position: relative;
+    overflow: hidden;
+  }
+  .scope-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+    pointer-events: none;
   }
   .scope-label {
     display: flex;
@@ -276,25 +429,80 @@
     font-size: 10px;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    color: rgba(158, 183, 154, 0.62);
+    color: rgba(158, 183, 154, 0.66);
     margin-bottom: 6px;
+    position: relative;
+    z-index: 1;
   }
   canvas.scope {
     width: 100%;
-    height: 86px;
+    height: 68px;
     display: block;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Civil-defense signal controller row */
+  .mode-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mode-btn {
+    cursor: pointer;
+    background: #0b0a09;
+    border: 1px solid var(--edge-hi);
+    border-radius: 4px;
+    padding: 8px 8px 7px;
+    color: var(--ink);
+    font-family: var(--mono);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .mode-btn:hover { border-color: rgba(226, 157, 72, 0.55); }
+  .mode-btn[aria-pressed="true"] {
+    background: #1d1711;
+    border-color: rgba(226, 157, 72, 0.85);
+    color: var(--ink-hi);
+  }
+  .mode-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+  }
+  .mode-led {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2b2722;
+  }
+  .mode-btn[aria-pressed="true"] .mode-led {
+    background: var(--red);
+    box-shadow: 0 0 7px rgba(212, 73, 53, 0.9);
+  }
+  .mode-hint {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    color: var(--ink-dim);
   }
 
   .readouts {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
   .meter {
-    background: #090908;
+    background: #080807;
     border: 1px solid var(--edge);
     border-radius: 4px;
-    padding: 9px 10px;
+    padding: 8px 10px;
   }
   .meter .k {
     font-family: var(--mono);
@@ -306,7 +514,7 @@
   }
   .meter .v {
     font-family: var(--mono);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--ink-hi);
     font-variant-numeric: tabular-nums;
@@ -317,18 +525,18 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
-    background: #0b0a09;
+    background: #0a0908;
     border: 1px solid var(--edge);
     border-radius: 4px;
-    padding: 14px;
+    padding: 12px 14px;
   }
-  .ctrl { display: flex; flex-direction: column; gap: 6px; }
+  .ctrl { display: flex; flex-direction: column; gap: 5px; }
   .ctrl-head {
     display: flex;
     justify-content: space-between;
     font-family: var(--mono);
     font-size: 11px;
-    letter-spacing: 1.2px;
+    letter-spacing: 1.1px;
     text-transform: uppercase;
     color: var(--ink-dim);
   }
@@ -339,30 +547,41 @@
     cursor: pointer;
     margin: 2px 0;
   }
+  select {
+    background: #141210;
+    color: var(--ink-hi);
+    border: 1px solid var(--edge-hi);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
 
   .toggles {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
     justify-content: space-between;
   }
-  .toggle-group { display: flex; flex-wrap: wrap; gap: 10px; }
+  .toggle-group { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip-btn {
     cursor: pointer;
-    background: #0d0c0b;
+    background: #0c0b0a;
     border: 1px solid var(--edge-hi);
     color: var(--ink);
     font-family: var(--mono);
     font-size: 11px;
-    letter-spacing: 1.4px;
+    letter-spacing: 1.2px;
     text-transform: uppercase;
-    padding: 8px 12px;
+    padding: 7px 11px;
     border-radius: 4px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
+  .chip-btn:disabled { opacity: 0.42; cursor: not-allowed; }
   .chip-btn .led {
     width: 7px;
     height: 7px;
@@ -371,57 +590,124 @@
   }
   .chip-btn[aria-pressed="true"] {
     color: var(--ink-hi);
-    border-color: rgba(226, 157, 72, 0.55);
+    border-color: rgba(226, 157, 72, 0.58);
   }
   .chip-btn[aria-pressed="true"] .led {
     background: var(--amber);
-    box-shadow: 0 0 7px rgba(226, 157, 72, 0.8);
+    box-shadow: 0 0 7px rgba(226, 157, 72, 0.85);
   }
-  .bench-note {
-    font-size: 12px;
-    color: var(--ink-dim);
+
+  /* Collapsible Bench Tuning drawer */
+  details.tuning {
+    margin-top: 14px;
+    background: #090908;
+    border: 1px solid var(--edge);
+    border-radius: 4px;
+  }
+  details.tuning summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 10px 14px;
     font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
   }
+  details.tuning summary::-webkit-details-marker { display: none; }
+  details.tuning summary:hover { color: var(--ink-hi); }
+  details.tuning[open] summary {
+    border-bottom: 1px solid var(--edge);
+    color: var(--ink-hi);
+  }
+  .tuning-body {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  .tuning-foot {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(214, 196, 166, 0.08);
+  }
+  .tuning-note { font-size: 12px; color: var(--ink-dim); font-family: var(--mono); }
+  .reset-btn {
+    cursor: pointer;
+    background: #171412;
+    border: 1px solid var(--edge-hi);
+    color: var(--ink-hi);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 6px 11px;
+    border-radius: 4px;
+  }
+  .reset-btn:hover { border-color: var(--amber); }
 
   /* Shelter CTA */
   .shelter-cta {
-    margin-top: 20px;
-    background: #0c0d0e;
-    border: 1px solid var(--edge);
+    margin-top: 14px;
+    background:
+      linear-gradient(90deg, rgba(12, 14, 17, 0.94) 0%, rgba(14, 15, 17, 0.86) 62%, rgba(28, 22, 16, 0.9) 100%),
+      url("/og.jpg?v=fd97e4f7") center / cover no-repeat;
+    border: 1px solid rgba(226, 157, 72, 0.34);
     border-radius: 6px;
-    padding: 18px 20px;
+    padding: 15px 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
   }
-  .shelter-cta h2 {
-    margin: 0 0 4px;
-    font-size: 15px;
-    letter-spacing: 0.4px;
+  .shelter-cta.bottom-cta { margin-top: 34px; }
+  .shelter-cta h2, .copy .shelter-cta h2 {
+    margin: 0 0 3px;
+    font-size: 16px;
+    letter-spacing: 0.3px;
     text-transform: none;
-    color: var(--ink-hi);
+    color: #efe0c6;
   }
-  .shelter-cta p { margin: 0; font-size: 14px; color: var(--ink); max-width: 54ch; }
+  .shelter-cta p { margin: 0; font-size: 13.5px; color: #cbc3b5; max-width: 56ch; }
   .cta-link {
-    display: inline-block;
-    background: #241d15;
-    border: 1px solid rgba(214, 196, 166, 0.42);
-    color: var(--ink-hi);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #543518 0%, #321f0e 100%);
+    border: 1px solid rgba(235, 174, 88, 0.78);
+    color: #fff0d6;
     text-decoration: none;
     font-family: var(--mono);
     font-size: 12px;
-    letter-spacing: 1.6px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
     text-transform: uppercase;
-    padding: 11px 16px;
+    padding: 11px 18px;
     border-radius: 4px;
     white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    transition: background 0.14s, border-color 0.14s, transform 0.08s;
   }
-  .cta-link:hover { background: #2f261b; border-color: var(--amber); }
+  .cta-link:hover {
+    background: linear-gradient(180deg, #69421d 0%, #402711 100%);
+    border-color: #f4be6d;
+    transform: translateY(-1px);
+  }
 
   /* Prose section */
-  .copy { max-width: 68ch; margin-top: 38px; }
+  .copy { max-width: 70ch; margin-top: 38px; }
   .copy h2 {
     font-size: 13px;
     font-weight: 600;
@@ -442,12 +728,19 @@
     color: var(--ink-dim);
   }
 
+  @media (max-width: 880px) {
+    .model-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tuning-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 740px) {
     .bench-grid { grid-template-columns: 1fr; }
+    .mode-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .controls { grid-template-columns: 1fr; }
   }
-  @media (max-width: 480px) {
+  @media (max-width: 520px) {
+    .model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tuning-body { grid-template-columns: 1fr; }
     .wm { letter-spacing: 3.5px; }
     .nav { gap: 12px; font-size: 12px; }
     .nav a { white-space: nowrap; }
@@ -458,29 +751,43 @@
 <div class="top">
   <a class="wm" href="/">SIRENFALL</a>
   <nav class="nav" aria-label="Sirenfall pages">
-    <a href="/">Shelter window</a>
     <a href="/how-it-works">How it works</a>
+    <a class="nav-cta" id="topShelterLink" href="/">Open the Shelter &rarr;</a>
   </nav>
 </div>
 
 <main>
-  <p class="eyebrow">Live Web Audio Civil-Defense Test Bench</p>
-  <h1>Air Raid Siren Simulator</h1>
-  <p class="lead">Pull the breaker to spin up an original dual-tone rotating siren synthesized live in your browser. Two rings of ports turn at 103 revolutions per second for a 515 and 618 Hz minor third while the horn sweeps at 4 RPM. Nothing here is a recording.</p>
+  <div class="hero-head">
+    <h1>Air Raid Siren Simulator</h1>
+    <p class="lead">7 classic air raid and tornado sirens synthesized live in your browser.</p>
+  </div>
 
-  <section class="bench" id="bench" aria-label="Playable air raid siren bench">
+  <section class="bench" id="bench" aria-label="Playable 7-unit air raid siren bench">
+    <div class="rack-label">
+      <span>1. PICK A SIREN &nbsp;&middot;&nbsp; 2. PULL THE BREAKER</span>
+      <span>7 LIVE SYNTHESIZED SIRENS</span>
+    </div>
+    <div class="model-grid" id="modelGrid" role="group" aria-label="Siren models"></div>
+
     <div class="bench-head">
-      <span class="plate-id">UNIT 5:6 DUAL-PORT ROTOR / STEADY ALERT</span>
-      <span class="status-pill"><span class="pilot" aria-hidden="true"></span><span id="statusText">STANDBY</span></span>
+      <div class="unit-info">
+        <span class="plate-id" id="plateId">SIRENFALL 5:6 / ORIGINAL SHELTER TOWER</span>
+        <p class="unit-desc" id="unitDesc">Two-ring 10/12 rotor at 515 and 618 Hz (minor third) sweeping at 4 RPM across a wet city.</p>
+      </div>
+      <div class="head-right">
+        <button type="button" class="copy-btn" id="copyLinkBtn" title="Copy direct link to this siren">COPY LINK</button>
+        <span class="status-pill"><span class="pilot" aria-hidden="true"></span><span id="statusText">STANDBY</span></span>
+      </div>
     </div>
 
     <div class="bench-grid">
       <div class="radar-box">
-        <canvas class="radar" id="radar" width="392" height="392" aria-label="Top-down rotating siren horn indicator"></canvas>
+        <canvas class="radar" id="radar" width="408" height="408" aria-label="Top-down siren projector coverage indicator"></canvas>
         <button type="button" class="breaker-btn" id="breakerBtn" aria-pressed="false">
           <span class="breaker-dot" aria-hidden="true"></span>
           <span id="breakerLabel">PULL BREAKER</span>
         </button>
+        <div class="breaker-sub" id="breakerSub">Spacebar toggles breaker</div>
       </div>
 
       <div class="rack">
@@ -489,13 +796,32 @@
             <span>LIVE WEB AUDIO OUTPUT</span>
             <span id="scopeMode">CHOPPER IDLE</span>
           </div>
-          <canvas class="scope" id="scope" width="840" height="172" aria-label="Live Web Audio oscilloscope waveform"></canvas>
+          <canvas class="scope" id="scope" width="840" height="164" aria-label="Live Web Audio oscilloscope waveform"></canvas>
+        </div>
+
+        <div class="mode-bar" id="modeBar" role="group" aria-label="Signal modes">
+          <button type="button" class="mode-btn" data-mode="alert" aria-pressed="true">
+            <span class="mode-head"><span>ALERT</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-hint">Steady full tone</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="attack" aria-pressed="false">
+            <span class="mode-head"><span>ATTACK</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-hint" id="attackHint">Rising/falling wail</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="hilo" aria-pressed="false">
+            <span class="mode-head"><span>HI-LO</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-hint" id="hiloHint">Alternating tones</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="growl" aria-pressed="false">
+            <span class="mode-head"><span>GROWL</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-hint">Hold to bump motor</span>
+          </button>
         </div>
 
         <div class="readouts">
-          <div class="meter"><div class="k">Rotor</div><div class="v" id="mRps">0.0 rev/s</div></div>
-          <div class="meter"><div class="k">Dual Tone</div><div class="v" id="mHz">0 / 0 Hz</div></div>
-          <div class="meter"><div class="k">Horn Bearing</div><div class="v" id="mDeg">000&deg;</div></div>
+          <div class="meter"><div class="k" id="kSpeed">Rotor</div><div class="v" id="mRps">0.0 rev/s</div></div>
+          <div class="meter"><div class="k">Output Tone</div><div class="v" id="mHz">0 Hz</div></div>
+          <div class="meter"><div class="k">Projection</div><div class="v" id="mDeg">000&deg;</div></div>
           <div class="meter"><div class="k">Distance</div><div class="v" id="mDist">650 m</div></div>
         </div>
 
@@ -505,84 +831,291 @@
             <input id="volRange" type="range" min="0" max="100" value="78">
           </div>
           <div class="ctrl">
-            <div class="ctrl-head"><label for="distRange">Distance and Echo</label><strong id="distVal">650 m</strong></div>
+            <div class="ctrl-head"><label for="distRange">Distance and City Echo</label><strong id="distVal">650 m</strong></div>
             <input id="distRange" type="range" min="150" max="2800" step="10" value="650">
           </div>
         </div>
 
         <div class="toggles">
           <div class="toggle-group">
-            <button type="button" class="chip-btn" id="rotBtn" aria-pressed="true"><span class="led" aria-hidden="true"></span>4 RPM HORN SWEEP</button>
+            <button type="button" class="chip-btn" id="rotBtn" aria-pressed="true"><span class="led" aria-hidden="true"></span><span id="rotLabel">4 RPM SWEEP</span></button>
+            <button type="button" class="chip-btn" id="rainBtn" aria-pressed="true"><span class="led" aria-hidden="true"></span>NIGHT RAIN</button>
             <button type="button" class="chip-btn" id="shutterBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span>BLAST SHUTTER</button>
           </div>
-          <span class="bench-note">Spacebar toggles breaker. Headphones recommended.</span>
         </div>
       </div>
     </div>
+
+    <details class="tuning" id="tuningBox">
+      <summary>
+        <span>BENCH TUNING (PORTS / PITCH / RPM / INERTIA)</span>
+        <span>OPEN / CLOSE</span>
+      </summary>
+      <div class="tuning-body">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="ratioSel">Port Ratio</label></div>
+          <select id="ratioSel">
+            <option value="unit">Unit Default</option>
+            <option value="1:0">Single Tone</option>
+            <option value="4:5">4:5 Major Third</option>
+            <option value="5:6">5:6 Minor Third</option>
+            <option value="8:12">8:12 Perfect Fifth</option>
+            <option value="1:2">1:2 Octave</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="pitchRange">Chopper Pitch</label><strong id="pitchVal">100%</strong></div>
+          <input id="pitchRange" type="range" min="70" max="130" step="1" value="100">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="rpmRange">Horn Rotation</label><strong id="rpmVal">4.0 RPM</strong></div>
+          <input id="rpmRange" type="range" min="0" max="8" step="0.5" value="4">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="inertiaRange">Rotor Weight</label><strong id="inertiaVal">1.0x</strong></div>
+          <input id="inertiaRange" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
+        </div>
+        <div class="tuning-foot">
+          <span class="tuning-note">Adjust ports, voltage pitch tap, rotation RPM and coast-down weight in real time.</span>
+          <button type="button" class="reset-btn" id="resetTuneBtn">Reset to Unit Spec</button>
+        </div>
+      </div>
+    </details>
   </section>
 
   <section class="shelter-cta">
     <div>
-      <h2>Hear it from inside the shelter</h2>
-      <p>The full Sirenfall scene puts this siren tower across a rainy dead city with six security cameras, weather that shifts on its own and a night full of events.</p>
+      <h2 id="ctaTitle">Hear it from inside the shelter</h2>
+      <p id="ctaDesc">The full Sirenfall scene puts this siren tower across a rainy dead city with six security cameras, weather that shifts on its own and a night full of events.</p>
     </div>
-    <a class="cta-link" href="/">Open the shelter window</a>
+    <a class="cta-link" id="ctaLink" href="/">Open the shelter window</a>
   </section>
 
   <article class="copy">
-    <h2>How a rotating air raid siren makes its sound</h2>
-    <p>A mechanical civil-defense siren has no speaker and no recorded tone. An electric motor spins a slotted metal rotor inside a stator housing, chopping compressed air into rapid pressure pulses. Sirenfall models a two-ring rotor turning at 103 revolutions per second. One ring carries 10 ports and produces 515 Hz while the second carries 12 ports and produces 618 Hz.</p>
-    <p>That 5:6 ratio is a minor third, the same interval British air raid sirens used in the Second World War. When you pull the breaker the low spin-up growl and the long coast-down after cutting power fall straight out of the rotor speed curve rather than a faded audio clip.</p>
-
-    <h2>Air raid siren, tornado siren and civil-defense siren</h2>
-    <p>People search for air raid siren sounds, nuclear attack sirens and tornado sirens as separate things, though mid-century outdoor warning units used the exact same rotating horn design for all three. Rotating the projector at 4 RPM pushes one sweep across a town every 15 seconds. As the horn swings toward you and away again you hear three real acoustic shifts at once: loudness, high-frequency brightness and a slight Doppler pitch bend.</p>
-    <p>Move the distance slider out past a kilometer and high frequencies roll off through air absorption while three delayed feedback lines build a cold city echo. Drop the blast shutter toggle to hear the low-pass muffle of steel slats closing over the window.</p>
-
-    <h2>Synthesized live in Web Audio</h2>
+    <h2>The 7 sirens on this bench</h2>
     <ul>
-      <li>Two periodic-wave oscillators with 48 harmonics shaped at a 32% duty cycle track one shared rotor speed control signal.</li>
-      <li>A soft-clipping waveshaper and three horn coloration filters add brass and throat resonance alongside rotor wind and blower noise.</li>
-      <li>Everything runs locally in your browser with zero external audio files and zero dependencies. Source code is MIT licensed at <a href="https://github.com/beeswaxpat/sirenfall">github.com/beeswaxpat/sirenfall</a>.</li>
+      <li><strong>Sirenfall 5:6 (Original Shelter Tower):</strong> Dual-port 10/12 rotor at 515 and 618 Hz (a minor third like WWII British air raid sirens), rotating at 4 RPM.</li>
+      <li><strong>Thunderbolt 1000T Style (Supercharged Rotary):</strong> Modeled after the legendary Cold War rotating siren driven by a separate Roots blower. Uses a bold 4:5 major third (440 and 550 Hz) with low blower rumble that lingers underneath and crisp solenoid Hi-Lo switching.</li>
+      <li><strong>3T22 Style ("Cone of Death"):</strong> Omnidirectional 22-horn dual-rotor siren (10/12 ports at 460 and 552 Hz). Zero rotation sweep, heavy flywheel coast-down and instantaneous 360-degree Alert, Attack and Hi-Lo solenoid signals.</li>
+      <li><strong>Model 2001-130 Style (Midwest Tornado Rotary):</strong> Modern single-tone rotating projector at 3 RPM with a focused 790 Hz beam and fast 470 to 790 Hz wail sweeps.</li>
+      <li><strong>Hormann E57 Style (German 420 Hz Air Raid):</strong> Classic European 9-port omnidirectional civil-defense motor tuned to 420 Hz with a darker industrial growl and rolling <em>Fliegeralarm</em> attack waves.</li>
+      <li><strong>Chicago Modulator Style (Electronic Alternate Wail):</strong> Omnidirectional speaker-array siren with zero motor inertia, best known for its eerie dual-range Alternate Wail sweeping between 400–850 Hz and 480–1020 Hz.</li>
+      <li><strong>Chrysler Victory V8 Style (180-HP 6-Horn Monster):</strong> Modeled after the 138 dB Cold War giant powered by a Hemi V8 engine turning six massive horns at 1.5 RPM around a deep 460 Hz roar.</li>
     </ul>
 
-    <p class="dates">Published December 2, 2026. Updated December 2, 2026.</p>
+    <h2>Signal modes and distant city acoustics</h2>
+    <p>Real civil-defense controllers do more than flip a motor on and off. Use <strong>Alert</strong> for a steady warning, <strong>Attack</strong> for automatic wail waves (or Chicago's dual-sweep Alternate Wail on the Modulator), <strong>Hi-Lo</strong> for alternating dual-tone solenoid pulses and <strong>Growl</strong> to manually bump the breaker and listen to the rotor wind up and coast down.</p>
+    <p>Slide <strong>Distance and City Echo</strong> past a kilometer to hear high frequencies fade through damp air while three delayed feedback lines build a cold skyline echo. Leave <strong>Night Rain</strong> on for a quiet wet-street bed and pull <strong>Blast Shutter</strong> to hear steel slats muffle the sound.</p>
+
+    <h2>Synthesized live in Web Audio</h2>
+    <p>All 7 sirens run locally in your browser from periodic-wave oscillators, soft-clipping horn resonators, filtered noise blowers and directional Doppler delay (the optional Night Rain toggle plays the shelter's real rain recording). Source code is MIT licensed at <a href="https://github.com/beeswaxpat/sirenfall">github.com/beeswaxpat/sirenfall</a>.</p>
+
+    <section class="shelter-cta bottom-cta">
+      <div>
+        <h2>Step inside the rainy shelter</h2>
+        <p>Watch the storm, flip the cameras and hear the siren echo across a dead skyline at night.</p>
+      </div>
+      <a class="cta-link" id="bottomCtaLink" href="/">Enter the Shelter &rarr;</a>
+    </section>
+
+    <p class="dates">Published December 2, 2026. Updated December 5, 2026.</p>
     <p class="foot">Part of <a href="/">SIRENFALL</a> by <a href="https://github.com/beeswaxpat">Beeswaxpat</a>. Read <a href="/how-it-works">How Sirenfall works</a> or inspect the agent door at <a href="/door">/door</a>.</p>
   </article>
 </main>
 
 <script>
 (() => {
+  const UNITS = [
+    {
+      id: "sirenfall",
+      name: "Sirenfall 5:6",
+      sub: "Shelter Dual-Tone",
+      plate: "SIRENFALL 5:6 / ORIGINAL SHELTER TOWER",
+      desc: "Dual-port 10/12 rotor at 515 and 618 Hz (minor third) sweeping across the wet skyline at 4 RPM.",
+      va: 5, vb: 6, rpsFull: 103, rotRpm: 4, beam: 0.34, radar: "single",
+      spinUp: 4.2, spinDown: 13.0, duty: 0.32, m1: 0.55, m2: 0.45,
+      clipDrive: 2.6, hp: 240, pk1: [1050, 1.4, 4.0], pk2: [2100, 1.6, 3.0], pk3: [1600, 3.5],
+      blow: 0.28, blowerTone: 0, v8: 0, electronic: false, defaultMode: "alert",
+      attackOn: 5.5, attackOff: 4.5, attackFloor: 0.45, hiloRate: 0.85,
+      attackHint: "Rising/falling wail", hiloHint: "515 / 618 Hz flip"
+    },
+    {
+      id: "thunderbolt",
+      name: "Thunderbolt",
+      sub: "Supercharged 1000T",
+      plate: "THUNDERBOLT 1000T / 1003 STYLE / SUPERCHARGED ROTARY",
+      desc: "Cold War classic with an external Roots blower rumble, bold 4:5 major third (440 / 550 Hz) and solenoid Hi-Lo.",
+      va: 4, vb: 5, rpsFull: 110, rotRpm: 4, beam: 0.30, radar: "single",
+      spinUp: 3.3, spinDown: 9.2, duty: 0.27, m1: 0.56, m2: 0.44,
+      clipDrive: 3.1, hp: 185, pk1: [840, 1.5, 5.5], pk2: [1750, 1.6, 4.0], pk3: [1500, 3.8],
+      blow: 0.48, blowerTone: 112, v8: 0, electronic: false, defaultMode: "alert",
+      attackOn: 4.8, attackOff: 4.2, attackFloor: 0.42, hiloRate: 0.78,
+      attackHint: "Heavy rotary wail", hiloHint: "1003 solenoid Hi-Lo"
+    },
+    {
+      id: "3t22",
+      name: "3T22 Omni",
+      sub: "22-Horn Dual-Tone",
+      plate: "MODEL 3T22 STYLE / 22-HORN OMNI DUAL-ROTOR",
+      desc: "Stacked 10/12 dual-rotor \"Cone of Death\" at 460 and 552 Hz. Solid 360-degree wall of sound with long heavy coast-down.",
+      va: 10, vb: 12, rpsFull: 46, rotRpm: 0, beam: 0.34, radar: "omni",
+      spinUp: 5.2, spinDown: 16.0, duty: 0.35, m1: 0.52, m2: 0.48,
+      clipDrive: 2.8, hp: 210, pk1: [920, 1.5, 4.6], pk2: [1940, 1.7, 3.6], pk3: [1650, 3.2],
+      blow: 0.24, blowerTone: 0, v8: 0, electronic: false, defaultMode: "alert",
+      attackOn: 5.2, attackOff: 4.8, attackFloor: 0.46, hiloRate: 0.80,
+      attackHint: "360-deg attack wail", hiloHint: "Damper Hi-Lo snap"
+    },
+    {
+      id: "2001",
+      name: "2001-130",
+      sub: "Midwest Tornado",
+      plate: "MODEL 2001-130 STYLE / SINGLE-TONE ROTARY",
+      desc: "Focused 3 RPM tornado projector with a sharp, piercing 790 Hz tone and fast 470 to 790 Hz wail sweeps.",
+      va: 12, vb: 0, rpsFull: 65.83, rotRpm: 3, beam: 0.24, radar: "single",
+      spinUp: 2.1, spinDown: 7.4, duty: 0.38, m1: 0.95, m2: 0.0,
+      clipDrive: 2.2, hp: 320, pk1: [1350, 1.6, 4.2], pk2: [2550, 1.5, 3.4], pk3: [2100, 3.0],
+      blow: 0.16, blowerTone: 0, v8: 0, electronic: false, defaultMode: "alert",
+      attackOn: 4.5, attackOff: 5.5, attackFloor: 0.59, hiloRate: 0.90,
+      attackHint: "470-790 Hz wail", hiloHint: "Two-step pitch flip"
+    },
+    {
+      id: "e57",
+      name: "Hormann E57",
+      sub: "German 420 Hz",
+      plate: "HORMANN E57 STYLE / EUROPEAN 9-PORT AIR RAID",
+      desc: "Iconic German Cold War 9-port omnidirectional civil-defense siren at 420 Hz with a darker industrial growl.",
+      va: 9, vb: 0, rpsFull: 46.67, rotRpm: 0, beam: 0.34, radar: "omni",
+      spinUp: 2.7, spinDown: 8.8, duty: 0.25, m1: 0.96, m2: 0.0,
+      clipDrive: 3.3, hp: 165, pk1: [760, 1.4, 5.2], pk2: [1520, 1.5, 3.2], pk3: [1250, 2.5],
+      blow: 0.30, blowerTone: 0, v8: 0, electronic: false, defaultMode: "alert",
+      attackOn: 5.2, attackOff: 6.2, attackFloor: 0.38, hiloRate: 0.95,
+      attackHint: "Fliegeralarm wave", hiloHint: "Two-step pitch flip"
+    },
+    {
+      id: "modulator",
+      name: "Modulator",
+      sub: "Chicago Alt-Wail",
+      plate: "CHICAGO MODULATOR STYLE / ELECTRONIC SPEAKER ARRAY",
+      desc: "Omnidirectional electronic speaker stack with zero rotor lag and the haunting Chicago Alternate Wail (400-850 / 480-1020 Hz).",
+      va: 1, vb: 0, rpsFull: 850, rotRpm: 0, beam: 0.34, radar: "modulator",
+      spinUp: 0.08, spinDown: 0.14, duty: 0.44, m1: 0.88, m2: 0.16,
+      clipDrive: 1.5, hp: 280, pk1: [960, 1.2, 3.8], pk2: [2150, 1.4, 2.2], pk3: [1800, 1.8],
+      blow: 0.04, blowerTone: 0, v8: 0, electronic: true, defaultMode: "attack",
+      attackOn: 1.5, attackOff: 1.5, attackFloor: 0.47, hiloRate: 0.65,
+      attackHint: "Chicago Alt-Wail", hiloHint: "480 / 640 Hz electronic"
+    },
+    {
+      id: "chrysler",
+      name: "Chrysler V8",
+      sub: "180-HP 6-Horn",
+      plate: "CHRYSLER AIR RAID STYLE / 180-HP V8 6-HORN TURNTABLE",
+      desc: "Cold War 138 dB monster driven by a Hemi V8 engine spinning six massive projector horns at 1.5 RPM around 460 Hz.",
+      va: 6, vb: 0, rpsFull: 76.67, rotRpm: 1.5, beam: 0.22, radar: "six",
+      spinUp: 5.8, spinDown: 17.5, duty: 0.23, m1: 0.98, m2: 0.0,
+      clipDrive: 3.6, hp: 140, pk1: [680, 1.3, 5.5], pk2: [1420, 1.4, 4.2], pk3: [1150, 3.0],
+      blow: 0.55, blowerTone: 0, v8: 1.0, electronic: false, defaultMode: "alert",
+      attackOn: 6.5, attackOff: 6.0, attackFloor: 0.40, hiloRate: 1.05,
+      attackHint: "Heavy V8 roar wail", hiloHint: "Throttle pitch step"
+    }
+  ];
+
   const S = {
-    va: 5, vb: 6, rpsFull: 103, rotRpm: 4,
-    spinTauUp: 4.5, spinTauDown: 13.5, blow: 0.25,
-    vol: 0.78, dist: 650, rotateOn: true, shutter: false,
+    unit: UNITS[0],
+    mode: "alert",
+    ratioOverride: "unit",
+    pitchScale: 1.0,
+    rpmOverride: null,
+    inertiaScale: 1.0,
+    vol: 0.78,
+    dist: 650,
+    rotateOn: true,
+    rainOn: true,
+    shutter: false,
     simRps: 0, simTarget: 0, simT: performance.now(), simTau: 1
   };
-  let ctx = null, built = false, powered = false;
+
+  let ctx = null, built = false, powered = false, growlHeld = false;
   let hornAngle = 0, hornVel = 0, lastT = performance.now();
+  let modeStart = 0, attackPhase = "up", attackPhaseT = 0, hiloHigh = true, hiloT = 0;
+  let modFreq = 0, modPhase = 0;
   const N = {};
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const benchEl = document.getElementById("bench");
+  const modelGrid = document.getElementById("modelGrid");
+  const plateId = document.getElementById("plateId");
+  const unitDesc = document.getElementById("unitDesc");
   const statusEl = document.getElementById("statusText");
   const breakerBtn = document.getElementById("breakerBtn");
   const breakerLabel = document.getElementById("breakerLabel");
+  const breakerSub = document.getElementById("breakerSub");
+  const attackHint = document.getElementById("attackHint");
+  const hiloHint = document.getElementById("hiloHint");
   const rotBtn = document.getElementById("rotBtn");
+  const rotLabel = document.getElementById("rotLabel");
+  const rainBtn = document.getElementById("rainBtn");
   const shutterBtn = document.getElementById("shutterBtn");
   const volRange = document.getElementById("volRange");
   const distRange = document.getElementById("distRange");
   const volVal = document.getElementById("volVal");
   const distVal = document.getElementById("distVal");
+  const ratioSel = document.getElementById("ratioSel");
+  const pitchRange = document.getElementById("pitchRange");
+  const pitchVal = document.getElementById("pitchVal");
+  const rpmRange = document.getElementById("rpmRange");
+  const rpmVal = document.getElementById("rpmVal");
+  const inertiaRange = document.getElementById("inertiaRange");
+  const inertiaVal = document.getElementById("inertiaVal");
+  const resetTuneBtn = document.getElementById("resetTuneBtn");
+  const kSpeed = document.getElementById("kSpeed");
   const mRps = document.getElementById("mRps");
   const mHz = document.getElementById("mHz");
   const mDeg = document.getElementById("mDeg");
   const mDist = document.getElementById("mDist");
   const scopeMode = document.getElementById("scopeMode");
+  const ctaTitle = document.getElementById("ctaTitle");
+  const ctaDesc = document.getElementById("ctaDesc");
+  const ctaLink = document.getElementById("ctaLink");
+  const topShelterLink = document.getElementById("topShelterLink");
+  const bottomCtaLink = document.getElementById("bottomCtaLink");
+  const copyLinkBtn = document.getElementById("copyLinkBtn");
   const radarCv = document.getElementById("radar");
   const radarCtx = radarCv.getContext("2d");
   const scopeCv = document.getElementById("scope");
   const scopeCtx = scopeCv.getContext("2d");
   let scopeBuf = null;
+
+  // Build 7-unit button rack
+  const modelBtns = new Map();
+  for (const u of UNITS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "model-btn";
+    b.setAttribute("aria-pressed", String(u.id === S.unit.id));
+    b.innerHTML = `<span class="model-top"><span class="model-name">${u.name}</span><span class="model-led" aria-hidden="true"></span></span><span class="model-sub">${u.sub}</span>`;
+    b.addEventListener("click", () => selectUnit(u.id, true));
+    modelGrid.appendChild(b);
+    modelBtns.set(u.id, b);
+  }
+  const modeBtns = [...document.querySelectorAll(".mode-btn")];
+  modeBtns.forEach(b => b.addEventListener("click", () => selectMode(b.dataset.mode, true)));
+
+  function activePorts() {
+    const u = S.unit;
+    if (S.ratioOverride === "unit") return [u.va, u.vb];
+    const [a, b] = S.ratioOverride.split(":").map(Number);
+    // Keep roughly comparable base pitch when changing ratio on a preset
+    const baseHz = u.rpsFull * Math.max(1, u.va);
+    const scale = a > 0 ? baseHz / (u.rpsFull * a) : 1;
+    return [a * scale, b * scale];
+  }
+  function activeRpsFull() { return S.unit.rpsFull * S.pitchScale; }
+  function activeRpm() { return S.rpmOverride !== null ? S.rpmOverride : S.unit.rotRpm; }
+  function isOmni() { return activeRpm() <= 0.05; }
+  function isDual() {
+    const [, vb] = activePorts();
+    return vb > 0.01 && !S.unit.electronic;
+  }
 
   function pulseWave(duty) {
     const H = 48, real = new Float32Array(H + 1), imag = new Float32Array(H + 1);
@@ -592,11 +1125,11 @@
     }
     return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
   }
-  function noiseBuf(sec) {
+  function noiseBuf(sec, lpCoef) {
     const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate);
     const d = b.getChannelData(0);
-    let l = 0;
-    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = 0.82 * l + 0.18 * w; d[i] = l * 2.2; }
+    let l = 0, c = lpCoef || 0.82;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = c * l + (1 - c) * w; d[i] = l * 2.2; }
     return b;
   }
   function shaperCurve(fn) {
@@ -615,70 +1148,128 @@
   function buildAudio() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     N.rps = new ConstantSourceNode(ctx, { offset: 0 }); N.rps.start();
-    N.g1 = new GainNode(ctx, { gain: S.va }); N.g2 = new GainNode(ctx, { gain: S.vb });
+    N.g1 = new GainNode(ctx, { gain: S.unit.va });
+    N.g2 = new GainNode(ctx, { gain: S.unit.vb });
     N.rps.connect(N.g1); N.rps.connect(N.g2);
-    const wave = pulseWave(0.32);
+
+    const wave = pulseWave(S.unit.duty);
     N.o1 = new OscillatorNode(ctx, { frequency: 0 }); N.o1.setPeriodicWave(wave);
     N.o2 = new OscillatorNode(ctx, { frequency: 0 }); N.o2.setPeriodicWave(wave);
     N.g1.connect(N.o1.frequency); N.g2.connect(N.o2.frequency);
+
     N.wob = new OscillatorNode(ctx, { frequency: 0.19 }); N.wobG = new GainNode(ctx, { gain: 2.6 });
     N.wob.connect(N.wobG).connect(N.o2.detune); N.wob.start();
     N.drift = new OscillatorNode(ctx, { frequency: 0.13 }); N.driftG = new GainNode(ctx, { gain: 2.2 });
     N.drift.connect(N.driftG).connect(N.o1.detune); N.drift.start();
-    N.breath = new OscillatorNode(ctx, { frequency: 0.11 }); N.breathG = new GainNode(ctx, { gain: 18 });
+    N.breath = new OscillatorNode(ctx, { frequency: 0.11 }); N.breathG = new GainNode(ctx, { gain: 16 });
     N.breath.connect(N.breathG); N.breathG.connect(N.o1.detune); N.breathG.connect(N.o2.detune); N.breath.start();
-    N.m1 = new GainNode(ctx, { gain: 0.55 }); N.m2 = new GainNode(ctx, { gain: 0.45 });
-    N.o1.connect(N.m1); N.o2.connect(N.m2); N.o1.start(); N.o2.start();
+
+    N.m1 = new GainNode(ctx, { gain: S.unit.m1 });
+    N.m2 = new GainNode(ctx, { gain: S.unit.m2 });
+    N.o1.connect(N.m1); N.o2.connect(N.m2);
+    N.o1.start(); N.o2.start();
+
+    // Electronic voice (for Chicago Modulator)
+    N.eOsc1 = new OscillatorNode(ctx, { type: "sawtooth", frequency: 600 });
+    N.eOsc2 = new OscillatorNode(ctx, { type: "triangle", frequency: 300 });
+    N.eLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 1900, Q: 0.9 });
+    N.eG1 = new GainNode(ctx, { gain: 0.72 });
+    N.eG2 = new GainNode(ctx, { gain: 0.28 });
+    N.eVca = new GainNode(ctx, { gain: 0 });
+    N.eOsc1.connect(N.eG1).connect(N.eLp);
+    N.eOsc2.connect(N.eG2).connect(N.eLp);
+    N.eLp.connect(N.eVca);
+    N.eOsc1.start(); N.eOsc2.start();
 
     N.ampSig = new WaveShaperNode(ctx, { curve: ampCurve() });
-    N.rpsNorm = new GainNode(ctx, { gain: 1 / 160 });
+    N.rpsNorm = new GainNode(ctx, { gain: 1 / 140 });
     N.rps.connect(N.rpsNorm).connect(N.ampSig);
     N.vca = new GainNode(ctx, { gain: 0 }); N.ampSig.connect(N.vca.gain);
+    N.mechEnable = new GainNode(ctx, { gain: 1 });
     N.mix = new GainNode(ctx, { gain: 1 }); N.m1.connect(N.mix); N.m2.connect(N.mix);
     N.clip = new WaveShaperNode(ctx, { curve: shaperCurve(x => Math.tanh(2.6 * x) / Math.tanh(2.6)), oversample: "2x" });
-    N.mix.connect(N.clip).connect(N.vca);
+    N.mix.connect(N.clip).connect(N.vca).connect(N.mechEnable);
 
     N.hp = new BiquadFilterNode(ctx, { type: "highpass", frequency: 240, Q: 0.7 });
     N.pk1 = new BiquadFilterNode(ctx, { type: "peaking", frequency: 1050, Q: 1.4, gain: 4 });
     N.pk2 = new BiquadFilterNode(ctx, { type: "peaking", frequency: 2100, Q: 1.6, gain: 3 });
     N.pk3 = new BiquadFilterNode(ctx, { type: "highshelf", frequency: 1600, gain: 3.5 });
-    N.vca.connect(N.hp).connect(N.pk1).connect(N.pk2).connect(N.pk3);
+    N.mechEnable.connect(N.hp);
+    N.eVca.connect(N.hp);
+    N.hp.connect(N.pk1).connect(N.pk2).connect(N.pk3);
 
-    N.brSrc = new AudioBufferSourceNode(ctx, { buffer: noiseBuf(2.3), loop: true });
+    // Rotor wind rush
+    N.brSrc = new AudioBufferSourceNode(ctx, { buffer: noiseBuf(2.3, 0.82), loop: true });
     N.brBp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 900, Q: 2.2 });
-    N.brTrack = new GainNode(ctx, { gain: S.va * 2 });
+    N.brTrack = new GainNode(ctx, { gain: 10 });
     N.rps.connect(N.brTrack).connect(N.brBp.frequency);
-    N.brVca = new GainNode(ctx, { gain: 0 }); N.brAmt = new GainNode(ctx, { gain: 0.15 });
+    N.brVca = new GainNode(ctx, { gain: 0 }); N.brAmt = new GainNode(ctx, { gain: 0.14 });
     N.ampSig.connect(N.brAmt).connect(N.brVca.gain);
     N.brSrc.connect(N.brBp).connect(N.brVca).connect(N.hp); N.brSrc.start();
 
-    N.blowSrc = new AudioBufferSourceNode(ctx, { buffer: noiseBuf(2.7), loop: true });
-    N.blowBp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 150, Q: 0.7 });
-    N.blowLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 900, Q: 0.5 });
-    N.blowVca = new GainNode(ctx, { gain: 0 }); N.blowAmt = new GainNode(ctx, { gain: S.blow * 0.9 });
+    // Blower air + Thunderbolt Roots blower low drone
+    N.blowSrc = new AudioBufferSourceNode(ctx, { buffer: noiseBuf(2.7, 0.88), loop: true });
+    N.blowBp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 155, Q: 0.7 });
+    N.blowLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 880, Q: 0.5 });
+    N.blowVca = new GainNode(ctx, { gain: 0 }); N.blowAmt = new GainNode(ctx, { gain: 0.25 });
     N.ampSig.connect(N.blowAmt).connect(N.blowVca.gain);
     N.blowSrc.connect(N.blowBp).connect(N.blowLp).connect(N.blowVca); N.blowSrc.start();
 
+    N.rootsOsc = new OscillatorNode(ctx, { type: "sawtooth", frequency: 112 });
+    N.rootsLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 240, Q: 1.5 });
+    N.rootsG = new GainNode(ctx, { gain: 0 });
+    N.rootsOsc.connect(N.rootsLp).connect(N.rootsG);
+    N.rootsOsc.start();
+
+    // Chrysler 180-HP Hemi V8 engine rumble (dual detuned low saws + exhaust throb)
+    N.v8a = new OscillatorNode(ctx, { type: "sawtooth", frequency: 38 });
+    N.v8b = new OscillatorNode(ctx, { type: "sawtooth", frequency: 76.4 });
+    N.v8Lp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 195, Q: 1.8 });
+    N.v8G = new GainNode(ctx, { gain: 0 });
+    N.v8a.connect(N.v8Lp); N.v8b.connect(N.v8Lp); N.v8Lp.connect(N.v8G);
+    N.v8a.start(); N.v8b.start();
+
+    // Directional horn + Doppler + Pan
     N.rotLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 4300, Q: 0.6 });
     N.dir = new GainNode(ctx, { gain: 1 });
     N.dop = new DelayNode(ctx, { maxDelayTime: 0.1, delayTime: 0.012 });
     N.pan = new StereoPannerNode(ctx, { pan: 0 });
     N.pk3.connect(N.rotLp).connect(N.dir).connect(N.dop).connect(N.pan);
     N.blowVca.connect(N.dir);
+    N.rootsG.connect(N.dir);
+    N.v8G.connect(N.dir);
 
+    // Distance air absorption + 3-tap cold city echo
     N.airLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 8000, Q: 0.5 });
     N.dry = new GainNode(ctx, { gain: 1 });
     N.pan.connect(N.airLp); N.airLp.connect(N.dry);
     N.wetSend = new GainNode(ctx, { gain: 0.34 }); N.airLp.connect(N.wetSend);
     N.echoSum = new GainNode(ctx, { gain: 1 });
-    for (const ms of [0.165, 0.121, 0.033]) {
+    for (const ms of [0.168, 0.123, 0.037]) {
       const d = new DelayNode(ctx, { maxDelayTime: 1, delayTime: ms });
       const fb = new GainNode(ctx, { gain: 0.68 });
       N.wetSend.connect(d); d.connect(fb).connect(d); d.connect(N.echoSum);
     }
-    N.echoLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 2400, Q: 0.4 });
+    N.echoLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 2300, Q: 0.4 });
     N.wet = new GainNode(ctx, { gain: 0.4 });
     N.echoSum.connect(N.echoLp).connect(N.wet);
+
+    // Real rain recording (/audio/rain.mp3, routed through blast shutter!)
+    N.rainG = new GainNode(ctx, { gain: 0 });
+    N.rainLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 4800, Q: 0.5 });
+    N.rainLp.connect(N.rainG);
+    fetch("/audio/rain.mp3")
+      .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(ab => ctx.decodeAudioData(ab))
+      .then(buf => {
+        if (!ctx) return;
+        const src = new AudioBufferSourceNode(ctx, { buffer: buf, loop: true });
+        src.connect(N.rainLp);
+        src.start(0, Math.random() * Math.max(1, buf.duration - 2));
+        N.rainSrc = src;
+        applyRain();
+      })
+      .catch(() => {});
 
     N.sirenVol = new GainNode(ctx, { gain: S.vol });
     N.worldLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 16000, Q: 0.5 });
@@ -686,21 +1277,53 @@
     N.comp = new DynamicsCompressorNode(ctx, { threshold: -20, ratio: 5, attack: 0.01, release: 0.3 });
     N.ana = new AnalyserNode(ctx, { fftSize: 2048, smoothingTimeConstant: 0.72 });
     scopeBuf = new Uint8Array(N.ana.fftSize);
-    N.dry.connect(N.sirenVol); N.wet.connect(N.sirenVol);
-    N.sirenVol.connect(N.worldLp).connect(N.worldG).connect(N.comp).connect(N.ana).connect(ctx.destination);
 
+    N.dry.connect(N.sirenVol); N.wet.connect(N.sirenVol);
+    N.sirenVol.connect(N.worldLp);
+    N.rainG.connect(N.worldLp);
+    N.worldLp.connect(N.worldG).connect(N.comp).connect(N.ana).connect(ctx.destination);
+
+    built = true;
+    applyUnitAudio();
     applyDistance();
     applyShutter();
-    built = true;
+    applyRain();
+  }
+
+  function applyUnitAudio() {
+    if (!built) return;
+    const u = S.unit, t = ctx.currentTime;
+    const [va, vb] = activePorts();
+    N.g1.gain.setTargetAtTime(va, t, 0.04);
+    N.g2.gain.setTargetAtTime(vb, t, 0.04);
+    const wave = pulseWave(u.duty);
+    N.o1.setPeriodicWave(wave);
+    N.o2.setPeriodicWave(wave);
+    N.clip.curve = shaperCurve(x => Math.tanh(u.clipDrive * x) / Math.tanh(u.clipDrive));
+    N.rpsNorm.gain.setTargetAtTime(1 / Math.max(40, activeRpsFull() * 1.35), t, 0.05);
+    N.mechEnable.gain.setTargetAtTime(u.electronic ? 0 : 1, t, 0.05);
+    if (!u.electronic) N.eVca.gain.setTargetAtTime(0, t, 0.05);
+
+    const dual = vb > 0.01;
+    N.m1.gain.setTargetAtTime(dual ? u.m1 : 0.96, t, 0.05);
+    N.m2.gain.setTargetAtTime(dual ? (u.m2 || 0.44) : 0, t, 0.05);
+
+    N.hp.frequency.setTargetAtTime(u.hp, t, 0.06);
+    N.pk1.frequency.setTargetAtTime(u.pk1[0], t, 0.06); N.pk1.Q.setTargetAtTime(u.pk1[1], t, 0.06); N.pk1.gain.setTargetAtTime(u.pk1[2], t, 0.06);
+    N.pk2.frequency.setTargetAtTime(u.pk2[0], t, 0.06); N.pk2.Q.setTargetAtTime(u.pk2[1], t, 0.06); N.pk2.gain.setTargetAtTime(u.pk2[2], t, 0.06);
+    N.pk3.frequency.setTargetAtTime(u.pk3[0], t, 0.06); N.pk3.gain.setTargetAtTime(u.pk3[1], t, 0.06);
+    N.blowAmt.gain.setTargetAtTime(u.blow * 0.85, t, 0.06);
+    N.brAmt.gain.setTargetAtTime(u.electronic ? 0 : 0.14, t, 0.06);
+    if (u.blowerTone > 0) N.rootsOsc.frequency.setTargetAtTime(u.blowerTone * S.pitchScale, t, 0.08);
   }
 
   function playClack(on) {
     if (!ctx) return;
-    const t0 = ctx.currentTime, src = new AudioBufferSourceNode(ctx, { buffer: noiseBuf(0.08) });
-    const bp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: on ? 1350 : 920, Q: 2.2 });
+    const t0 = ctx.currentTime, src = new AudioBufferSourceNode(ctx, { buffer: noiseBuf(0.08, 0.72) });
+    const bp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: on ? 1320 : 880, Q: 2.2 });
     const g = new GainNode(ctx, { gain: 0.001 });
     g.gain.setValueAtTime(0.001, t0);
-    g.gain.exponentialRampToValueAtTime(0.28, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.24, t0 + 0.004);
     g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.055);
     src.connect(bp).connect(g).connect(ctx.destination);
     src.start(t0); src.stop(t0 + 0.07);
@@ -709,58 +1332,200 @@
   function simRpsNow() {
     if (!built) return 0;
     const dt = (performance.now() - S.simT) / 1000;
-    return S.simTarget + (S.simRps - S.simTarget) * Math.exp(-dt / S.simTau);
+    return S.simTarget + (S.simRps - S.simTarget) * Math.exp(-dt / Math.max(0.02, S.simTau));
   }
   function setRpsTarget(target, tau) {
+    if (!built) return;
     const t = ctx.currentTime, cur = simRpsNow();
     N.rps.offset.cancelScheduledValues(t);
     N.rps.offset.setValueAtTime(cur, t);
-    N.rps.offset.setTargetAtTime(target, t, tau);
-    S.simRps = cur; S.simTarget = target; S.simT = performance.now(); S.simTau = tau;
+    N.rps.offset.setTargetAtTime(target, t, Math.max(0.02, tau));
+    S.simRps = cur; S.simTarget = target; S.simT = performance.now(); S.simTau = Math.max(0.02, tau);
   }
   function applyDistance() {
     if (!built) return;
     const t = ctx.currentTime, d = S.dist;
     const g = Math.min(1, Math.pow(80 / d, 0.85));
-    const lp = Math.min(15000, Math.max(750, 16000 * Math.pow(60 / d, 0.95)));
-    const wet = Math.min(0.85, 0.12 + (d / 3000) * 0.8);
+    const lp = Math.min(15000, Math.max(720, 16000 * Math.pow(60 / d, 0.95)));
+    const wet = Math.min(0.86, 0.14 + (d / 3000) * 0.8);
     N.dry.gain.setTargetAtTime(g * (1 - wet * 0.55), t, 0.12);
     N.airLp.frequency.setTargetAtTime(lp, t, 0.12);
-    N.wet.gain.setTargetAtTime(g * wet * 1.35, t, 0.12);
+    N.wet.gain.setTargetAtTime(g * wet * 1.38, t, 0.12);
   }
   function applyShutter() {
     if (!built) return;
     const t = ctx.currentTime, sp = S.shutter ? 1 : 0;
     N.worldLp.frequency.setTargetAtTime(16000 * Math.pow(440 / 16000, sp), t, 0.08);
-    N.worldG.gain.setTargetAtTime(1 - 0.55 * sp, t, 0.08);
+    N.worldG.gain.setTargetAtTime(1 - 0.52 * sp, t, 0.08);
   }
-  function toggleBreaker() {
-    if (!built) buildAudio();
-    if (ctx.state !== "running") ctx.resume();
-    powered = !powered;
-    playClack(powered);
-    if (powered) {
-      const cold = simRpsNow() < 2;
-      setRpsTarget(S.rpsFull, cold ? S.spinTauUp : 1.0);
-    } else {
-      setRpsTarget(0, S.spinTauDown);
-    }
-    breakerBtn.setAttribute("aria-pressed", String(powered));
-    breakerLabel.textContent = powered ? "CUT BREAKER" : "PULL BREAKER";
+  function applyRain() {
+    if (!built || !N.rainG) return;
+    N.rainG.gain.setTargetAtTime(S.rainOn ? 0.14 : 0, ctx.currentTime, 0.45);
   }
 
-  breakerBtn.addEventListener("click", toggleBreaker);
+  function syncUi() {
+    const u = S.unit;
+    for (const [id, b] of modelBtns) b.setAttribute("aria-pressed", String(id === u.id));
+    modeBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)));
+
+    plateId.textContent = u.plate;
+    unitDesc.textContent = u.desc;
+    attackHint.textContent = u.attackHint;
+    hiloHint.textContent = u.hiloHint;
+    kSpeed.textContent = u.electronic ? "Driver" : "Rotor";
+
+    const rpm = activeRpm();
+    rotBtn.disabled = rpm <= 0.05;
+    rotBtn.setAttribute("aria-pressed", String(rpm > 0.05 && S.rotateOn));
+    rotLabel.textContent = rpm <= 0.05 ? "OMNI (360\u00B0)" : rpm.toFixed(rpm % 1 ? 1 : 0) + " RPM SWEEP";
+    rpmRange.value = String(rpm);
+    rpmVal.textContent = rpm <= 0.05 ? "0 RPM (Omni)" : rpm.toFixed(1) + " RPM";
+
+    if (S.mode === "growl") {
+      breakerLabel.textContent = growlHeld ? "MOTOR ENGAGED" : "HOLD TO GROWL";
+      breakerSub.textContent = "Hold button or Spacebar to bump motor";
+    } else {
+      breakerLabel.textContent = powered ? "CUT BREAKER" : "PULL BREAKER";
+      breakerSub.textContent = powered ? "Spacebar cuts breaker" : "Click here or press Space to start";
+    }
+
+    if (u.id === "sirenfall") {
+      ctaTitle.textContent = "Hear it from inside the shelter";
+      ctaDesc.textContent = "The full Sirenfall scene puts this siren tower across a rainy dead city with six security cameras, weather that shifts on its own and a night full of events.";
+      ctaLink.innerHTML = "Open the Shelter Window &rarr;";
+      ctaLink.href = "/";
+      topShelterLink.href = "/";
+      bottomCtaLink.href = "/";
+      bottomCtaLink.innerHTML = "Enter the Shelter &rarr;";
+    } else {
+      const h = "/?siren=" + encodeURIComponent(u.id);
+      ctaTitle.textContent = "Hear " + u.name + " from inside the shelter";
+      ctaDesc.textContent = "Open the rainy Sirenfall shelter with the " + u.name + " mounted on the distant tower instead of the default 5:6 siren. Same quiet bunker, your chosen siren.";
+      ctaLink.innerHTML = "Load " + u.name + " in Shelter &rarr;";
+      ctaLink.href = h;
+      topShelterLink.href = h;
+      bottomCtaLink.href = h;
+      bottomCtaLink.innerHTML = "Load " + u.name + " in Shelter &rarr;";
+    }
+  }
+
+  function applyPower(on) {
+    if (!built) buildAudio();
+    if (ctx.state !== "running") ctx.resume();
+    powered = on;
+    modeStart = performance.now();
+    attackPhase = "up";
+    attackPhaseT = modeStart;
+    hiloHigh = true;
+    hiloT = modeStart;
+    modPhase = 0;
+    const u = S.unit;
+    if (!u.electronic) {
+      if (powered) {
+        const cold = simRpsNow() < 3;
+        setRpsTarget(activeRpsFull(), (cold ? u.spinUp : Math.min(1.6, u.spinUp * 0.45)) * S.inertiaScale);
+      } else {
+        setRpsTarget(0, u.spinDown * S.inertiaScale);
+      }
+      // Restore balanced dual-tone mix when not in hi-lo
+      if (S.mode !== "hilo") applyUnitAudio();
+    } else if (!powered) {
+      N.eVca.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    }
+    breakerBtn.setAttribute("aria-pressed", String(powered));
+    syncUi();
+  }
+
+  function selectUnit(id, clicked) {
+    const next = UNITS.find(u => u.id === id);
+    if (!next) return;
+    S.unit = next;
+    S.ratioOverride = "unit";
+    S.pitchScale = 1.0;
+    S.rpmOverride = null;
+    S.inertiaScale = 1.0;
+    S.mode = next.defaultMode;
+    ratioSel.value = "unit";
+    pitchRange.value = "100"; pitchVal.textContent = "100%";
+    inertiaRange.value = "1.0"; inertiaVal.textContent = "1.0x";
+    if (clicked && built) playClack(true);
+    if (built) {
+      applyUnitAudio();
+      if (next.electronic) {
+        const t = ctx.currentTime;
+        N.rps.offset.cancelScheduledValues(t);
+        N.rps.offset.setValueAtTime(0, t);
+        S.simRps = 0; S.simTarget = 0; S.simT = performance.now(); S.simTau = 0.05;
+      }
+      if (powered) applyPower(true);
+    }
+    syncUi();
+  }
+
+  function selectMode(mode, clicked) {
+    S.mode = mode;
+    if (mode === "growl" && powered) {
+      growlHeld = false;
+      applyPower(false);
+    } else if (powered) {
+      applyPower(true);
+    }
+    if (clicked && built) playClack(true);
+    syncUi();
+  }
+
+  // Breaker click (Alert/Attack/Hi-Lo) & press-hold (Growl)
+  breakerBtn.addEventListener("pointerdown", e => {
+    if (S.mode !== "growl") return;
+    e.preventDefault();
+    growlHeld = true;
+    if (!built) buildAudio();
+    if (ctx.state !== "running") ctx.resume();
+    playClack(true);
+    applyPower(true);
+  });
+  function releaseGrowl() {
+    if (!growlHeld) return;
+    growlHeld = false;
+    if (built) playClack(false);
+    applyPower(false);
+  }
+  window.addEventListener("pointerup", releaseGrowl);
+  window.addEventListener("pointercancel", releaseGrowl);
+  breakerBtn.addEventListener("click", () => {
+    if (S.mode === "growl") return;
+    const next = !powered;
+    if (!built) buildAudio();
+    if (ctx.state !== "running") ctx.resume();
+    playClack(next);
+    applyPower(next);
+  });
+
   rotBtn.addEventListener("click", () => {
+    if (activeRpm() <= 0.05) return;
     S.rotateOn = !S.rotateOn;
-    rotBtn.setAttribute("aria-pressed", String(S.rotateOn));
     if (built) playClack(S.rotateOn);
+    syncUi();
+  });
+  rainBtn.addEventListener("click", () => {
+    S.rainOn = !S.rainOn;
+    rainBtn.setAttribute("aria-pressed", String(S.rainOn));
+    if (built) { applyRain(); playClack(S.rainOn); }
   });
   shutterBtn.addEventListener("click", () => {
     S.shutter = !S.shutter;
     shutterBtn.setAttribute("aria-pressed", String(S.shutter));
-    applyShutter();
-    if (built) playClack(S.shutter);
+    if (built) { applyShutter(); playClack(S.shutter); }
   });
+  let copyT = 0;
+  copyLinkBtn.addEventListener("click", () => {
+    const url = "https://sirenfall.live/siren" + (S.unit.id === "sirenfall" ? "" : "?siren=" + encodeURIComponent(S.unit.id));
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
+    copyLinkBtn.textContent = "COPIED";
+    clearTimeout(copyT);
+    copyT = setTimeout(() => { copyLinkBtn.textContent = "COPY LINK"; }, 1600);
+  });
+
   volRange.addEventListener("input", () => {
     S.vol = Number(volRange.value) / 100;
     volVal.textContent = volRange.value + "%";
@@ -773,15 +1538,64 @@
     mDist.textContent = lbl;
     applyDistance();
   });
-  window.addEventListener("keydown", e => {
-    if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") {
-      e.preventDefault();
-      toggleBreaker();
+
+  ratioSel.addEventListener("change", () => {
+    S.ratioOverride = ratioSel.value;
+    applyUnitAudio();
+  });
+  pitchRange.addEventListener("input", () => {
+    S.pitchScale = Number(pitchRange.value) / 100;
+    pitchVal.textContent = pitchRange.value + "%";
+    applyUnitAudio();
+    if (powered && !S.unit.electronic && S.mode === "alert") {
+      setRpsTarget(activeRpsFull(), 0.25);
     }
   });
+  rpmRange.addEventListener("input", () => {
+    S.rpmOverride = Number(rpmRange.value);
+    syncUi();
+  });
+  inertiaRange.addEventListener("input", () => {
+    S.inertiaScale = Number(inertiaRange.value);
+    inertiaVal.textContent = S.inertiaScale.toFixed(1) + "x";
+  });
+  resetTuneBtn.addEventListener("click", () => {
+    S.ratioOverride = "unit"; S.pitchScale = 1.0; S.rpmOverride = null; S.inertiaScale = 1.0;
+    ratioSel.value = "unit";
+    pitchRange.value = "100"; pitchVal.textContent = "100%";
+    inertiaRange.value = "1.0"; inertiaVal.textContent = "1.0x";
+    applyUnitAudio();
+    if (powered && !S.unit.electronic) setRpsTarget(activeRpsFull(), 0.3);
+    syncUi();
+  });
 
-  function drawRadar(rps) {
+  window.addEventListener("keydown", e => {
+    if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON" && e.target.tagName !== "A" && e.target.tagName !== "SELECT") {
+      e.preventDefault();
+      if (S.mode === "growl") {
+        if (!e.repeat && !growlHeld) {
+          growlHeld = true;
+          if (!built) buildAudio();
+          if (ctx.state !== "running") ctx.resume();
+          playClack(true);
+          applyPower(true);
+        }
+      } else if (!e.repeat) {
+        const next = !powered;
+        if (!built) buildAudio();
+        if (ctx.state !== "running") ctx.resume();
+        playClack(next);
+        applyPower(next);
+      }
+    }
+  });
+  window.addEventListener("keyup", e => {
+    if (e.code === "Space" && S.mode === "growl") releaseGrowl();
+  });
+
+  function drawRadar(strength) {
     const c = radarCtx, w = radarCv.width, h = radarCv.height, cx = w / 2, cy = h / 2, R = w * 0.44;
+    const u = S.unit;
     c.clearRect(0, 0, w, h);
     c.fillStyle = "#060808";
     c.beginPath(); c.arc(cx, cy, R + 8, 0, Math.PI * 2); c.fill();
@@ -792,44 +1606,70 @@
     for (const f of [0.33, 0.66, 1]) { c.beginPath(); c.arc(cx, cy, R * f, 0, Math.PI * 2); c.stroke(); }
     c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.stroke();
 
-    // listener mark at bottom (0 deg faces viewer)
     c.fillStyle = "rgba(214, 196, 166, 0.55)";
-    c.font = "600 18px ui-monospace, Menlo, Consolas, monospace";
+    c.font = "600 17px ui-monospace, Menlo, Consolas, monospace";
     c.textAlign = "center";
     c.fillText("LISTENER", cx, cy + R - 10);
 
-    // acoustic beam lobe pointing toward (sin(a), cos(a)) so angle 0 = straight down toward listener
-    const ang = Math.PI / 2 - hornAngle;
-    const strength = Math.min(1, rps / 80);
-    if (strength > 0.02) {
-      const grad = c.createRadialGradient(cx, cy, 8, cx, cy, R);
-      grad.addColorStop(0, "rgba(226, 157, 72," + (0.42 * strength).toFixed(3) + ")");
-      grad.addColorStop(0.6, "rgba(212, 73, 53," + (0.2 * strength).toFixed(3) + ")");
-      grad.addColorStop(1, "rgba(212, 73, 53, 0)");
-      c.fillStyle = grad;
-      c.beginPath();
-      c.moveTo(cx, cy);
-      c.arc(cx, cy, R, ang - 0.34, ang + 0.34);
-      c.closePath();
-      c.fill();
+    const omni = isOmni();
+    if (omni) {
+      if (strength > 0.02) {
+        const grad = c.createRadialGradient(cx, cy, 10, cx, cy, R);
+        grad.addColorStop(0, "rgba(226, 157, 72," + (0.36 * strength).toFixed(3) + ")");
+        grad.addColorStop(0.65, "rgba(212, 73, 53," + (0.18 * strength).toFixed(3) + ")");
+        grad.addColorStop(1, "rgba(212, 73, 53, 0)");
+        c.fillStyle = grad;
+        c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+      }
+      // Draw omni stack (3T22 / E57 / Modulator speaker ring)
+      const spokes = u.radar === "modulator" ? 8 : 10;
+      c.save(); c.translate(cx, cy);
+      c.strokeStyle = "#d6c4a6"; c.lineWidth = 2.5;
+      c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.stroke();
+      for (let i = 0; i < spokes; i++) {
+        const a = (i / spokes) * Math.PI * 2;
+        c.fillStyle = "#b8a88e";
+        c.beginPath(); c.arc(Math.cos(a) * 26, Math.sin(a) * 26, u.radar === "modulator" ? 4.5 : 3.4, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = "#141210"; c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.fill();
+      c.fillStyle = powered ? "#e8543d" : (strength > 0.04 ? "#e29d48" : "#443a30");
+      c.beginPath(); c.arc(0, 0, 6.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+      return;
     }
 
-    // horn silhouette
-    c.save();
-    c.translate(cx, cy);
-    c.rotate(ang);
-    c.fillStyle = "#d6c4a6";
-    c.beginPath();
-    c.moveTo(-10, -7); c.lineTo(44, -20); c.lineTo(44, 20); c.lineTo(-10, 7);
-    c.closePath(); c.fill();
-    c.fillStyle = "#141210";
-    c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
-    c.fillStyle = powered ? "#e8543d" : (rps > 2 ? "#e29d48" : "#443a30");
+    const horns = u.radar === "six" ? 6 : 1;
+    for (let k = 0; k < horns; k++) {
+      const ang = Math.PI / 2 - (hornAngle + (k * Math.PI * 2) / horns);
+      if (strength > 0.02) {
+        const grad = c.createRadialGradient(cx, cy, 8, cx, cy, R);
+        const alphaScale = horns === 6 ? 0.55 : 1;
+        grad.addColorStop(0, "rgba(226, 157, 72," + (0.42 * strength * alphaScale).toFixed(3) + ")");
+        grad.addColorStop(0.6, "rgba(212, 73, 53," + (0.20 * strength * alphaScale).toFixed(3) + ")");
+        grad.addColorStop(1, "rgba(212, 73, 53, 0)");
+        c.fillStyle = grad;
+        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, ang - u.beam, ang + u.beam); c.closePath(); c.fill();
+      }
+      c.save(); c.translate(cx, cy); c.rotate(ang);
+      c.fillStyle = "#d6c4a6";
+      c.beginPath();
+      if (horns === 6) {
+        c.moveTo(6, -5); c.lineTo(38, -11); c.lineTo(38, 11); c.lineTo(6, 5);
+      } else {
+        c.moveTo(-10, -7); c.lineTo(44, -20); c.lineTo(44, 20); c.lineTo(-10, 7);
+      }
+      c.closePath(); c.fill();
+      c.restore();
+    }
+
+    c.save(); c.translate(cx, cy);
+    c.fillStyle = "#141210"; c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
+    c.fillStyle = powered ? "#e8543d" : (strength > 0.04 ? "#e29d48" : "#443a30");
     c.beginPath(); c.arc(0, 0, 6, 0, Math.PI * 2); c.fill();
     c.restore();
   }
 
-  function drawScope(rps) {
+  function drawScope(active) {
     const c = scopeCtx, w = scopeCv.width, h = scopeCv.height;
     c.fillStyle = "#050806";
     c.fillRect(0, 0, w, h);
@@ -840,12 +1680,11 @@
     for (let x = w / 8; x < w; x += w / 8) { c.moveTo(x, 0); c.lineTo(x, h); }
     c.stroke();
 
-    c.strokeStyle = rps > 1 ? "rgba(176, 209, 166, 0.88)" : "rgba(158, 183, 154, 0.35)";
+    c.strokeStyle = active ? "rgba(176, 209, 166, 0.9)" : "rgba(158, 183, 154, 0.34)";
     c.lineWidth = 2;
     c.beginPath();
-    if (built && scopeBuf && rps > 0.5 && !RM) {
+    if (built && scopeBuf && active && !RM) {
       N.ana.getByteTimeDomainData(scopeBuf);
-      // trigger on rising zero-crossing for a steady trace
       let start = 0;
       for (let i = 1; i < 400; i++) {
         if (scopeBuf[i - 1] < 128 && scopeBuf[i] >= 128) { start = i; break; }
@@ -867,37 +1706,158 @@
     const dt = Math.min(0.1, (now - lastT) / 1000);
     lastT = now;
 
-    const hvT = (powered && S.rotateOn) ? (2 * Math.PI * S.rotRpm / 60) : 0;
+    const u = S.unit;
+    const rpm = activeRpm();
+    const omni = rpm <= 0.05;
+    const hvT = (powered && !omni && S.rotateOn) ? (2 * Math.PI * rpm / 60) : 0;
     hornVel += (hvT - hornVel) * Math.min(1, dt / (powered ? 2.0 : 3.4));
     hornAngle = (hornAngle + hornVel * dt) % (Math.PI * 2);
-    if (!S.rotateOn && !powered) hornAngle += (0 - hornAngle) * Math.min(1, dt * 2);
+    if ((!S.rotateOn || omni) && !powered) hornAngle += (0 - hornAngle) * Math.min(1, dt * 2);
 
-    const rps = simRpsNow();
+    let rps = simRpsNow();
+    let strength = 0;
+    let hzText = "0 Hz";
+
     if (built) {
-      const face = S.rotateOn ? Math.cos(hornAngle) : 1;
       const tA = ctx.currentTime;
-      N.dir.gain.setTargetAtTime(0.55 + 0.45 * face, tA, 0.05);
-      N.rotLp.frequency.setTargetAtTime(2600 + 1700 * face, tA, 0.05);
-      N.dop.delayTime.setTargetAtTime(0.012 + 0.0044 * face, tA, 0.06);
-      N.pan.pan.setTargetAtTime(S.rotateOn ? 0.6 * Math.sin(hornAngle) : 0, tA, 0.06);
+      if (u.electronic) {
+        if (powered) {
+          modPhase += dt;
+          let f = 850;
+          if (S.mode === "alert" || S.mode === "growl") {
+            f = 850;
+          } else if (S.mode === "attack") {
+            // Iconic Chicago Modulator Alternate Wail: dual-range eerie sweeps
+            const cyc = modPhase % 13.0;
+            const hiBand = cyc >= 6.5;
+            const lo = hiBand ? 480 : 400;
+            const hi = hiBand ? 1020 : 850;
+            const uRamp = (modPhase % 3.0) / 3.0;
+            const tri = uRamp < 0.5 ? uRamp * 2 : (1 - uRamp) * 2;
+            f = lo + (hi - lo) * tri;
+          } else if (S.mode === "hilo") {
+            f = (Math.floor(modPhase / u.hiloRate) % 2 === 0) ? 480 : 640;
+          }
+          modFreq = f * S.pitchScale;
+          N.eOsc1.frequency.setTargetAtTime(modFreq, tA, 0.025);
+          N.eOsc2.frequency.setTargetAtTime(modFreq * 0.5, tA, 0.025);
+          N.eVca.gain.setTargetAtTime(0.62, tA, 0.04);
+          strength = 1;
+          hzText = Math.round(modFreq) + " Hz";
+        } else {
+          N.eVca.gain.setTargetAtTime(0, tA, 0.08);
+          modFreq *= Math.max(0, 1 - dt * 6);
+          strength = modFreq > 40 ? 0.2 : 0;
+          hzText = modFreq > 40 ? Math.round(modFreq) + " Hz" : "0 Hz";
+        }
+        N.rootsG.gain.setTargetAtTime(0, tA, 0.08);
+        N.v8G.gain.setTargetAtTime(0, tA, 0.08);
+      } else {
+        // Mechanical signal controllers
+        const full = activeRpsFull();
+        if (powered) {
+          if (S.mode === "attack") {
+            const elapsed = (now - attackPhaseT) / 1000;
+            if (attackPhase === "up" && elapsed >= u.attackOn) {
+              attackPhase = "down"; attackPhaseT = now;
+              setRpsTarget(full * u.attackFloor, Math.max(1.2, u.spinDown * 0.42 * S.inertiaScale));
+            } else if (attackPhase === "down" && elapsed >= u.attackOff) {
+              attackPhase = "up"; attackPhaseT = now;
+              setRpsTarget(full, Math.max(1.0, u.spinUp * 0.55 * S.inertiaScale));
+            }
+          } else if (S.mode === "hilo") {
+            if ((now - hiloT) / 1000 >= u.hiloRate) {
+              hiloT = now; hiloHigh = !hiloHigh;
+              if (isDual()) {
+                // Authentic Thunderbolt 1003 / 3T22 solenoid damper switching
+                N.m1.gain.setTargetAtTime(hiloHigh ? 0.06 : 0.92, tA, 0.022);
+                N.m2.gain.setTargetAtTime(hiloHigh ? 0.92 : 0.06, tA, 0.022);
+              } else {
+                // Single-tone two-step pitch switch
+                setRpsTarget(full * (hiloHigh ? 1.0 : 0.78), 0.16);
+              }
+            }
+          }
+        }
+        rps = simRpsNow();
+        strength = Math.min(1, rps / Math.max(20, full * 0.85));
+
+        // Thunderbolt separate Roots blower rumble (idles during brief cut/growl!)
+        const blowerAmt = (u.blowerTone > 0 && (powered || rps > 2)) ? (powered ? 0.14 : 0.07) : 0;
+        N.rootsG.gain.setTargetAtTime(blowerAmt, tA, 0.18);
+
+        // Chrysler 180-HP Hemi V8 engine rumble (scales frequency + roar with RPM)
+        if (u.v8 > 0 && (powered || rps > 1.5)) {
+          const load = Math.min(1, rps / Math.max(1, full));
+          N.v8a.frequency.setTargetAtTime(34 + 34 * load, tA, 0.1);
+          N.v8b.frequency.setTargetAtTime(68.5 + 68 * load, tA, 0.1);
+          N.v8G.gain.setTargetAtTime(0.08 + 0.15 * load, tA, 0.15);
+        } else {
+          N.v8G.gain.setTargetAtTime(0, tA, 0.25);
+        }
+
+        const [va, vb] = activePorts();
+        const f1 = Math.round(rps * va), f2 = Math.round(rps * vb);
+        hzText = vb > 0.01 ? (f1 + " / " + f2 + " Hz") : (f1 + " Hz");
+      }
+
+      // Directional acoustics (omni vs 6-horn vs single horn)
+      let face = 1, panVal = 0;
+      if (!omni && S.rotateOn) {
+        if (u.radar === "six") {
+          // 6 evenly spaced horns -> strong 6-lobe ripple as turntable turns
+          face = 0.55 + 0.45 * Math.cos(hornAngle * 6);
+          panVal = 0.35 * Math.sin(hornAngle * 6);
+        } else {
+          face = Math.cos(hornAngle);
+          panVal = 0.6 * Math.sin(hornAngle);
+        }
+      }
+      N.dir.gain.setTargetAtTime(omni ? 0.92 : (0.55 + 0.45 * face), tA, 0.05);
+      N.rotLp.frequency.setTargetAtTime(omni ? 4400 : (2500 + 1850 * face), tA, 0.05);
+      N.dop.delayTime.setTargetAtTime(omni ? 0.012 : (0.012 + 0.0044 * face), tA, 0.06);
+      N.pan.pan.setTargetAtTime(panVal, tA, 0.06);
     }
 
+    const active = powered || strength > 0.03;
     benchEl.classList.toggle("live", powered);
-    benchEl.classList.toggle("coasting", !powered && rps > 1);
-    statusEl.textContent = powered ? (rps > 96 ? "FULL SPEED" : "SPINNING UP") : (rps > 1 ? "COASTING DOWN" : "STANDBY");
-    scopeMode.textContent = rps > 1 ? (S.shutter ? "SHUTTER CLOSED" : (S.rotateOn ? "4 RPM SWEEP" : "FIXED AIM")) : "CHOPPER IDLE";
+    benchEl.classList.toggle("coasting", !powered && strength > 0.03);
+    if (u.electronic) {
+      statusEl.textContent = powered ? (S.mode === "attack" ? "ALT-WAIL LIVE" : S.mode === "hilo" ? "HI-LO LIVE" : "TONE LIVE") : "STANDBY";
+    } else {
+      statusEl.textContent = powered
+        ? (S.mode === "attack" ? "ATTACK WAVE" : S.mode === "hilo" ? "HI-LO SOLENOID" : (strength > 0.92 ? "FULL SPEED" : "SPINNING UP"))
+        : (strength > 0.03 ? "COASTING DOWN" : "STANDBY");
+    }
+    scopeMode.textContent = active
+      ? (S.shutter ? "SHUTTER CLOSED" : (omni ? "360\u00B0 OMNI" : (S.rotateOn ? rpm.toFixed(rpm % 1 ? 1 : 0) + " RPM SWEEP" : "FIXED AIM")))
+      : "CHOPPER IDLE";
 
-    mRps.textContent = rps.toFixed(1) + " rev/s";
-    mHz.textContent = Math.round(rps * S.va) + " / " + Math.round(rps * S.vb) + " Hz";
+    mRps.textContent = u.electronic ? (powered ? "ELECTRONIC" : "IDLE") : (rps.toFixed(1) + " rev/s");
+    mHz.textContent = hzText;
     const deg = ((Math.round((hornAngle * 180 / Math.PI)) % 360) + 360) % 360;
-    mDeg.textContent = String(deg).padStart(3, "0") + "\u00B0";
+    mDeg.textContent = omni ? "360\u00B0 OMNI" : (String(deg).padStart(3, "0") + "\u00B0");
 
-    drawRadar(rps);
-    drawScope(rps);
+    drawRadar(strength);
+    drawScope(active);
   }
 
+  // Allow deep-linking a specific unit via ?unit=thunderbolt or ?siren=e57
+  try {
+    const qp = new URLSearchParams(location.search);
+    const req = (qp.get("siren") || qp.get("unit") || "").toLowerCase();
+    if (req && UNITS.some(u => u.id === req)) selectUnit(req, false);
+  } catch (e) {}
+
+  syncUi();
   requestAnimationFrame(tick);
-  window.__sirenBench = { get powered() { return powered; }, get rps() { return simRpsNow(); }, get ctx() { return ctx; }, toggleBreaker };
+  window.__sirenBench = {
+    get powered() { return powered; },
+    get unit() { return S.unit.id; },
+    get mode() { return S.mode; },
+    get rps() { return simRpsNow(); },
+    selectUnit, selectMode, applyPower
+  };
 })();
 </script>
 </body>

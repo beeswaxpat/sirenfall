@@ -379,6 +379,25 @@ const S = {
   va: 5, vb: 6, spinTauUp: 3.2, spinTauDown: 7.0,
   simRps: 0, simTarget: 0, simTau: 3.2, simT: 0
 };
+const ALT_SIREN = (() => {
+  const MAP = {
+    thunderbolt: { id: "thunderbolt", va: 4, vb: 5, rpsFull: 110, rotRpm: 4, spinTauUp: 3.3, spinTauDown: 9.2, blow: 0.65, duty: 0.27, m1: 0.56, m2: 0.44, drive: 3.1, hp: 185, pk1: [840, 1.5, 5.5], pk2: [1750, 1.6, 4.0], pk3: [1500, 3.8], roots: 112 },
+    "3t22":      { id: "3t22", va: 10, vb: 12, rpsFull: 46, rotRpm: 0, spinTauUp: 5.2, spinTauDown: 16.0, blow: 0.32, duty: 0.35, m1: 0.52, m2: 0.48, drive: 2.8, hp: 210, pk1: [920, 1.5, 4.6], pk2: [1940, 1.7, 3.6], pk3: [1650, 3.2], omni: true },
+    "2001":      { id: "2001", va: 12, vb: 0, rpsFull: 65.83, rotRpm: 3, spinTauUp: 2.1, spinTauDown: 7.4, blow: 0.22, duty: 0.38, m1: 0.96, m2: 0, drive: 2.2, hp: 320, pk1: [1350, 1.6, 4.2], pk2: [2550, 1.5, 3.4], pk3: [2100, 3.0] },
+    e57:         { id: "e57", va: 9, vb: 0, rpsFull: 46.67, rotRpm: 0, spinTauUp: 2.7, spinTauDown: 8.8, blow: 0.38, duty: 0.25, m1: 0.96, m2: 0, drive: 3.3, hp: 165, pk1: [760, 1.4, 5.2], pk2: [1520, 1.5, 3.2], pk3: [1250, 2.5], omni: true },
+    modulator:   { id: "modulator", va: 1, vb: 0, rpsFull: 850, rotRpm: 0, spinTauUp: 0.08, spinTauDown: 0.14, blow: 0.05, duty: 0.44, m1: 0, m2: 0, drive: 1.5, hp: 280, pk1: [960, 1.2, 3.8], pk2: [2150, 1.4, 2.2], pk3: [1800, 1.8], omni: true, electronic: true },
+    chrysler:    { id: "chrysler", va: 6, vb: 0, rpsFull: 76.67, rotRpm: 1.5, spinTauUp: 5.8, spinTauDown: 17.5, blow: 0.72, duty: 0.23, m1: 0.98, m2: 0, drive: 3.6, hp: 140, pk1: [680, 1.3, 5.5], pk2: [1420, 1.4, 4.2], pk3: [1150, 3.0], six: true, v8: true }
+  };
+  let k = "";
+  try { k = (new URLSearchParams(location.search).get("siren") || "").toLowerCase(); } catch (e) {}
+  const p = MAP[k] || null;
+  if (p) {
+    S.va = p.va; S.vb = p.vb; S.rpsFull = p.rpsFull; S.rotRpm = p.rotRpm;
+    S.spinTauUp = p.spinTauUp; S.spinTauDown = p.spinTauDown; S.blow = p.blow;
+  }
+  return p;
+})();
+let altModPhase = 0;
 const N = {};
 let rotT0 = 0;
 
@@ -488,6 +507,43 @@ function build() {
   N.panDelay.connect(N.panDepth).connect(N.pan.pan);
   N.pk3.connect(N.rotLp).connect(N.dir).connect(N.dop).connect(N.pan);
   N.blowVca.connect(N.dir);
+  if (ALT_SIREN) {
+    const p = ALT_SIREN, w = pulseWave(p.duty);
+    N.o1.setPeriodicWave(w); N.o2.setPeriodicWave(w);
+    N.m1.gain.value = p.m1; N.m2.gain.value = p.m2;
+    N.rpsNorm.gain.value = 1 / Math.max(40, p.rpsFull * 1.35);
+    N.clip.curve = shaperCurve(x => Math.tanh(p.drive * x) / Math.tanh(p.drive));
+    N.hp.frequency.value = p.hp;
+    N.pk1.frequency.value = p.pk1[0]; N.pk1.Q.value = p.pk1[1]; N.pk1.gain.value = p.pk1[2];
+    N.pk2.frequency.value = p.pk2[0]; N.pk2.Q.value = p.pk2[1]; N.pk2.gain.value = p.pk2[2];
+    N.pk3.frequency.value = p.pk3[0]; N.pk3.gain.value = p.pk3[1];
+    if (p.electronic) {
+      N.brAmt.gain.value = 0; N.blowAmt.gain.value = 0.04;
+      N.eOsc1 = new OscillatorNode(ctx, { type: "sawtooth", frequency: 600 });
+      N.eOsc2 = new OscillatorNode(ctx, { type: "triangle", frequency: 300 });
+      N.eLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 1900, Q: 0.9 });
+      N.eG1 = new GainNode(ctx, { gain: 0.72 }); N.eG2 = new GainNode(ctx, { gain: 0.28 });
+      N.eVca = new GainNode(ctx, { gain: 0 });
+      N.eOsc1.connect(N.eG1).connect(N.eLp); N.eOsc2.connect(N.eG2).connect(N.eLp);
+      N.eLp.connect(N.eVca).connect(N.hp);
+      N.eOsc1.start(); N.eOsc2.start();
+    }
+    if (p.roots) {
+      N.rootsOsc = new OscillatorNode(ctx, { type: "sawtooth", frequency: p.roots });
+      N.rootsLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 240, Q: 1.5 });
+      N.rootsG = new GainNode(ctx, { gain: 0 });
+      N.rootsOsc.connect(N.rootsLp).connect(N.rootsG).connect(N.dir);
+      N.rootsOsc.start();
+    }
+    if (p.v8) {
+      N.v8a = new OscillatorNode(ctx, { type: "sawtooth", frequency: 38 });
+      N.v8b = new OscillatorNode(ctx, { type: "sawtooth", frequency: 76.4 });
+      N.v8Lp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 195, Q: 1.8 });
+      N.v8G = new GainNode(ctx, { gain: 0 });
+      N.v8a.connect(N.v8Lp); N.v8b.connect(N.v8Lp); N.v8Lp.connect(N.v8G).connect(N.dir);
+      N.v8a.start(); N.v8b.start();
+    }
+  }
 
   N.airLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 8000, Q: 0.5 });
   N.dry = new GainNode(ctx, { gain: 1 });
@@ -9067,11 +9123,50 @@ function frame(now) {
   hornAngle += hornVel * dt;
   // the audio sweep tracks the horn you SEE: loudest and brightest exactly when it faces you
   if (built) {
-    const face = Math.cos(hornAngle), tA = ctx.currentTime;
-    N.dir.gain.setTargetAtTime(0.55 + 0.45 * face, tA, 0.05);
-    N.rotLp.frequency.setTargetAtTime(2600 + 1700 * face, tA, 0.05);
-    N.dop.delayTime.setTargetAtTime(0.012 + 0.0044 * face, tA, 0.06);
-    N.pan.pan.setTargetAtTime(0.6 * Math.sin(hornAngle), tA, 0.06);
+    const tA = ctx.currentTime;
+    if (ALT_SIREN) {
+      const omni = !!ALT_SIREN.omni, six = !!ALT_SIREN.six;
+      const face = omni ? 1 : (six ? (0.55 + 0.45 * Math.cos(hornAngle * 6)) : Math.cos(hornAngle));
+      const panVal = omni ? 0 : (six ? (0.35 * Math.sin(hornAngle * 6)) : (0.6 * Math.sin(hornAngle)));
+      N.dir.gain.setTargetAtTime(omni ? 0.92 : (0.55 + 0.45 * face), tA, 0.05);
+      N.rotLp.frequency.setTargetAtTime(omni ? 4400 : (2600 + 1700 * face), tA, 0.05);
+      N.dop.delayTime.setTargetAtTime(omni ? 0.012 : (0.012 + 0.0044 * face), tA, 0.06);
+      N.pan.pan.setTargetAtTime(panVal, tA, 0.06);
+      if (ALT_SIREN.electronic && N.eVca) {
+        if (powered) {
+          altModPhase += dt;
+          const cyc = altModPhase % 13.0, hiBand = cyc >= 6.5;
+          const lo = hiBand ? 480 : 400, hi = hiBand ? 1020 : 850;
+          const uRamp = (altModPhase % 3.0) / 3.0, tri = uRamp < 0.5 ? uRamp * 2 : (1 - uRamp) * 2;
+          const f = lo + (hi - lo) * tri;
+          N.eOsc1.frequency.setTargetAtTime(f, tA, 0.025);
+          N.eOsc2.frequency.setTargetAtTime(f * 0.5, tA, 0.025);
+          N.eVca.gain.setTargetAtTime(0.62, tA, 0.05);
+        } else {
+          N.eVca.gain.setTargetAtTime(0, tA, 0.12);
+        }
+      }
+      if (N.rootsG) {
+        const rpsNow = simRpsNow();
+        N.rootsG.gain.setTargetAtTime((powered || rpsNow > 2) ? (powered ? 0.13 : 0.06) : 0, tA, 0.2);
+      }
+      if (N.v8G) {
+        const rpsNow = simRpsNow(), load = Math.min(1, rpsNow / Math.max(1, S.rpsFull));
+        if (powered || rpsNow > 1.5) {
+          N.v8a.frequency.setTargetAtTime(34 + 34 * load, tA, 0.1);
+          N.v8b.frequency.setTargetAtTime(68.5 + 68 * load, tA, 0.1);
+          N.v8G.gain.setTargetAtTime(0.08 + 0.15 * load, tA, 0.15);
+        } else {
+          N.v8G.gain.setTargetAtTime(0, tA, 0.25);
+        }
+      }
+    } else {
+      const face = Math.cos(hornAngle);
+      N.dir.gain.setTargetAtTime(0.55 + 0.45 * face, tA, 0.05);
+      N.rotLp.frequency.setTargetAtTime(2600 + 1700 * face, tA, 0.05);
+      N.dop.delayTime.setTargetAtTime(0.012 + 0.0044 * face, tA, 0.06);
+      N.pan.pan.setTargetAtTime(0.6 * Math.sin(hornAngle), tA, 0.06);
+    }
   }
 
   // heavy steel shutter travel: fast drop, hard slam

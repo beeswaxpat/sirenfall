@@ -31,7 +31,7 @@
       "url": "https://sirenfall.live/how-it-works",
       "inLanguage": "en",
       "datePublished": "2026-09-02",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-05",
       "author": { "@id": "https://sirenfall.live/#creator" },
       "publisher": { "@id": "https://sirenfall.live/#organization" },
       "about": { "@id": "https://sirenfall.live/#webapp" },
@@ -96,9 +96,40 @@
   a { color: #d6c4a6; text-decoration-color: rgba(214,196,166,0.4); }
   a:hover, a:focus-visible { text-decoration-color: #d6c4a6; outline: none; }
   a:focus-visible { outline: 1px solid #d6c4a6; outline-offset: 3px; }
-  .top { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 20px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 18px 20px; }
   .wm { font-size: 13px; font-weight: 600; letter-spacing: 6px; color: rgba(214,196,166,0.55); text-decoration: none; }
+  .top-nav { display: flex; align-items: center; gap: 18px; }
   .back { font-size: 13px; letter-spacing: 1px; }
+  .bench-box {
+    margin: 22px 0 26px;
+    padding: 15px 18px;
+    background: linear-gradient(180deg, #161411 0%, #0d0c0a 100%);
+    border: 1px solid rgba(226, 157, 72, 0.34);
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .bench-box strong { color: #efe0c6; display: block; font-size: 15px; margin-bottom: 2px; }
+  .bench-box span { font-size: 13.5px; color: #b9b1a3; }
+  .bench-btn {
+    display: inline-block;
+    background: linear-gradient(180deg, #543518 0%, #321f0e 100%);
+    border: 1px solid rgba(235, 174, 88, 0.78);
+    color: #fff0d6;
+    text-decoration: none;
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    padding: 9px 14px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .bench-btn:hover { background: linear-gradient(180deg, #69421d 0%, #402711 100%); border-color: #f4be6d; }
   main { max-width: 68ch; margin: 0 auto; padding: 8px 20px 72px; }
   h1 { font-size: 26px; font-weight: 600; letter-spacing: 0.5px; color: #d6c4a6; margin: 12px 0 8px; text-wrap: balance; }
   h2 { font-size: 13px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: rgba(214,196,166,0.6); margin: 40px 0 10px; }
@@ -120,14 +151,22 @@
 </style>
 </head>
 <body>
-<div class="top"><a class="wm" href="/">SIRENFALL</a><a class="back" href="/">Back to the window</a></div>
+<div class="top"><a class="wm" href="/">SIRENFALL</a><nav class="top-nav"><a class="back" href="/siren">7-Siren Bench</a><a class="back" href="/">Back to the window</a></nav></div>
 <main>
 <h1>Browser Air Raid Siren and Rain Shelter: How Sirenfall Works</h1>
-<p class="dates">Published September 2, 2026. Updated December 2, 2026.</p>
+<p class="dates">Published September 2, 2026. Updated December 5, 2026.</p>
 <p>Sirenfall is a shelter window over a dead city in the rain. Pull the breaker and the siren tower spins up. The siren is made live in your browser. It is not a recording.</p>
 <p>Other things happen on their own, one at a time, about every four or five minutes. Every first visit opens with a nuclear blast. Bombers, a blimp, a blood moon and a knock at the door follow in an order that changes every night. AI agents can leave a knock at the door for the next visitor.</p>
 <a href="/"><img class="card" src="/og.jpg?v=fd97e4f7" width="1920" height="1005" alt="The Sirenfall shelter window at night: a rainy dead city, a siren tower over the rooftops, smoke from a burning building, a camera monitor on the wall and the breaker waiting to be thrown."></a>
 <p class="cap">The scene at night, before the breaker is thrown.</p>
+
+<div class="bench-box">
+  <div>
+    <strong>Try all 7 sirens on the Siren Bench</strong>
+    <span>Test the original 5:6 tower, Thunderbolt 1000T, 3T22, 2001-130, Hormann E57, Chicago Modulator and Chrysler V8 live in your browser.</span>
+  </div>
+  <a class="bench-btn" href="/siren">Open Siren Bench &rarr;</a>
+</div>
 
 <h2>The siren</h2>
 <ul>
