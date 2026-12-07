@@ -1307,7 +1307,7 @@ const SLEEP_ROOM = 0.6, SLEEP_GLASS = 0.42, SLEEP_WORD = 0.5; // how dark: the w
    every six minutes.
    Any single-event test flag (?blast, ?planes, ?blimp, ?hall, ?door, ?dark, ?blood, ?hell, ?stay, ?giant, ?before, ?after)
    switches the night off for that page: those links behave exactly as they always did.
-   Local test (on the live site only with &evtest=1): ?night=first | bomb | late | moon | vet picks the shape whatever this
+   Local test (on the live site only with &evtest=1): ?night=first | bomb | late | moon | slow | vet picks the shape whatever this
    browser has seen; &nt=S starts the story clock (and the day clock) S seconds in, with what would have happened by then taken
    as done; &deck=raid,blimp,hall,knock,blast2 forces the order (a first or "b" night); &chain=0 leaves the eclipse out;
    &bf=0 leaves the last card out; &dk=n|m puts the power failure in the night or the morning. */
@@ -1319,17 +1319,17 @@ const NIGHT = { on: false, first: false, kind: "b", dk: "m", bombAt: -1, moonAt:
   const test = lh && /[?&](door|dark|blast|after|planes|blast2|blimp|hall|blood|hell|stay|giant|before)(?=[=&]|$)/.test(q);
   NIGHT.on = !test && (NIGHT_LIVE || !!m);
   if (NIGHT.on) {
-    let sb = "0", nk = "";
-    try { sb = localStorage.getItem("sf.blast") || "0"; nk = localStorage.getItem("sf.nk") || ""; } catch (e) {}
+    let sb = "0", nk = "", sh = "0";
+    try { sb = localStorage.getItem("sf.blast") || "0"; nk = localStorage.getItem("sf.nk") || ""; sh = localStorage.getItem("sf.seenH") || "0"; } catch (e) {}
     const want = m && m[1] ? m[1] : "";
     NIGHT.first = want ? want === "first" : sb !== "1";
-    const oth = ["b", "l", "m"].filter(k => k !== nk);
-    NIGHT.kind = NIGHT.first || want === "bomb" ? "b" : want === "late" || want === "quiet" ? "l" : want === "moon" ? "m" : oth[Math.floor(Math.random() * oth.length)]; // never the same shape two visits running
+    const oth = ["b", "l", "m", "h"].filter(k => k !== nk);
+    NIGHT.kind = NIGHT.first || want === "bomb" ? "b" : want === "late" || want === "quiet" ? "l" : want === "moon" ? "m" : want === "slow" || want === "helllast" ? "h" : (sh !== "1" ? "h" : oth[Math.floor(Math.random() * oth.length)]); // returning visitors get the new slow-burn night once, then all 4 rotate without repeating
     let dk = ""; try { dk = localStorage.getItem("sf.dk") || ""; } catch (e) {}
     const dkF = lh ? (q.match(/[?&]dk=([nm])(?=&|$)/) || [])[1] : "";
-    NIGHT.dk = dkF || (NIGHT.first || NIGHT.kind === "l" ? "m" : dk === "n" ? "m" : dk === "m" ? "n" : Math.random() < 0.5 ? "n" : "m"); // where the power fails: the morning, or the night (the two take turns)
-    NIGHT.bombAt = NIGHT.kind === "l" ? 420 + Math.random() * 40 : NIGHT.kind === "m" ? 1120 + Math.random() * 30 : -1; // "b": the bomb keeps its own early clock
-    NIGHT.moonAt = NIGHT.kind === "l" ? NIGHT.bombAt + 130 : NIGHT.kind === "m" ? 100 : 300;
+    NIGHT.dk = dkF || (NIGHT.first || NIGHT.kind === "l" || NIGHT.kind === "h" ? "m" : dk === "n" ? "m" : dk === "m" ? "n" : Math.random() < 0.5 ? "n" : "m"); // where the power fails: the morning, or the night (the two take turns)
+    NIGHT.bombAt = NIGHT.kind === "l" ? 420 + Math.random() * 40 : NIGHT.kind === "m" ? 1120 + Math.random() * 30 : NIGHT.kind === "h" ? 530 + Math.random() * 30 : -1; // "b": the bomb keeps its own early clock; "h": sky & room first, bomb ~9m
+    NIGHT.moonAt = NIGHT.kind === "l" ? NIGHT.bombAt + 130 : NIGHT.kind === "m" ? 100 : NIGHT.kind === "h" ? NIGHT.bombAt + 250 : 300;
     const tm = lh ? q.match(/[?&]nt=(\d+)(?=&|$)/) : null, dm = lh ? q.match(/[?&]deck=([a-z0-9,]+)(?=&|$)/) : null;
     if (tm) NIGHT.t0 = +tm[1];
     if (dm) NIGHT.deck = dm[1].split(",");
@@ -5015,7 +5015,7 @@ const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gDist: -1, gLook: 0, gV: 0, gHer
 }
 function bloodMoonOn() { const B = BLOOD; B.sw = true; if (MOON.fixP < 0) MOON.fixP = 0.5; if (!B.keep) MOON.size = B.size; MOON.calcT = -1e9; } // the moon becomes the eclipse's own: full, twice the size, lower
 function bloodBusy(t) { // something else has the window or the room: the stay's eclipse waits for it
-  if (beforeBusy() || (NIGHT.kind === "l" && NIGHT.bombOwed)) return true; // (on a late-bomb night it also waits for the bomb)
+  if (beforeBusy() || ((NIGHT.kind === "l" || NIGHT.kind === "h") && NIGHT.bombOwed)) return true; // (on a late-bomb or slow-burn night it also waits for the bomb)
   const B = BLAST;
   return blastBusy(t) || (B.at >= 0 && B.t0 < -1e8) || (B.t0 > -1e8 && (!B.lifted || B.lock)) || (BLAST2.on && BLAST2.ph < 3) ||
     (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done);
@@ -5026,7 +5026,8 @@ function bloodStep(t) { // how far the night has got: the gap in the cloud, and 
   if (B.stay && STORY.clk >= 0) { // the stay's eclipse: it waits its turn; then cloud thickens over tonight's moon, and the moon that comes back out is full
     const dt = B.lastT < 0 ? 0 : clamp(t - B.lastT, 0, 0.5); B.lastT = t;
     if (!B.sw && STORY.clk > B.at - BD_VEIL - 1 && bloodBusy(t)) B.at = STORY.clk + BD_VEIL + BD_QUIET;
-    if (!B.sw && B.at > BLOOD_LATEST) { B.on = false; B.hide = 0; return; } // too late in the night for it: another visit
+    const latest = NIGHT.kind === "h" ? 1020 : BLOOD_LATEST;
+    if (!B.sw && B.at > latest) { B.on = false; B.hide = 0; return; } // too late in the night for it: another visit
     const vs = STORY.clk - (B.at - BD_VEIL), v = vs / BD_VEIL, want = vs <= 0 || vs >= BD_VEIL ? 0 : vs < BD_SHUT ? smooth01(vs / BD_SHUT) : vs < BD_VEIL - BD_SHUT ? 1 : 1 - smooth01((vs - (BD_VEIL - BD_SHUT)) / BD_SHUT);
     B.hide += clamp(want - B.hide, -dt / 5, dt / 5);
     if (!B.sw && v >= 0.5 && (B.hide > 0.97 || v >= 1)) bloodMoonOn();
@@ -8492,6 +8493,10 @@ function nightDeal() { // tonight's order
   if (k === "l") { // the bomb late: the whole city first
     S(10 + R() * 10, { sky: true }); S(jit(240, 15), { room: true });
     S(NT.moonAt + 750 + R() * 30, { room: true }); S(Math.max(1575, NT.moonAt + 1010), { b2: true }); S(jit(2280), { morn: true }); S(jit(2580), { morn: true });
+  } else if (k === "h") { // hell last: bombers, blimp, room and blasts first; Blood Moon + Hell + Giant close out the dark right before dawn
+    S(10 + R() * 10, { sky: true }); S(jit(200, 15), { room: true }); S(jit(370, 15), { sky: true });
+    S(NT.bombAt + 100 + R() * 15, { b2: true }); S(NT.moonAt + 720 + R() * 25, { room: true });
+    S(jit(2280), { morn: true }); S(jit(2580), { morn: true });
   } else if (k === "m") { // the moon first: the bomb when it has gone
     S(NT.moonAt + 750 + R() * 30, { room: true });
     if (nd) { darkAt = NT.bombAt + 130; S(darkAt + 280, { b2: true }); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); S(jit(2880), { morn: true }); }
@@ -8503,6 +8508,7 @@ function nightDeal() { // tonight's order
   } else { S(jit(270), {}); S(jit(540), {}); S(jit(810), {}); S(jit(1080), {}); S(jit(1350), {}); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); } // (a test with the eclipse left out)
   if (NT.deck) best = NT.deck.slice();
   else if (NT.first) best = ["hall", "knock"].concat(nightShuffle(["blast2", sky[0]]), sky[1]); // a first night: the hall, the knock, then the far blast and one of the two in the sky, and the other by day
+  else if (k === "h") { const rm = nightShuffle(["hall", "knock"]), m0 = re[0] === rm[1] ? re[1] : re[0], m1 = m0 === re[0] ? re[1] : re[2]; best = [sky[0], rm[0], sky[1], "blast2", rm[1], m0, m1]; } // hell last: both sky cards + room + blasts first, then Blood Moon/Hell/Giant before dawn
   else { const cards = uniq.slice(); for (let i = 0; cards.length < slots.length; i++) cards.push(re[i % 3]); best = nightFill(slots, cards) || cards; } // every card once; a slot left over takes one of the three that can come again
   for (let i = 0; best.length < slots.length; i++) if (re[i % 3] !== best[best.length - 1] || i > 5) best.push(re[i % 3]);
   NT.plan = slots.map((s, i) => ({ at: s.at, card: best[i] }));
@@ -8567,7 +8573,7 @@ function stepNight(t, dt) {
     NT.begun = true;
     if (NT.t0 > 0) { st.clk = NT.t0; DAY.m = NT.t0 / 60; }
     nightDeal();
-    try { localStorage.setItem("sf.nk", NT.kind); localStorage.setItem("sf.dk", NT.dk); } catch (e) {}
+    try { localStorage.setItem("sf.nk", NT.kind); localStorage.setItem("sf.dk", NT.dk); if (NT.kind === "h") localStorage.setItem("sf.seenH", "1"); } catch (e) {}
   }
   const BF = typeof BEFORE === "undefined" ? null : BEFORE;
   if (BF && BF.k >= 0.99 && !BF.test && !NT.bfSeen) { NT.bfSeen = true; try { localStorage.setItem("sf.bf", "1"); } catch (e) {} } // (kept as a record; it no longer makes the card rare)
