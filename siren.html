@@ -34,7 +34,7 @@
       "description": "Play 7 live air raid and tornado sirens synthesized in real time with Web Audio: Sirenfall 5:6, Thunderbolt 1000T, 3T22, 2001-130, Hormann E57, Chicago Modulator Alternate Wail and Chrysler Victory V8.",
       "inLanguage": "en",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-05",
+      "dateModified": "2026-12-06",
       "isPartOf": { "@id": "https://sirenfall.live/#website" },
       "about": { "@id": "https://sirenfall.live/siren#tool" },
       "image": "https://sirenfall.live/og.jpg?v=fd97e4f7"
@@ -52,6 +52,7 @@
       "publisher": { "@id": "https://sirenfall.live/#organization" },
       "featureList": [
         "7 live synthesized sirens: Sirenfall 5:6, Thunderbolt 1000T, 3T22, 2001-130, Hormann E57, Chicago Modulator Alternate Wail and Chrysler Victory V8",
+        "Interactive City Grid builder: place up to 8 sirens on an X/Y coordinate map around your bunker at (0,0) with automatic stereo panning, distance decay, city echo, Doppler sweeps and optional bomb strikes",
         "Civil-defense controller modes: Steady Alert, Attack Wail, Solenoid Hi-Lo and Manual Growl hold",
         "Custom bench tuning for port ratios, chopper pitch level, horn RPM and rotor inertia",
         "Distance and cold city echo from 150 meters to 2.8 kilometers with night rain and steel blast shutter toggle"
@@ -108,7 +109,7 @@
     align-items: center;
     gap: 16px;
     padding: 13px 20px;
-    max-width: 960px;
+    max-width: 1120px;
     margin: 0 auto;
   }
   .wm {
@@ -138,8 +139,27 @@
     transition: background 0.14s, border-color 0.14s;
   }
   .nav-cta:hover { background: linear-gradient(180deg, #47301b 0%, #291c11 100%); border-color: var(--amber); }
+  .nav-fs {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #141210;
+    border: 1px solid var(--edge-hi);
+    color: var(--ink-hi);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 7px 11px;
+    border-radius: 4px;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .nav-fs:hover { border-color: var(--amber); background: #1e1914; color: #fff2dc; }
+  .nav-fs svg, .map-fs svg { width: 13px; height: 13px; display: block; flex-shrink: 0; }
 
-  main { max-width: 960px; margin: 0 auto; padding: 2px 20px 68px; }
+  main { max-width: 1120px; margin: 0 auto; padding: 2px 20px 68px; }
   .hero-head {
     display: flex;
     justify-content: space-between;
@@ -656,6 +676,321 @@
   }
   .reset-btn:hover { border-color: var(--amber); }
 
+  /* Top bench mode switch: Single Siren vs City Grid */
+  .view-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: -3px 0 13px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--edge);
+  }
+  .view-tab {
+    cursor: pointer;
+    background: linear-gradient(180deg, #151311 0%, #0d0c0b 100%);
+    border: 1px solid var(--edge);
+    border-radius: 5px;
+    padding: 10px 12px;
+    color: var(--ink-dim);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .view-tab:hover { border-color: rgba(226, 157, 72, 0.45); color: var(--ink-hi); }
+  .view-tab[aria-selected="true"] {
+    background: linear-gradient(180deg, #2d2116 0%, #19130d 100%);
+    border-color: rgba(226, 157, 72, 0.82);
+    color: #fff0d6;
+    box-shadow: inset 0 0 16px rgba(226, 157, 72, 0.14);
+  }
+  .tab-sub { font-size: 10px; font-weight: 400; letter-spacing: 0.6px; opacity: 0.72; text-transform: none; }
+  .view-panel[hidden] { display: none; }
+
+  /* City Grid multi-siren builder */
+  .grid-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding-bottom: 11px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--edge);
+  }
+  .preset-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .preset-lbl {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 1.5px;
+    color: var(--ink-dim);
+    margin-right: 2px;
+  }
+  .preset-btn {
+    cursor: pointer;
+    background: #13110f;
+    border: 1px solid var(--edge-hi);
+    color: var(--ink-hi);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.4px;
+    padding: 6px 11px;
+    border-radius: 4px;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .preset-btn:hover { border-color: rgba(226, 157, 72, 0.55); color: #fff2dc; }
+  .preset-btn[aria-pressed="true"] {
+    background: rgba(226, 157, 72, 0.18);
+    border-color: rgba(226, 157, 72, 0.85);
+    color: #fff0d6;
+  }
+  .grid-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .map-wrap {
+    position: relative;
+    background: #070808;
+    border: 1px solid var(--edge-hi);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .map-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .map-hint {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.9px;
+    color: var(--ink);
+    background: #0e0d0c;
+    border-bottom: 1px solid var(--edge);
+    padding: 7px 10px;
+    text-align: center;
+  }
+  .map-coords {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f4e2c6;
+    background: rgba(7, 8, 8, 0.88);
+    border: 1px solid var(--edge-hi);
+    border-radius: 4px;
+    padding: 4px 9px;
+    pointer-events: none;
+  }
+  .map-fs {
+    cursor: pointer;
+    position: absolute;
+    top: 40px;
+    right: 10px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: #f4e2c6;
+    background: rgba(14, 13, 12, 0.90);
+    border: 1px solid rgba(226, 157, 72, 0.52);
+    border-radius: 4px;
+    padding: 6px 10px;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .map-fs:hover { border-color: var(--amber); background: rgba(34, 25, 16, 0.96); color: #fff5e2; }
+  .map-foot {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.7px;
+    color: var(--ink);
+  }
+  .grid-side { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+  .grid-breaker {
+    width: 100%;
+    padding: 15px 18px;
+    font-size: 14px;
+    letter-spacing: 2px;
+  }
+  .grid-card {
+    background: #0d0c0b;
+    border: 1px solid var(--edge);
+    border-radius: 5px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .grid-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .grid-card-title {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+  .grid-card-title.lost { color: #f08a7a; }
+  .grid-meta {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink);
+    margin: 0;
+  }
+  .rm-btn {
+    cursor: pointer;
+    background: rgba(212, 73, 53, 0.12);
+    border: 1px solid rgba(212, 73, 53, 0.55);
+    color: #ffb8ac;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 5px 11px;
+    border-radius: 4px;
+  }
+  .rm-btn:hover { border-color: var(--red); background: rgba(212, 73, 53, 0.25); color: #ffe0da; }
+  .grid-select {
+    width: 100%;
+    background: #141210;
+    color: var(--ink-hi);
+    border: 1px solid var(--edge-hi);
+    border-radius: 4px;
+    padding: 9px 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .grid-raid-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .bomb-btn {
+    cursor: pointer;
+    background: #151210;
+    border: 1px solid var(--edge-hi);
+    color: var(--ink-hi);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 10px 10px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .bomb-btn:hover { border-color: rgba(212, 73, 53, 0.78); color: #ffd2c9; }
+  .bomb-btn[aria-pressed="true"] {
+    background: rgba(212, 73, 53, 0.22);
+    border-color: rgba(232, 92, 68, 0.88);
+    color: #ffd7cf;
+  }
+  .bomb-btn.drop { border-color: rgba(212, 73, 53, 0.58); color: #f6bfb5; }
+  .grid-env-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .grid-env-row .chip-btn { justify-content: center; padding: 9px 7px; font-size: 11.5px; letter-spacing: 0.8px; }
+  .online-pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    padding: 6px 11px;
+    border-radius: 4px;
+    border: 1px solid rgba(158, 183, 154, 0.42);
+    background: rgba(158, 183, 154, 0.10);
+    color: #b7d6b2;
+    white-space: nowrap;
+  }
+  .online-pill.damaged {
+    border-color: rgba(212, 73, 53, 0.65);
+    background: rgba(212, 73, 53, 0.16);
+    color: #ffb2a6;
+  }
+  .grid-sig-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .grid-sig-btn {
+    cursor: pointer;
+    background: #13110f;
+    border: 1px solid var(--edge-hi);
+    border-radius: 4px;
+    padding: 10px 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--ink-hi);
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .grid-sig-btn:hover { border-color: rgba(226, 157, 72, 0.5); color: var(--ink-hi); }
+  .grid-sig-btn[aria-pressed="true"] {
+    background: linear-gradient(180deg, #271e16 0%, #15110d 100%);
+    border-color: rgba(226, 157, 72, 0.82);
+    color: #fff0d6;
+  }
+  .bench:fullscreen, .bench:-webkit-full-screen {
+    background: radial-gradient(ellipse 80% 55% at 50% 0%, rgba(28, 34, 42, 0.28), transparent 72%), var(--bg);
+    border: 0;
+    border-radius: 0;
+    padding: 18px 26px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .bench:fullscreen .grid-layout, .bench:-webkit-full-screen .grid-layout {
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 430px);
+    gap: 24px;
+    align-items: center;
+    max-width: 1520px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .bench:fullscreen .map-canvas, .bench:-webkit-full-screen .map-canvas {
+    max-height: calc(100vh - 200px);
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+
   /* Shelter CTA */
   .shelter-cta {
     margin-top: 14px;
@@ -732,6 +1067,9 @@
     .model-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .tuning-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  @media (max-width: 780px) {
+    .grid-layout { grid-template-columns: 1fr; }
+  }
   @media (max-width: 740px) {
     .bench-grid { grid-template-columns: 1fr; }
     .mode-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -742,17 +1080,25 @@
     .bench-head { flex-direction: column; align-items: stretch; gap: 8px; }
     .head-right { justify-content: space-between; }
     .rack-label span:last-child { display: none; }
+    .tab-sub { display: none; }
   }
   @media (max-width: 520px) {
     .model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .model-btn:last-child { grid-column: 1 / -1; }
     .tuning-body { grid-template-columns: 1fr; }
+    .grid-env-row { grid-template-columns: 1fr 1fr; }
+    .grid-env-row button:last-child { grid-column: 1 / -1; }
+    .grid-raid-row { grid-template-columns: 1fr; }
+    .map-hint { position: static; border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; text-align: center; padding: 5px 8px; }
     .top { padding: 12px 14px; }
     main { padding: 2px 14px 56px; }
     .wm { letter-spacing: 3.5px; }
     .nav { gap: 10px; font-size: 12px; }
     .nav a { white-space: nowrap; }
     .nav-cta { padding: 6px 10px; font-size: 10px; }
+    .nav-fs { padding: 6px 8px; font-size: 10px; }
+    .nav-fs span { display: none; }
+    .map-fs { top: 56px; padding: 5px 8px; font-size: 10px; }
   }
 </style>
 </head>
@@ -762,16 +1108,30 @@
   <nav class="nav" aria-label="Sirenfall pages">
     <a href="/how-it-works">How it works</a>
     <a class="nav-cta" id="topShelterLink" href="/">Open the Shelter &rarr;</a>
+    <button type="button" class="nav-fs" id="topFsBtn" title="Toggle fullscreen (F)" aria-label="Toggle fullscreen">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>
+      <span>Fullscreen</span>
+    </button>
   </nav>
 </div>
 
 <main>
   <div class="hero-head">
     <h1>Air Raid Siren Simulator</h1>
-    <p class="lead">7 classic air raid and tornado sirens synthesized live in your browser.</p>
+    <p class="lead">Test 7 classic air raid sirens up close or build a multi-siren city grid live in Web Audio.</p>
   </div>
 
-  <section class="bench" id="bench" aria-label="Playable 7-unit air raid siren bench">
+  <section class="bench" id="bench" aria-label="Playable 7-unit air raid siren bench and city grid builder">
+    <div class="view-tabs" role="tablist" aria-label="Simulator mode">
+      <button type="button" class="view-tab" id="tabSingle" role="tab" aria-selected="true" aria-controls="singlePanel">
+        <span>SINGLE SIREN</span><span class="tab-sub">(7 classic units)</span>
+      </button>
+      <button type="button" class="view-tab" id="tabGrid" role="tab" aria-selected="false" aria-controls="gridPanel">
+        <span>CITY GRID</span><span class="tab-sub">(multi-siren map)</span>
+      </button>
+    </div>
+
+    <div class="view-panel" id="singlePanel" role="tabpanel" aria-labelledby="tabSingle">
     <div class="rack-label">
       <span>1. PICK A SIREN &nbsp;&middot;&nbsp; 2. PULL THE BREAKER</span>
       <span>7 LIVE SYNTHESIZED SIRENS</span>
@@ -890,6 +1250,88 @@
         </div>
       </div>
     </details>
+    </div>
+
+    <div class="view-panel" id="gridPanel" role="tabpanel" aria-labelledby="tabGrid" hidden>
+      <div class="grid-top">
+        <div class="preset-row" role="group" aria-label="City grid presets">
+          <span class="preset-lbl">PRESETS:</span>
+          <button type="button" class="preset-btn" data-preset="coldwar" aria-pressed="true">Cold War Ring</button>
+          <button type="button" class="preset-btn" data-preset="midwest" aria-pressed="false">Tornado Grid</button>
+          <button type="button" class="preset-btn" data-preset="euro" aria-pressed="false">Air Raid E57s</button>
+          <button type="button" class="preset-btn" data-preset="clear" aria-pressed="false">Clear</button>
+        </div>
+        <div class="head-right">
+          <button type="button" class="copy-btn" id="copyGridBtn" title="Copy direct link to this city grid">COPY GRID LINK</button>
+          <span class="online-pill" id="gridOnlinePill">4 / 4 ONLINE</span>
+        </div>
+      </div>
+
+      <div class="grid-layout">
+        <div>
+          <div class="map-wrap">
+            <div class="map-hint">CLICK EMPTY SPACE TO ADD (MAX 8) &middot; DRAG TO MOVE &middot; RIGHT-CLICK TO REMOVE</div>
+            <button type="button" class="map-fs" id="gridFsBtn" title="Toggle fullscreen radar (F)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>
+              <span id="gridFsLabel">FULLSCREEN</span>
+            </button>
+            <canvas class="map-canvas" id="gridCanvas" width="760" height="760" aria-label="Interactive X and Y city siren coordinate map with bunker at origin"></canvas>
+            <div class="map-coords" id="gridCoords">(0.0 km, 0.0 km)</div>
+          </div>
+          <div class="map-foot">
+            <span>BUNKER AT (0, 0) &middot; 2.5 KM RADIUS</span>
+            <span>AUTO STEREO PAN + AIR DECAY + CITY ECHO</span>
+          </div>
+        </div>
+
+        <div class="grid-side">
+          <button type="button" class="breaker-btn grid-breaker" id="gridBreakerBtn" aria-pressed="false">
+            <span class="breaker-dot" aria-hidden="true"></span>
+            <span id="gridBreakerLabel">PULL BREAKER (SOUND ALL)</span>
+          </button>
+          <div class="breaker-sub" id="gridBreakerSub" style="margin-top:-4px;text-align:center;">Click here or press Space to fire the whole city</div>
+
+          <div class="grid-sig-bar" id="gridSigBar" role="group" aria-label="City signal mode">
+            <button type="button" class="grid-sig-btn" data-gsig="alert" aria-pressed="true">ALERT</button>
+            <button type="button" class="grid-sig-btn" data-gsig="attack" aria-pressed="false">ATTACK</button>
+            <button type="button" class="grid-sig-btn" data-gsig="hilo" aria-pressed="false">HI-LO</button>
+            <button type="button" class="grid-sig-btn" data-gsig="growl" aria-pressed="false">GROWL</button>
+          </div>
+
+          <div class="grid-card" id="gridInspector">
+            <div class="grid-card-head">
+              <span class="grid-card-title" id="gridSelTitle">TOWER #1 &middot; ONLINE</span>
+              <button type="button" class="rm-btn" id="gridRemoveBtn">REMOVE</button>
+            </div>
+            <p class="grid-meta" id="gridSelMeta">Pos (+0.7, +0.9) km &middot; Dist 1.14 km &middot; Pan R 32%</p>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="gridModelSel">Siren Model</label></div>
+              <select id="gridModelSel" class="grid-select"></select>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="gridRpmRange">Rotation RPM</label><strong id="gridRpmVal">4.0 RPM</strong></div>
+              <input id="gridRpmRange" type="range" min="0" max="8" step="0.5" value="4">
+            </div>
+          </div>
+
+          <div class="grid-card">
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="gridVolRange">City Master Volume</label><strong id="gridVolVal">78%</strong></div>
+              <input id="gridVolRange" type="range" min="0" max="100" value="78">
+            </div>
+            <div class="grid-raid-row">
+              <button type="button" class="bomb-btn" id="autoBombsBtn" aria-pressed="false">RANDOM BOMBS: OFF</button>
+              <button type="button" class="bomb-btn drop" id="dropBombBtn">DROP BOMB NOW</button>
+            </div>
+            <div class="grid-env-row">
+              <button type="button" class="chip-btn" id="gridRainBtn" aria-pressed="true"><span class="led" aria-hidden="true"></span>NIGHT RAIN</button>
+              <button type="button" class="chip-btn" id="gridShutterBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span>SHUTTER</button>
+              <button type="button" class="chip-btn" id="gridRepairBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span>REPAIR ALL</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="shelter-cta">
@@ -916,8 +1358,11 @@
     <p>Real civil-defense controllers do more than flip a motor on and off. Use <strong>Alert</strong> for a steady warning, <strong>Attack</strong> for automatic wail waves (or Chicago's dual-sweep Alternate Wail on the Modulator), <strong>Hi-Lo</strong> for alternating dual-tone solenoid pulses and <strong>Growl</strong> to manually bump the breaker and listen to the rotor wind up and coast down.</p>
     <p>Slide <strong>Distance and City Echo</strong> past a kilometer to hear high frequencies fade through damp air while three delayed feedback lines build a cold skyline echo. Leave <strong>Night Rain</strong> on for a quiet wet-street bed and pull <strong>Blast Shutter</strong> to hear steel slats muffle the sound.</p>
 
+    <h2>City Grid multi-siren builder</h2>
+    <p>Switch to <strong>City Grid</strong> at the top of the bench to place up to 8 sirens on a 2.5 km X/Y map around your bunker at (0, 0). Every unit automatically computes its stereo pan, distance attenuation, damp-air rolloff, rotating horn Doppler sweep and cold city echo. Drag a live tower across the map to hear real-time spatial Doppler, turn on <strong>Random Bombs</strong> to hear speed-of-sound blast waves knock individual sirens offline as they coast down to silence and use <strong>Copy Grid Link</strong> to share your custom city layout.</p>
+
     <h2>Synthesized live in Web Audio</h2>
-    <p>All 7 sirens run locally in your browser from periodic-wave oscillators, soft-clipping horn resonators, filtered noise blowers and directional Doppler delay (the optional Night Rain toggle plays the shelter's real rain recording). Source code is MIT licensed at <a href="https://github.com/beeswaxpat/sirenfall">github.com/beeswaxpat/sirenfall</a>.</p>
+    <p>All 7 sirens run locally in your browser from periodic-wave oscillators, soft-clipping horn resonators, filtered noise blowers and directional Doppler delay. Night Rain and distant bomb shockwaves layer the shelter's real storm recordings under live synthesis. Source code is MIT licensed at <a href="https://github.com/beeswaxpat/sirenfall">github.com/beeswaxpat/sirenfall</a>.</p>
 
     <section class="shelter-cta bottom-cta">
       <div>
@@ -927,7 +1372,7 @@
       <a class="cta-link" id="bottomCtaLink" href="/">Enter the Shelter &rarr;</a>
     </section>
 
-    <p class="dates">Published December 2, 2026. Updated December 5, 2026.</p>
+    <p class="dates">Published December 2, 2026. Updated December 6, 2026.</p>
     <p class="foot">Part of <a href="/">SIRENFALL</a> by <a href="https://github.com/beeswaxpat">Beeswaxpat</a>. Read <a href="/how-it-works">How Sirenfall works</a> or inspect the agent door at <a href="/door">/door</a>.</p>
   </article>
 </main>
@@ -1029,6 +1474,7 @@
   ];
 
   const S = {
+    view: "single",
     unit: UNITS[0],
     mode: "alert",
     ratioOverride: "unit",
@@ -1043,14 +1489,94 @@
     simRps: 0, simTarget: 0, simT: performance.now(), simTau: 1
   };
 
+  const GRID_RANGE = 2.5;
+  const GRID_PRESETS = {
+    coldwar: [
+      { id: "thunderbolt", x: 0.70,  y: 0.90,  rpm: 4.0 },
+      { id: "3t22",        x: -1.10, y: 0.50,  rpm: 0.0 },
+      { id: "chrysler",    x: 1.45,  y: -1.15, rpm: 1.5 },
+      { id: "sirenfall",   x: -0.65, y: -0.85, rpm: 4.0 }
+    ],
+    midwest: [
+      { id: "2001",        x: 0.55,  y: 0.85,  rpm: 3.0 },
+      { id: "thunderbolt", x: -1.35, y: 0.85,  rpm: 4.0 },
+      { id: "modulator",   x: 1.25,  y: -0.90, rpm: 0.0 },
+      { id: "2001",        x: -0.95, y: -1.35, rpm: 3.0 }
+    ],
+    euro: [
+      { id: "e57",         x: 0.60,  y: 0.65,  rpm: 0.0 },
+      { id: "e57",         x: -1.15, y: 0.45,  rpm: 0.0 },
+      { id: "e57",         x: 0.25,  y: -1.55, rpm: 0.0 }
+    ],
+    clear: []
+  };
+  const UNIT_SHORT = {
+    sirenfall: "5:6", thunderbolt: "T-BOLT", "3t22": "3T22",
+    "2001": "2001", e57: "E57", modulator: "MOD", chrysler: "V8"
+  };
+
+  const G = {
+    towers: [],
+    nextUid: 1,
+    selectedUid: null,
+    powered: false,
+    growlHeld: false,
+    sig: "alert",
+    vol: 0.78,
+    autoBombs: false,
+    nextBombAt: 0,
+    preset: "coldwar",
+    craters: [],
+    incoming: [],
+    blasts: [],
+    waves: [],
+    bunkerHit: 0,
+    shake: 0,
+    dragging: null
+  };
+
   let ctx = null, built = false, powered = false, growlHeld = false;
   let hornAngle = 0, hornVel = 0, lastT = performance.now();
   let modeStart = 0, attackPhase = "up", attackPhaseT = 0, hiloHigh = true, hiloT = 0;
   let modFreq = 0, modPhase = 0;
+  let boomBuf = null, boomOff = 0, rollBuf = null, rollOff = 0;
+  let sharedAmpCurve = null, sharedNoise = null;
+  const waveCache = new Map();
+  const clipCache = new Map();
   const N = {};
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const benchEl = document.getElementById("bench");
+  const tabSingle = document.getElementById("tabSingle");
+  const tabGrid = document.getElementById("tabGrid");
+  const singlePanel = document.getElementById("singlePanel");
+  const gridPanel = document.getElementById("gridPanel");
+  const gridCanvas = document.getElementById("gridCanvas");
+  const gridCtx = gridCanvas.getContext("2d");
+  const gridCoords = document.getElementById("gridCoords");
+  const gridOnlinePill = document.getElementById("gridOnlinePill");
+  const topFsBtn = document.getElementById("topFsBtn");
+  const gridFsBtn = document.getElementById("gridFsBtn");
+  const gridFsLabel = document.getElementById("gridFsLabel");
+  const copyGridBtn = document.getElementById("copyGridBtn");
+  const gridBreakerBtn = document.getElementById("gridBreakerBtn");
+  const gridBreakerLabel = document.getElementById("gridBreakerLabel");
+  const gridBreakerSub = document.getElementById("gridBreakerSub");
+  const gridSelTitle = document.getElementById("gridSelTitle");
+  const gridSelMeta = document.getElementById("gridSelMeta");
+  const gridRemoveBtn = document.getElementById("gridRemoveBtn");
+  const gridModelSel = document.getElementById("gridModelSel");
+  const gridRpmRange = document.getElementById("gridRpmRange");
+  const gridRpmVal = document.getElementById("gridRpmVal");
+  const gridVolRange = document.getElementById("gridVolRange");
+  const gridVolVal = document.getElementById("gridVolVal");
+  const autoBombsBtn = document.getElementById("autoBombsBtn");
+  const dropBombBtn = document.getElementById("dropBombBtn");
+  const gridRainBtn = document.getElementById("gridRainBtn");
+  const gridShutterBtn = document.getElementById("gridShutterBtn");
+  const gridRepairBtn = document.getElementById("gridRepairBtn");
+  const presetBtns = [...document.querySelectorAll(".preset-btn")];
+  const gridSigBtns = [...document.querySelectorAll(".grid-sig-btn")];
   const modelGrid = document.getElementById("modelGrid");
   const plateId = document.getElementById("plateId");
   const unitDesc = document.getElementById("unitDesc");
@@ -1105,6 +1631,10 @@
     b.addEventListener("click", () => selectUnit(u.id, true));
     modelGrid.appendChild(b);
     modelBtns.set(u.id, b);
+    const opt = document.createElement("option");
+    opt.value = u.id;
+    opt.textContent = u.name + " (" + u.sub + ")";
+    gridModelSel.appendChild(opt);
   }
   const modeBtns = [...document.querySelectorAll(".mode-btn")];
   modeBtns.forEach(b => b.addEventListener("click", () => selectMode(b.dataset.mode, true)));
@@ -1127,12 +1657,33 @@
   }
 
   function pulseWave(duty) {
+    const key = String(Math.round(duty * 100));
+    if (waveCache.has(key)) return waveCache.get(key);
     const H = 48, real = new Float32Array(H + 1), imag = new Float32Array(H + 1);
     for (let n = 1; n <= H; n++) {
       const a = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
       real[n] = a / (1 + Math.pow(n / 22, 2));
     }
-    return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    const w = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    waveCache.set(key, w);
+    return w;
+  }
+  function clipCurve(drive) {
+    const key = String(Math.round(drive * 10));
+    if (clipCache.has(key)) return clipCache.get(key);
+    const c = shaperCurve(x => Math.tanh(drive * x) / Math.tanh(drive));
+    clipCache.set(key, c);
+    return c;
+  }
+  function onsetOf(buf) {
+    const d = buf.getChannelData(0);
+    let pk = 0;
+    for (let i = 0; i < d.length; i += 8) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
+    const th = pk * 0.035;
+    for (let i = 0; i < d.length; i += 4) {
+      if (Math.abs(d[i]) > th) return Math.max(0, i / buf.sampleRate - 0.02);
+    }
+    return 0;
   }
   function noiseBuf(sec, lpCoef) {
     const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate);
@@ -1290,6 +1841,38 @@
     N.dry.connect(N.sirenVol); N.wet.connect(N.sirenVol);
     N.sirenVol.connect(N.worldLp);
     N.rainG.connect(N.worldLp);
+
+    // City Grid shared master bus, 3-tap skyline echo and bomb blast bus
+    sharedAmpCurve = ampCurve();
+    sharedNoise = noiseBuf(4.5, 0.80);
+    N.gridMaster = new GainNode(ctx, { gain: G.vol });
+    N.gridEchoIn = new GainNode(ctx, { gain: 0.44 });
+    N.gridEchoSum = new GainNode(ctx, { gain: 1 });
+    for (const ms of [0.174, 0.129, 0.043]) {
+      const d = new DelayNode(ctx, { maxDelayTime: 1, delayTime: ms });
+      const fb = new GainNode(ctx, { gain: 0.62 });
+      N.gridEchoIn.connect(d); d.connect(fb).connect(d); d.connect(N.gridEchoSum);
+    }
+    N.gridEchoLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 2150, Q: 0.45 });
+    N.gridEchoOut = new GainNode(ctx, { gain: 0.56 });
+    N.gridEchoSum.connect(N.gridEchoLp).connect(N.gridEchoOut).connect(N.gridMaster);
+    N.gridMaster.connect(N.worldLp);
+
+    N.blastBus = new GainNode(ctx, { gain: 0.96 });
+    N.blastBus.connect(N.worldLp);
+
+    // Real recorded thunder buffers pitched down for authentic artillery/bomb shockwaves
+    fetch("/audio/thunder2.mp3")
+      .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(ab => ctx.decodeAudioData(ab))
+      .then(b => { boomOff = onsetOf(b); boomBuf = b; })
+      .catch(() => {});
+    fetch("/audio/thunder3.mp3")
+      .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(ab => ctx.decodeAudioData(ab))
+      .then(b => { rollOff = onsetOf(b); rollBuf = b; })
+      .catch(() => {});
+
     N.worldLp.connect(N.worldG).connect(N.comp).connect(N.ana).connect(ctx.destination);
 
     built = true;
@@ -1297,6 +1880,7 @@
     applyDistance();
     applyShutter();
     applyRain();
+    for (const tw of G.towers) ensureTowerVoice(tw);
   }
 
   function applyUnitAudio() {
@@ -1370,6 +1954,519 @@
   function applyRain() {
     if (!built || !N.rainG) return;
     N.rainG.gain.setTargetAtTime(S.rainOn ? 0.14 : 0, ctx.currentTime, 0.45);
+  }
+  function toggleRain() {
+    S.rainOn = !S.rainOn;
+    rainBtn.setAttribute("aria-pressed", String(S.rainOn));
+    gridRainBtn.setAttribute("aria-pressed", String(S.rainOn));
+    if (built) { applyRain(); playClack(S.rainOn); }
+  }
+  function toggleShutter() {
+    S.shutter = !S.shutter;
+    shutterBtn.setAttribute("aria-pressed", String(S.shutter));
+    gridShutterBtn.setAttribute("aria-pressed", String(S.shutter));
+    if (built) { applyShutter(); playClack(S.shutter); }
+  }
+
+  /* ==================== CITY GRID SPATIAL ENGINE ==================== */
+  function unitSpecById(id) { return UNITS.find(u => u.id === id) || UNITS[0]; }
+
+  function towerRpsNow(tw) {
+    if (!tw.v) return 0;
+    const dt = (performance.now() - tw.simT) / 1000;
+    return tw.simTarget + (tw.simRps - tw.simTarget) * Math.exp(-dt / Math.max(0.02, tw.simTau));
+  }
+  function setTowerRps(tw, target, tau, delaySec) {
+    if (!built || !tw.v || !tw.v.rps) return;
+    const d = Math.max(0, delaySec || 0);
+    const t = ctx.currentTime + d;
+    const cur = towerRpsNow(tw);
+    tw.v.rps.offset.cancelScheduledValues(ctx.currentTime);
+    if (d > 0.01) tw.v.rps.offset.setValueAtTime(cur, t);
+    else tw.v.rps.offset.setValueAtTime(cur, ctx.currentTime);
+    tw.v.rps.offset.setTargetAtTime(target, t, Math.max(0.02, tau));
+    tw.simRps = cur; tw.simTarget = target; tw.simT = performance.now() + d * 1000; tw.simTau = Math.max(0.02, tau);
+  }
+
+  function disposeTowerVoice(tw) {
+    const v = tw.v;
+    if (!v) return;
+    tw.v = null;
+    try {
+      const t = ctx ? ctx.currentTime : 0;
+      if (v.dry) v.dry.gain.setTargetAtTime(0, t, 0.03);
+      if (v.wetSend) v.wetSend.gain.setTargetAtTime(0, t, 0.03);
+      setTimeout(() => {
+        for (const s of v.stops) { try { s.stop(); } catch (e) {} }
+        for (const nd of v.nodes) { try { nd.disconnect(); } catch (e) {} }
+      }, 180);
+    } catch (e) {}
+  }
+
+  function ensureTowerVoice(tw) {
+    if (!built) return;
+    const u = unitSpecById(tw.unitId);
+    if (tw.v && tw.v.unitId === u.id) return;
+    if (tw.v) disposeTowerVoice(tw);
+
+    const nodes = [], stops = [];
+    const reg = n => { nodes.push(n); return n; };
+    const regS = s => { nodes.push(s); stops.push(s); return s; };
+
+    const hp = reg(new BiquadFilterNode(ctx, { type: "highpass", frequency: u.hp, Q: 0.7 }));
+    const pk1 = reg(new BiquadFilterNode(ctx, { type: "peaking", frequency: u.pk1[0], Q: u.pk1[1], gain: u.pk1[2] }));
+    const rotLp = reg(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 4200, Q: 0.6 }));
+    const dir = reg(new GainNode(ctx, { gain: 0.9 }));
+    const dop = reg(new DelayNode(ctx, { maxDelayTime: 0.14, delayTime: 0.024 }));
+    const airLp = reg(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 7000, Q: 0.5 }));
+    const pan = reg(new StereoPannerNode(ctx, { pan: 0 }));
+    const dry = reg(new GainNode(ctx, { gain: 0 }));
+    const wetSend = reg(new GainNode(ctx, { gain: 0 }));
+
+    hp.connect(pk1).connect(rotLp).connect(dir).connect(dop).connect(airLp).connect(pan);
+    pan.connect(dry).connect(N.gridMaster);
+    pan.connect(wetSend).connect(N.gridEchoIn);
+
+    const v = { unitId: u.id, nodes, stops, hp, pk1, rotLp, dir, dop, airLp, pan, dry, wetSend };
+
+    if (u.electronic) {
+      v.eOsc1 = regS(new OscillatorNode(ctx, { type: "sawtooth", frequency: 600 }));
+      v.eOsc2 = regS(new OscillatorNode(ctx, { type: "triangle", frequency: 300 }));
+      v.eLp = reg(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 1900, Q: 0.9 }));
+      v.eG1 = reg(new GainNode(ctx, { gain: 0.72 }));
+      v.eG2 = reg(new GainNode(ctx, { gain: 0.28 }));
+      v.eVca = reg(new GainNode(ctx, { gain: 0 }));
+      v.eOsc1.detune.value = tw.detune;
+      v.eOsc2.detune.value = tw.detune;
+      v.eOsc1.connect(v.eG1).connect(v.eLp);
+      v.eOsc2.connect(v.eG2).connect(v.eLp);
+      v.eLp.connect(v.eVca).connect(hp);
+      v.eOsc1.start(); v.eOsc2.start();
+    } else {
+      v.rps = regS(new ConstantSourceNode(ctx, { offset: 0 })); v.rps.start();
+      v.g1 = reg(new GainNode(ctx, { gain: u.va }));
+      v.g2 = reg(new GainNode(ctx, { gain: u.vb }));
+      v.rps.connect(v.g1); v.rps.connect(v.g2);
+
+      const wave = pulseWave(u.duty);
+      v.o1 = regS(new OscillatorNode(ctx, { frequency: 0 })); v.o1.setPeriodicWave(wave); v.o1.detune.value = tw.detune;
+      v.o2 = regS(new OscillatorNode(ctx, { frequency: 0 })); v.o2.setPeriodicWave(wave); v.o2.detune.value = -tw.detune * 0.8;
+      v.g1.connect(v.o1.frequency); v.g2.connect(v.o2.frequency);
+      v.m1 = reg(new GainNode(ctx, { gain: u.vb > 0 ? u.m1 : 0.95 }));
+      v.m2 = reg(new GainNode(ctx, { gain: u.vb > 0 ? u.m2 : 0 }));
+      v.mix = reg(new GainNode(ctx, { gain: 1 }));
+      v.o1.connect(v.m1).connect(v.mix);
+      v.o2.connect(v.m2).connect(v.mix);
+      v.o1.start(); v.o2.start();
+
+      v.clip = reg(new WaveShaperNode(ctx, { curve: clipCurve(u.clipDrive), oversample: "2x" }));
+      v.rpsNorm = reg(new GainNode(ctx, { gain: 1 / Math.max(40, u.rpsFull * 1.35) }));
+      v.ampSig = reg(new WaveShaperNode(ctx, { curve: sharedAmpCurve }));
+      v.vca = reg(new GainNode(ctx, { gain: 0 }));
+      v.rps.connect(v.rpsNorm).connect(v.ampSig).connect(v.vca.gain);
+      v.mix.connect(v.clip).connect(v.vca).connect(hp);
+
+      if (u.blowerTone > 0) {
+        v.rootsOsc = regS(new OscillatorNode(ctx, { type: "sawtooth", frequency: u.blowerTone }));
+        v.rootsLp = reg(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 240, Q: 1.5 }));
+        v.rootsG = reg(new GainNode(ctx, { gain: 0 }));
+        v.rootsOsc.connect(v.rootsLp).connect(v.rootsG).connect(dir);
+        v.rootsOsc.start();
+      }
+      if (u.v8 > 0) {
+        v.v8a = regS(new OscillatorNode(ctx, { type: "sawtooth", frequency: 38 }));
+        v.v8b = regS(new OscillatorNode(ctx, { type: "sawtooth", frequency: 76.4 }));
+        v.v8Lp = reg(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 195, Q: 1.8 }));
+        v.v8G = reg(new GainNode(ctx, { gain: 0 }));
+        v.v8a.connect(v.v8Lp); v.v8b.connect(v.v8Lp); v.v8Lp.connect(v.v8G).connect(dir);
+        v.v8a.start(); v.v8b.start();
+      }
+    }
+
+    tw.v = v;
+    tw.simRps = 0; tw.simTarget = 0; tw.simT = performance.now(); tw.simTau = 1;
+  }
+
+  function applyTowerPower(tw, on, useStagger) {
+    if (!built) return;
+    ensureTowerVoice(tw);
+    const u = unitSpecById(tw.unitId);
+    const alive = on && !tw.dead;
+    const distM = Math.max(120, Math.hypot(tw.x, tw.y) * 1000);
+    const delay = (alive && useStagger) ? (tw.relayDelay + Math.min(0.65, distM / 343 * 0.28)) : 0;
+    tw.phaseT = performance.now() + delay * 1000;
+    tw.attackPhase = "up";
+    tw.hiloHigh = true;
+    tw.hiloT = tw.phaseT;
+    tw.modPhase = tw.relayDelay * 2.1;
+
+    if (u.electronic) {
+      if (!alive && tw.v && tw.v.eVca) tw.v.eVca.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+    } else {
+      if (alive) {
+        const cold = towerRpsNow(tw) < 3;
+        setTowerRps(tw, u.rpsFull, cold ? u.spinUp : Math.min(1.5, u.spinUp * 0.45), delay);
+        if (G.sig !== "hilo" && tw.v) {
+          tw.v.m1.gain.setTargetAtTime(u.vb > 0 ? u.m1 : 0.95, ctx.currentTime, 0.05);
+          tw.v.m2.gain.setTargetAtTime(u.vb > 0 ? u.m2 : 0, ctx.currentTime, 0.05);
+        }
+      } else {
+        setTowerRps(tw, 0, u.spinDown, 0);
+      }
+    }
+  }
+
+  function applyGridPower(on) {
+    if (!built) buildAudio();
+    if (ctx.state !== "running") ctx.resume();
+    G.powered = on;
+    for (const tw of G.towers) applyTowerPower(tw, on, true);
+    gridBreakerBtn.setAttribute("aria-pressed", String(on));
+    syncGridUi();
+  }
+
+  /* ---- Authentic Bomb Strikes: Doppler whistle -> flash + tower kill -> speed-of-sound shockwave ---- */
+  function playTowerArcKill(tw) {
+    if (!built || !ctx) return;
+    const distM = Math.max(120, Math.hypot(tw.x, tw.y) * 1000);
+    const delay = Math.min(3.5, distM / 343) * 0.35;
+    const t0 = ctx.currentTime + delay;
+    const att = Math.min(0.6, Math.pow(300 / distM, 0.75)) * 0.45;
+    const src = new AudioBufferSourceNode(ctx, { buffer: sharedNoise });
+    const bp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 1900, Q: 3.5 });
+    const g = new GainNode(ctx, { gain: 0.0001 });
+    const p = new StereoPannerNode(ctx, { pan: Math.max(-0.92, Math.min(0.92, tw.x / 2.2)) });
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.01, att), t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.11);
+    src.connect(bp).connect(g).connect(p).connect(N.blastBus);
+    src.start(t0, Math.random() * 2); src.stop(t0 + 0.14);
+  }
+
+  function playBombWhistle(bx, by, dur) {
+    if (!built || !ctx) return;
+    const distM = Math.max(150, Math.hypot(bx, by) * 1000);
+    const att = Math.min(1, Math.pow(420 / distM, 0.8));
+    const t0 = ctx.currentTime + 0.01;
+    const pan = new StereoPannerNode(ctx, { pan: Math.max(-0.92, Math.min(0.92, bx / 2.2)) });
+    pan.connect(N.blastBus);
+
+    // Subtle descending Doppler whistle
+    const osc = new OscillatorNode(ctx, { type: "sine", frequency: 1180 + Math.random() * 240 });
+    osc.frequency.exponentialRampToValueAtTime(410 + Math.random() * 90, t0 + dur);
+    const og = new GainNode(ctx, { gain: 0.0001 });
+    og.gain.setValueAtTime(0.0001, t0);
+    og.gain.exponentialRampToValueAtTime(0.042 * att, t0 + dur * 0.72);
+    og.gain.exponentialRampToValueAtTime(0.0002, t0 + dur);
+    osc.connect(og).connect(pan);
+    osc.start(t0); osc.stop(t0 + dur + 0.04);
+
+    // Filtered falling air rush
+    const ns = new AudioBufferSourceNode(ctx, { buffer: sharedNoise, loop: true });
+    const bp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 1650, Q: 6.5 });
+    bp.frequency.exponentialRampToValueAtTime(520, t0 + dur);
+    const ng = new GainNode(ctx, { gain: 0.0001 });
+    ng.gain.setValueAtTime(0.0001, t0);
+    ng.gain.exponentialRampToValueAtTime(0.08 * att, t0 + dur * 0.8);
+    ng.gain.exponentialRampToValueAtTime(0.0002, t0 + dur);
+    ns.connect(bp).connect(ng).connect(pan);
+    ns.start(t0, Math.random() * 2); ns.stop(t0 + dur + 0.04);
+  }
+
+  function playBombDetonation(bx, by, delaySec) {
+    if (!built || !ctx) return;
+    const distM = Math.max(120, Math.hypot(bx, by) * 1000);
+    const att = Math.min(1.15, Math.pow(390 / distM, 0.72));
+    const airCut = Math.max(250, Math.min(4600, 5400 * Math.pow(240 / distM, 0.82)));
+    const t0 = ctx.currentTime + Math.max(0.02, delaySec);
+
+    const pan = new StereoPannerNode(ctx, { pan: Math.max(-0.92, Math.min(0.92, bx / 2.2)) });
+    const air = new BiquadFilterNode(ctx, { type: "lowpass", frequency: airCut, Q: 0.55 });
+    const echoSend = new GainNode(ctx, { gain: Math.min(0.75, 0.2 + (distM / 2500) * 0.55) });
+    air.connect(pan);
+    pan.connect(N.blastBus);
+    pan.connect(echoSend).connect(N.gridEchoIn);
+
+    // Layer A: Real recorded thunder2 pitched down for gut-punch artillery concussion
+    if (boomBuf) {
+      const s1 = new AudioBufferSourceNode(ctx, { buffer: boomBuf, playbackRate: 0.44 + Math.random() * 0.10 });
+      const lp1 = new BiquadFilterNode(ctx, { type: "lowpass", frequency: Math.min(airCut, 300), Q: 0.65 });
+      const g1 = new GainNode(ctx, { gain: 0.95 * att });
+      g1.gain.setValueAtTime(0.95 * att, t0 + 1.8);
+      g1.gain.exponentialRampToValueAtTime(0.0008, t0 + 6.4);
+      s1.connect(lp1).connect(g1).connect(air);
+      s1.start(t0, boomOff); s1.stop(t0 + 6.5);
+
+      // Mid-range blast body so laptop/phone speakers feel the punch
+      const s2 = new AudioBufferSourceNode(ctx, { buffer: boomBuf, playbackRate: 0.76 + Math.random() * 0.14 });
+      const bp2 = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 480, Q: 0.75 });
+      const g2 = new GainNode(ctx, { gain: 0.72 * att });
+      g2.gain.setValueAtTime(0.72 * att, t0 + 0.45);
+      g2.gain.exponentialRampToValueAtTime(0.0008, t0 + 2.8);
+      s2.connect(bp2).connect(g2).connect(air);
+      s2.start(t0, boomOff); s2.stop(t0 + 2.9);
+    }
+
+    // Layer B: Real recorded thunder3 pitched down for rolling canyon shockwave tail
+    if (rollBuf) {
+      const at = t0 + 0.22;
+      const r1 = new AudioBufferSourceNode(ctx, { buffer: rollBuf, playbackRate: 0.54 + Math.random() * 0.10 });
+      const rlp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 210, Q: 0.6 });
+      const rg = new GainNode(ctx, { gain: 0.62 * att });
+      rg.gain.setValueAtTime(0.62 * att, at + 1.8);
+      rg.gain.exponentialRampToValueAtTime(0.0008, at + 6.4);
+      r1.connect(rlp).connect(rg).connect(air);
+      r1.start(at, rollOff); r1.stop(at + 6.5);
+    }
+
+    // Layer C: Sub-bass pressure wave (54 -> 21 Hz)
+    const sub = new OscillatorNode(ctx, { type: "sine", frequency: 54 });
+    sub.frequency.setValueAtTime(54, t0);
+    sub.frequency.exponentialRampToValueAtTime(21, t0 + 2.1);
+    const sg = new GainNode(ctx, { gain: 0.0001 });
+    sg.gain.setValueAtTime(0.0001, t0);
+    sg.gain.exponentialRampToValueAtTime(0.32 * att, t0 + 0.03);
+    sg.gain.exponentialRampToValueAtTime(0.0004, t0 + 2.6);
+    sub.connect(sg).connect(pan);
+    sub.start(t0); sub.stop(t0 + 2.7);
+
+    // Layer D: Initial impact crack + double city-block reflection
+    for (const [d, v] of [[0, 1.0], [0.14, 0.44]]) {
+      const at = t0 + d;
+      const ck = new AudioBufferSourceNode(ctx, { buffer: sharedNoise });
+      const cf = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 680, Q: 0.75 });
+      const cg = new GainNode(ctx, { gain: 0.0001 });
+      cg.gain.setValueAtTime(0.0001, at);
+      cg.gain.exponentialRampToValueAtTime(0.58 * att * v, at + 0.004);
+      cg.gain.exponentialRampToValueAtTime(0.0004, at + 0.34);
+      ck.connect(cf).connect(cg).connect(air);
+      ck.start(at, Math.random() * 2.5); ck.stop(at + 0.38);
+    }
+
+    // Layer E: Low rumble floor (guarantees solid explosion even before MP3s decode)
+    const rum = new AudioBufferSourceNode(ctx, { buffer: sharedNoise });
+    const rlp2 = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 120, Q: 0.7 });
+    const rg2 = new GainNode(ctx, { gain: 0.0001 });
+    const rumGain = (boomBuf ? 0.45 : 0.95) * att;
+    rg2.gain.setValueAtTime(0.0001, t0);
+    rg2.gain.exponentialRampToValueAtTime(rumGain, t0 + 0.06);
+    rg2.gain.exponentialRampToValueAtTime(0.0004, t0 + 3.8);
+    rum.connect(rlp2).connect(rg2).connect(pan);
+    rum.start(t0, Math.random() * 1.5); rum.stop(t0 + 3.9);
+
+    // Layer F: Close-hit shelter shutter rattle + subtle map tremor (< 1.1 km)
+    if (distM < 1100) {
+      const near = 1 - distM / 1100;
+      for (const [d, v] of [[0.04, 1], [0.13, 0.7], [0.24, 0.45], [0.40, 0.25]]) {
+        const at = t0 + d;
+        const s = new AudioBufferSourceNode(ctx, { buffer: sharedNoise });
+        const f = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 1180 * (0.92 + Math.random() * 0.16), Q: 11 });
+        const g = new GainNode(ctx, { gain: 0.0001 });
+        g.gain.setValueAtTime(0.09 * near * v, at);
+        g.gain.exponentialRampToValueAtTime(0.0003, at + 0.24);
+        s.connect(f).connect(g).connect(N.blastBus);
+        s.start(at, Math.random() * 2); s.stop(at + 0.26);
+      }
+      setTimeout(() => { G.shake = Math.max(G.shake, 7 * near); }, Math.round(delaySec * 1000));
+    }
+  }
+
+  function triggerBombStrike(manual) {
+    if (!built) buildAudio();
+    if (ctx.state !== "running") ctx.resume();
+    let bx, by;
+    const live = G.towers.filter(t => !t.dead);
+    const bias = manual ? 0.74 : 0.44;
+    if (live.length && Math.random() < bias) {
+      const pick = live[Math.floor(Math.random() * live.length)];
+      const a = Math.random() * Math.PI * 2;
+      const off = Math.random() * 0.34;
+      bx = pick.x + Math.cos(a) * off;
+      by = pick.y + Math.sin(a) * off;
+    } else {
+      const a = Math.random() * Math.PI * 2;
+      const r = 0.32 + Math.random() * (GRID_RANGE - 0.55);
+      bx = Math.cos(a) * r;
+      by = Math.sin(a) * r;
+    }
+    const d = Math.hypot(bx, by);
+    if (d > GRID_RANGE - 0.1) { bx *= (GRID_RANGE - 0.1) / d; by *= (GRID_RANGE - 0.1) / d; }
+
+    const whistleDur = 0.95 + Math.random() * 0.35;
+    playBombWhistle(bx, by, whistleDur);
+    const now = performance.now();
+    G.incoming.push({ x: bx, y: by, t0: now, impactAt: now + whistleDur * 1000 });
+  }
+
+  function detonateStrike(bx, by) {
+    const now = performance.now();
+    const distM = Math.max(120, Math.hypot(bx, by) * 1000);
+    const soundDelay = Math.min(4.2, distM / 343);
+    G.blasts.push({ x: bx, y: by, t0: now, soundDelay });
+    G.craters.push({ x: bx, y: by });
+    if (G.craters.length > 14) G.craters.shift();
+
+    playBombDetonation(bx, by, soundDelay);
+
+    // Disable any siren caught within 480 m of impact; mechanical units coast down to silence
+    let killed = false;
+    for (const tw of G.towers) {
+      if (!tw.dead && Math.hypot(tw.x - bx, tw.y - by) <= 0.48) {
+        tw.dead = true;
+        killed = true;
+        playTowerArcKill(tw);
+        applyTowerPower(tw, false, false);
+      }
+    }
+    if (killed) syncGridUi();
+  }
+
+  function addGridTower(unitId, x, y, rpmOverride) {
+    if (G.towers.length >= 8) return null;
+    const u = unitSpecById(unitId);
+    const rpm = (rpmOverride !== undefined && rpmOverride !== null) ? rpmOverride : u.rotRpm;
+    const tw = {
+      uid: G.nextUid++,
+      unitId: u.id,
+      x: Math.round(x * 20) / 20,
+      y: Math.round(y * 20) / 20,
+      rpm,
+      angle: Math.random() * Math.PI * 2,
+      angVel: 0,
+      dead: false,
+      detune: (Math.random() - 0.5) * 9,
+      relayDelay: 0.12 + G.towers.length * 0.16 + Math.random() * 0.18,
+      prevDist: Math.hypot(x, y),
+      radialVel: 0,
+      lastWaveAt: 0,
+      simRps: 0, simTarget: 0, simT: performance.now(), simTau: 1,
+      phaseT: performance.now(), attackPhase: "up", hiloHigh: true, hiloT: performance.now(), modPhase: 0,
+      v: null
+    };
+    G.towers.push(tw);
+    G.selectedUid = tw.uid;
+    if (built) {
+      ensureTowerVoice(tw);
+      if (G.powered) applyTowerPower(tw, true, false);
+    }
+    return tw;
+  }
+
+  function loadGridPreset(key, silent) {
+    for (const tw of G.towers) disposeTowerVoice(tw);
+    G.towers = [];
+    G.craters = [];
+    G.incoming = [];
+    G.blasts = [];
+    G.waves = [];
+    G.preset = key;
+    const list = GRID_PRESETS[key] || [];
+    for (const item of list) addGridTower(item.id, item.x, item.y, item.rpm);
+    G.selectedUid = G.towers.length ? G.towers[0].uid : null;
+    if (!silent && built) playClack(true);
+    syncGridUi();
+  }
+
+  function encodeGridParam() {
+    return G.towers.map(tw => {
+      const x = tw.x.toFixed(2).replace(/\.?0+$/, "") || "0";
+      const y = tw.y.toFixed(2).replace(/\.?0+$/, "") || "0";
+      const r = tw.rpm.toFixed(1).replace(/\.0$/, "");
+      return tw.unitId + ":" + x + "," + y + "," + r;
+    }).join(";");
+  }
+
+  function decodeGridParam(str) {
+    if (!str) return false;
+    const parts = str.split(";").slice(0, 8);
+    const parsed = [];
+    for (const p of parts) {
+      const [id, rest] = p.split(":");
+      if (!id || !rest || !UNITS.some(u => u.id === id)) continue;
+      const [xs, ys, rs] = rest.split(",");
+      let x = parseFloat(xs), y = parseFloat(ys);
+      let rpm = parseFloat(rs);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const d = Math.hypot(x, y);
+      if (d > GRID_RANGE) { x *= GRID_RANGE / d; y *= GRID_RANGE / d; }
+      if (!Number.isFinite(rpm)) rpm = unitSpecById(id).rotRpm;
+      rpm = Math.max(0, Math.min(8, Math.round(rpm * 2) / 2));
+      parsed.push({ id, x, y, rpm });
+    }
+    if (!parsed.length) return false;
+    for (const tw of G.towers) disposeTowerVoice(tw);
+    G.towers = [];
+    G.craters = [];
+    G.preset = "";
+    for (const item of parsed) addGridTower(item.id, item.x, item.y, item.rpm);
+    G.selectedUid = G.towers[0].uid;
+    syncGridUi();
+    return true;
+  }
+
+  function syncGridUi() {
+    presetBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === G.preset)));
+    gridSigBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.gsig === G.sig)));
+
+    const total = G.towers.length;
+    const alive = G.towers.filter(t => !t.dead).length;
+    gridOnlinePill.textContent = alive + " / " + total + " ONLINE";
+    gridOnlinePill.classList.toggle("damaged", alive < total);
+
+    if (G.sig === "growl") {
+      gridBreakerLabel.textContent = G.growlHeld ? "ALL MOTORS ENGAGED" : "HOLD TO GROWL ALL";
+      gridBreakerSub.textContent = "Hold button or Spacebar to bump all online sirens";
+    } else {
+      gridBreakerLabel.textContent = G.powered ? "CUT BREAKER (ALL LIVE)" : "PULL BREAKER (SOUND ALL)";
+      gridBreakerSub.textContent = G.powered ? "Spacebar cuts all towers · Drag dots live for Doppler" : "Click here or press Space to fire the whole city";
+    }
+    gridBreakerBtn.setAttribute("aria-pressed", String(G.powered));
+
+    autoBombsBtn.setAttribute("aria-pressed", String(G.autoBombs));
+    autoBombsBtn.textContent = "RANDOM BOMBS: " + (G.autoBombs ? "ON" : "OFF");
+
+    const tw = G.towers.find(t => t.uid === G.selectedUid);
+    const idx = tw ? G.towers.indexOf(tw) + 1 : 0;
+    if (!tw) {
+      gridSelTitle.textContent = total ? "SELECT A TOWER ON THE MAP" : "EMPTY CITY GRID";
+      gridSelTitle.classList.remove("lost");
+      gridSelMeta.textContent = "Click anywhere inside the 2.5 km map to place a siren (up to 8).";
+      gridRemoveBtn.hidden = true;
+      gridModelSel.disabled = true;
+      gridRpmRange.disabled = true;
+      gridRpmVal.textContent = "--";
+    } else {
+      gridRemoveBtn.hidden = false;
+      gridModelSel.disabled = false;
+      gridRpmRange.disabled = false;
+      gridSelTitle.textContent = "TOWER #" + idx + " · " + (tw.dead ? "OFFLINE (HIT)" : "ONLINE");
+      gridSelTitle.classList.toggle("lost", tw.dead);
+      const distKm = Math.hypot(tw.x, tw.y).toFixed(2);
+      const panPct = Math.round(Math.max(-1, Math.min(1, tw.x / 2.2)) * 100);
+      const panStr = panPct === 0 ? "Center" : (panPct > 0 ? "R " + panPct + "%" : "L " + Math.abs(panPct) + "%");
+      const sx = (tw.x >= 0 ? "+" : "") + tw.x.toFixed(1);
+      const sy = (tw.y >= 0 ? "+" : "") + tw.y.toFixed(1);
+      gridSelMeta.textContent = "Pos (" + sx + ", " + sy + ") km · Dist " + distKm + " km · Pan " + panStr;
+      gridModelSel.value = tw.unitId;
+      gridRpmRange.value = String(tw.rpm);
+      gridRpmVal.textContent = tw.rpm <= 0.05 ? "0 RPM (Stationary)" : tw.rpm.toFixed(1) + " RPM";
+    }
+  }
+
+  function setView(view, clicked) {
+    if (view !== "single" && view !== "grid") return;
+    if (S.view === view) return;
+    S.view = view;
+    const isGrid = view === "grid";
+    tabSingle.setAttribute("aria-selected", String(!isGrid));
+    tabGrid.setAttribute("aria-selected", String(isGrid));
+    singlePanel.hidden = isGrid;
+    gridPanel.hidden = !isGrid;
+    if (isGrid && powered) { growlHeld = false; applyPower(false); }
+    if (!isGrid && G.powered) { G.growlHeld = false; G.autoBombs = false; applyGridPower(false); }
+    if (clicked && built) playClack(true);
+    syncUi();
+    syncGridUi();
   }
 
   function syncUi() {
@@ -1516,16 +2613,232 @@
     if (built) playClack(S.rotateOn);
     syncUi();
   });
-  rainBtn.addEventListener("click", () => {
-    S.rainOn = !S.rainOn;
-    rainBtn.setAttribute("aria-pressed", String(S.rainOn));
-    if (built) { applyRain(); playClack(S.rainOn); }
+  rainBtn.addEventListener("click", toggleRain);
+  shutterBtn.addEventListener("click", toggleShutter);
+  gridRainBtn.addEventListener("click", toggleRain);
+  gridShutterBtn.addEventListener("click", toggleShutter);
+
+  tabSingle.addEventListener("click", () => setView("single", true));
+  tabGrid.addEventListener("click", () => setView("grid", true));
+
+  presetBtns.forEach(b => b.addEventListener("click", () => loadGridPreset(b.dataset.preset, false)));
+  gridSigBtns.forEach(b => b.addEventListener("click", () => {
+    G.sig = b.dataset.gsig;
+    if (G.sig === "growl" && G.powered) { G.growlHeld = false; applyGridPower(false); }
+    else if (G.powered) { applyGridPower(true); }
+    if (built) playClack(true);
+    syncGridUi();
+  }));
+
+  gridBreakerBtn.addEventListener("pointerdown", e => {
+    if (G.sig !== "growl") return;
+    e.preventDefault();
+    G.growlHeld = true;
+    if (!built) buildAudio();
+    if (ctx.state !== "running") ctx.resume();
+    playClack(true);
+    applyGridPower(true);
   });
-  shutterBtn.addEventListener("click", () => {
-    S.shutter = !S.shutter;
-    shutterBtn.setAttribute("aria-pressed", String(S.shutter));
-    if (built) { applyShutter(); playClack(S.shutter); }
+  function releaseGridGrowl() {
+    if (!G.growlHeld) return;
+    G.growlHeld = false;
+    if (built) playClack(false);
+    applyGridPower(false);
+  }
+  window.addEventListener("pointerup", releaseGridGrowl);
+  window.addEventListener("pointercancel", releaseGridGrowl);
+  gridBreakerBtn.addEventListener("click", () => {
+    if (G.sig === "growl") return;
+    const next = !G.powered;
+    if (!built) buildAudio();
+    if (ctx.state !== "running") ctx.resume();
+    playClack(next);
+    applyGridPower(next);
   });
+
+  gridModelSel.addEventListener("change", () => {
+    const tw = G.towers.find(t => t.uid === G.selectedUid);
+    if (!tw) return;
+    const u = unitSpecById(gridModelSel.value);
+    tw.unitId = u.id;
+    tw.rpm = u.rotRpm;
+    G.preset = "";
+    if (built) {
+      ensureTowerVoice(tw);
+      if (G.powered && !tw.dead) applyTowerPower(tw, true, false);
+      playClack(true);
+    }
+    syncGridUi();
+  });
+  gridRpmRange.addEventListener("input", () => {
+    const tw = G.towers.find(t => t.uid === G.selectedUid);
+    if (!tw) return;
+    tw.rpm = Number(gridRpmRange.value);
+    G.preset = "";
+    syncGridUi();
+  });
+  gridRemoveBtn.addEventListener("click", () => {
+    const idx = G.towers.findIndex(t => t.uid === G.selectedUid);
+    if (idx < 0) return;
+    disposeTowerVoice(G.towers[idx]);
+    G.towers.splice(idx, 1);
+    G.selectedUid = G.towers.length ? G.towers[Math.max(0, idx - 1)].uid : null;
+    G.preset = "";
+    if (built) playClack(false);
+    syncGridUi();
+  });
+  gridVolRange.addEventListener("input", () => {
+    G.vol = Number(gridVolRange.value) / 100;
+    gridVolVal.textContent = gridVolRange.value + "%";
+    if (built && N.gridMaster) N.gridMaster.gain.setTargetAtTime(G.vol, ctx.currentTime, 0.04);
+  });
+  autoBombsBtn.addEventListener("click", () => {
+    G.autoBombs = !G.autoBombs;
+    if (G.autoBombs) {
+      if (!built) buildAudio();
+      if (ctx.state !== "running") ctx.resume();
+      G.nextBombAt = performance.now() + 3500;
+    }
+    if (built) playClack(G.autoBombs);
+    syncGridUi();
+  });
+  dropBombBtn.addEventListener("click", () => triggerBombStrike(true));
+  gridRepairBtn.addEventListener("click", () => {
+    G.craters = [];
+    for (const tw of G.towers) {
+      if (tw.dead) {
+        tw.dead = false;
+        if (G.powered && built) applyTowerPower(tw, true, true);
+      }
+    }
+    if (built) playClack(true);
+    syncGridUi();
+  });
+
+  const canFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled || benchEl.requestFullscreen || benchEl.webkitRequestFullscreen);
+  if (!canFs) { gridFsBtn.hidden = true; topFsBtn.hidden = true; }
+  function syncFsBtn() {
+    const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    gridFsLabel.textContent = active ? "EXIT" : "FULLSCREEN";
+    const sp = topFsBtn.querySelector("span");
+    if (sp) sp.textContent = active ? "Exit" : "Fullscreen";
+  }
+  function toggleGridFullscreen() {
+    if (!canFs) return;
+    const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (active) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } else {
+      if (benchEl.requestFullscreen) benchEl.requestFullscreen().catch(() => {});
+      else if (benchEl.webkitRequestFullscreen) benchEl.webkitRequestFullscreen();
+    }
+  }
+  topFsBtn.addEventListener("click", toggleGridFullscreen);
+  gridFsBtn.addEventListener("click", toggleGridFullscreen);
+  document.addEventListener("fullscreenchange", syncFsBtn);
+  document.addEventListener("webkitfullscreenchange", syncFsBtn);
+
+  let copyGridT = 0;
+  copyGridBtn.addEventListener("click", () => {
+    const q = new URLSearchParams();
+    q.set("grid", encodeGridParam());
+    if (G.sig !== "alert") q.set("sig", G.sig);
+    const url = "https://sirenfall.live/siren?" + q.toString();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
+    copyGridBtn.textContent = "COPIED";
+    clearTimeout(copyGridT);
+    copyGridT = setTimeout(() => { copyGridBtn.textContent = "COPY GRID LINK"; }, 1600);
+  });
+
+  // Interactive X/Y Grid Map pointer events (click to place, drag live for Doppler!)
+  function gridKmToPx(x, y) {
+    const cx = gridCanvas.width / 2, cy = gridCanvas.height / 2;
+    const sc = (gridCanvas.width * 0.435) / GRID_RANGE;
+    return { px: cx + x * sc, py: cy - y * sc, sc };
+  }
+  function gridPxToKm(px, py) {
+    const cx = gridCanvas.width / 2, cy = gridCanvas.height / 2;
+    const sc = (gridCanvas.width * 0.435) / GRID_RANGE;
+    let x = (px - cx) / sc, y = (cy - py) / sc;
+    const d = Math.hypot(x, y);
+    if (d > GRID_RANGE) { x *= GRID_RANGE / d; y *= GRID_RANGE / d; }
+    return { x: Math.round(x * 20) / 20, y: Math.round(y * 20) / 20 };
+  }
+  function gridEventPx(e) {
+    const r = gridCanvas.getBoundingClientRect();
+    return {
+      px: (e.clientX - r.left) * (gridCanvas.width / r.width),
+      py: (e.clientY - r.top) * (gridCanvas.height / r.height)
+    };
+  }
+  gridCanvas.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    const { px, py } = gridEventPx(e);
+    const idx = G.towers.findIndex(tw => {
+      const p = gridKmToPx(tw.x, tw.y);
+      return Math.hypot(p.px - px, p.py - py) < 34;
+    });
+    if (idx < 0) return;
+    disposeTowerVoice(G.towers[idx]);
+    G.towers.splice(idx, 1);
+    G.selectedUid = G.towers.length ? G.towers[Math.max(0, idx - 1)].uid : null;
+    G.preset = "";
+    if (built) playClack(false);
+    syncGridUi();
+  });
+  gridCanvas.addEventListener("pointerdown", e => {
+    if (e.button === 2) return;
+    const { px, py } = gridEventPx(e);
+    const hit = G.towers.find(tw => {
+      const p = gridKmToPx(tw.x, tw.y);
+      return Math.hypot(p.px - px, p.py - py) < 34;
+    });
+    if (hit) {
+      G.selectedUid = hit.uid;
+      G.dragging = hit;
+      gridCanvas.setPointerCapture(e.pointerId);
+      syncGridUi();
+      return;
+    }
+    if (G.towers.length >= 8) return;
+    const km = gridPxToKm(px, py);
+    if (Math.hypot(km.x, km.y) < 0.20) return;
+    // Anti-overlap guard: select nearby tower instead of stacking a duplicate on top of it
+    const near = G.towers.find(tw => Math.hypot(tw.x - km.x, tw.y - km.y) < 0.24);
+    if (near) {
+      G.selectedUid = near.uid;
+      syncGridUi();
+      return;
+    }
+    const sel = G.towers.find(t => t.uid === G.selectedUid);
+    const id = sel ? sel.unitId : "thunderbolt";
+    const tw = addGridTower(id, km.x, km.y);
+    if (tw) {
+      G.preset = "";
+      G.dragging = tw;
+      gridCanvas.setPointerCapture(e.pointerId);
+      if (built) playClack(true);
+      syncGridUi();
+    }
+  });
+  gridCanvas.addEventListener("pointermove", e => {
+    const { px, py } = gridEventPx(e);
+    const km = gridPxToKm(px, py);
+    const sx = (km.x >= 0 ? "+" : "") + km.x.toFixed(1);
+    const sy = (km.y >= 0 ? "+" : "") + km.y.toFixed(1);
+    gridCoords.textContent = "(" + sx + " km, " + sy + " km)";
+    if (G.dragging) {
+      if (Math.hypot(km.x, km.y) >= 0.14) {
+        G.dragging.x = km.x;
+        G.dragging.y = km.y;
+        G.preset = "";
+        syncGridUi();
+      }
+    }
+  });
+  gridCanvas.addEventListener("pointerup", () => { G.dragging = null; });
+  gridCanvas.addEventListener("pointercancel", () => { G.dragging = null; });
   let copyT = 0;
   copyLinkBtn.addEventListener("click", () => {
     const url = "https://sirenfall.live/siren" + (S.unit.id === "sirenfall" ? "" : "?siren=" + encodeURIComponent(S.unit.id));
@@ -1579,8 +2892,44 @@
   });
 
   window.addEventListener("keydown", e => {
+    if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
+      e.preventDefault();
+      toggleGridFullscreen();
+      return;
+    }
+    if ((e.code === "Delete" || e.code === "Backspace") && S.view === "grid" && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
+      const idx = G.towers.findIndex(t => t.uid === G.selectedUid);
+      if (idx >= 0) {
+        e.preventDefault();
+        disposeTowerVoice(G.towers[idx]);
+        G.towers.splice(idx, 1);
+        G.selectedUid = G.towers.length ? G.towers[Math.max(0, idx - 1)].uid : null;
+        G.preset = "";
+        if (built) playClack(false);
+        syncGridUi();
+      }
+      return;
+    }
     if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON" && e.target.tagName !== "A" && e.target.tagName !== "SELECT") {
       e.preventDefault();
+      if (S.view === "grid") {
+        if (G.sig === "growl") {
+          if (!e.repeat && !G.growlHeld) {
+            G.growlHeld = true;
+            if (!built) buildAudio();
+            if (ctx.state !== "running") ctx.resume();
+            playClack(true);
+            applyGridPower(true);
+          }
+        } else if (!e.repeat) {
+          const next = !G.powered;
+          if (!built) buildAudio();
+          if (ctx.state !== "running") ctx.resume();
+          playClack(next);
+          applyGridPower(next);
+        }
+        return;
+      }
       if (S.mode === "growl") {
         if (!e.repeat && !growlHeld) {
           growlHeld = true;
@@ -1599,7 +2948,10 @@
     }
   });
   window.addEventListener("keyup", e => {
-    if (e.code === "Space" && S.mode === "growl") releaseGrowl();
+    if (e.code === "Space") {
+      if (S.view === "grid" && G.sig === "growl") releaseGridGrowl();
+      else if (S.mode === "growl") releaseGrowl();
+    }
   });
 
   function drawRadar(strength) {
@@ -1710,10 +3062,395 @@
     c.stroke();
   }
 
+  function updateGrid(now, dt) {
+    // Process incoming bomb whistles -> impact detonation
+    for (let i = G.incoming.length - 1; i >= 0; i--) {
+      if (now >= G.incoming[i].impactAt) {
+        const st = G.incoming.splice(i, 1)[0];
+        detonateStrike(st.x, st.y);
+      }
+    }
+    if (G.autoBombs && now >= G.nextBombAt) {
+      triggerBombStrike(false);
+      G.nextBombAt = now + (11000 + Math.random() * 13000);
+    }
+    G.shake *= Math.max(0, 1 - dt * 9);
+
+    const aliveCount = G.towers.filter(t => !t.dead).length;
+    const norm = 1 / Math.sqrt(Math.max(1, aliveCount * 0.72));
+    let anyGridStrength = 0;
+    let sweepHit = 0;
+
+    for (const tw of G.towers) {
+      const u = unitSpecById(tw.unitId);
+      const omni = tw.rpm <= 0.05;
+      const aliveOn = G.powered && !tw.dead;
+      const hvT = (aliveOn && !omni) ? (2 * Math.PI * tw.rpm / 60) : 0;
+      tw.angVel += (hvT - tw.angVel) * Math.min(1, dt / (aliveOn ? 2.0 : 3.2));
+      tw.angle = (tw.angle - tw.angVel * dt + Math.PI * 2) % (Math.PI * 2);
+
+      // Compute radial drag velocity for live spatial Doppler!
+      const curDist = Math.hypot(tw.x, tw.y);
+      const instVel = (curDist - tw.prevDist) / Math.max(0.016, dt);
+      tw.prevDist = curDist;
+      tw.radialVel += (Math.max(-3.5, Math.min(3.5, instVel)) - tw.radialVel) * Math.min(1, dt * 10);
+
+      let strength = 0;
+      if (built && tw.v) {
+        const v = tw.v, tA = ctx.currentTime;
+        if (u.electronic) {
+          if (aliveOn && now >= tw.phaseT) {
+            tw.modPhase += dt;
+            let f = 850;
+            if (G.sig === "attack") {
+              const cyc = tw.modPhase % 13.0;
+              const hiBand = cyc >= 6.5;
+              const lo = hiBand ? 480 : 400, hi = hiBand ? 1020 : 850;
+              const ur = (tw.modPhase % 3.0) / 3.0;
+              f = lo + (hi - lo) * (ur < 0.5 ? ur * 2 : (1 - ur) * 2);
+            } else if (G.sig === "hilo") {
+              f = (Math.floor(tw.modPhase / u.hiloRate) % 2 === 0) ? 480 : 640;
+            }
+            v.eOsc1.frequency.setTargetAtTime(f, tA, 0.025);
+            v.eOsc2.frequency.setTargetAtTime(f * 0.5, tA, 0.025);
+            v.eVca.gain.setTargetAtTime(0.60, tA, 0.04);
+            strength = 1;
+          } else {
+            v.eVca.gain.setTargetAtTime(0, tA, 0.07);
+          }
+        } else {
+          if (aliveOn && now >= tw.phaseT) {
+            if (G.sig === "attack") {
+              const el = (now - tw.phaseT) / 1000;
+              if (tw.attackPhase === "up" && el >= u.attackOn) {
+                tw.attackPhase = "down"; tw.phaseT = now;
+                setTowerRps(tw, u.rpsFull * u.attackFloor, Math.max(1.2, u.spinDown * 0.42), 0);
+              } else if (tw.attackPhase === "down" && el >= u.attackOff) {
+                tw.attackPhase = "up"; tw.phaseT = now;
+                setTowerRps(tw, u.rpsFull, Math.max(1.0, u.spinUp * 0.55), 0);
+              }
+            } else if (G.sig === "hilo") {
+              if ((now - tw.hiloT) / 1000 >= u.hiloRate) {
+                tw.hiloT = now; tw.hiloHigh = !tw.hiloHigh;
+                if (u.vb > 0) {
+                  v.m1.gain.setTargetAtTime(tw.hiloHigh ? 0.06 : 0.92, tA, 0.022);
+                  v.m2.gain.setTargetAtTime(tw.hiloHigh ? 0.92 : 0.06, tA, 0.022);
+                } else {
+                  setTowerRps(tw, u.rpsFull * (tw.hiloHigh ? 1.0 : 0.78), 0.16, 0);
+                }
+              }
+            }
+          }
+          const rps = towerRpsNow(tw);
+          strength = Math.min(1, rps / Math.max(20, u.rpsFull * 0.85));
+          if (v.rootsG) {
+            v.rootsG.gain.setTargetAtTime((aliveOn || rps > 2) ? (aliveOn ? 0.13 : 0.05) : 0, tA, 0.18);
+          }
+          if (v.v8G) {
+            if (aliveOn || rps > 1.5) {
+              const load = Math.min(1, rps / Math.max(1, u.rpsFull));
+              v.v8a.frequency.setTargetAtTime(34 + 34 * load, tA, 0.1);
+              v.v8b.frequency.setTargetAtTime(68.5 + 68 * load, tA, 0.1);
+              v.v8G.gain.setTargetAtTime(0.07 + 0.14 * load, tA, 0.15);
+            } else {
+              v.v8G.gain.setTargetAtTime(0, tA, 0.25);
+            }
+          }
+        }
+
+        // Spatial acoustics: bearing toward bunker (0,0), horn sweep Doppler + drag Doppler + air decay + stereo pan
+        const toBunker = Math.atan2(-tw.y, -tw.x);
+        let face = 1;
+        if (!omni) {
+          if (u.radar === "six") face = 0.52 + 0.48 * Math.cos((tw.angle - toBunker) * 6);
+          else face = Math.cos(tw.angle - toBunker);
+        }
+        const distM = Math.max(120, curDist * 1000);
+        const att = Math.min(1, Math.pow(210 / distM, 0.82)) * norm;
+        const airCut = Math.min(13500, Math.max(760, 15000 * Math.pow(120 / distM, 0.92)));
+        const wetFrac = Math.min(0.88, 0.16 + (distM / 2800) * 0.78);
+        const dopVal = Math.max(0.004, Math.min(0.095, 0.024 + (omni ? 0 : 0.0046 * face) + tw.radialVel * 0.0055));
+
+        v.dir.gain.setTargetAtTime(omni ? 0.92 : (0.50 + 0.50 * face), tA, 0.05);
+        v.rotLp.frequency.setTargetAtTime(omni ? 4400 : (2300 + 2100 * face), tA, 0.05);
+        v.dop.delayTime.setTargetAtTime(dopVal, tA, 0.05);
+        v.airLp.frequency.setTargetAtTime(airCut, tA, 0.08);
+        v.pan.pan.setTargetAtTime(Math.max(-0.95, Math.min(0.95, tw.x / 2.2)), tA, 0.05);
+        v.dry.gain.setTargetAtTime(att * (1 - wetFrac * 0.52), tA, 0.08);
+        v.wetSend.gain.setTargetAtTime(att * wetFrac * 1.15, tA, 0.08);
+      }
+      tw.strength = strength;
+      if (strength > anyGridStrength) anyGridStrength = strength;
+
+      // Emit restrained, anchored sound-wave arcs (clockwise + real 343 m/s speed; tighter when dragged for Doppler)
+      if (S.view === "grid" && !RM && strength > 0.08) {
+        const isDrag = G.dragging && G.dragging.uid === tw.uid;
+        const interval = isDrag ? 240 : (680 + (1 - strength) * 750);
+        if (now - tw.lastWaveAt >= interval) {
+          tw.lastWaveAt = now;
+          const horns = (!omni && u.radar === "six") ? 6 : 1;
+          G.waves.push({
+            x: tw.x, y: tw.y, t0: now,
+            life: isDrag ? 1.5 : 1.9,
+            omni, ang: tw.angle, horns,
+            spread: horns === 6 ? 0.22 : Math.min(0.68, u.beam * 1.5),
+            amp: strength * (isDrag ? 1.15 : 0.95)
+          });
+          if (G.waves.length > 72) G.waves.shift();
+        }
+        if (!omni) {
+          const toB = Math.atan2(-tw.y, -tw.x);
+          const fB = u.radar === "six" ? (0.52 + 0.48 * Math.cos((tw.angle - toB) * 6)) : Math.cos(tw.angle - toB);
+          if (fB > 0.86) sweepHit = Math.max(sweepHit, ((fB - 0.86) / 0.14) * strength);
+        }
+      }
+    }
+    G.bunkerHit += (sweepHit - G.bunkerHit) * Math.min(1, dt * 8);
+
+    if (S.view === "grid") {
+      benchEl.classList.toggle("live", G.powered);
+      benchEl.classList.toggle("coasting", !G.powered && anyGridStrength > 0.03);
+      drawGridMap(now);
+    }
+  }
+
+  function drawGridMap(now) {
+    const c = gridCtx, w = gridCanvas.width, h = gridCanvas.height;
+    const cx = w / 2, cy = h / 2;
+    const sc = (w * 0.435) / GRID_RANGE;
+    c.save();
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = "#070808";
+    c.fillRect(0, 0, w, h);
+
+    if (G.shake > 0.15 && !RM) {
+      c.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
+    }
+
+    // X/Y math grid every 0.5 km
+    c.strokeStyle = "rgba(226, 157, 72, 0.10)";
+    c.lineWidth = 1.2;
+    for (let km = -2.5; km <= 2.501; km += 0.5) {
+      const px = cx + km * sc, py = cy - km * sc;
+      c.beginPath(); c.moveTo(px, 20); c.lineTo(px, h - 20); c.stroke();
+      c.beginPath(); c.moveTo(20, py); c.lineTo(w - 20, py); c.stroke();
+    }
+
+    // Range rings (1 km, 2 km, 2.5 km boundary)
+    [1, 2, 2.5].forEach((r, idx) => {
+      c.beginPath();
+      c.arc(cx, cy, r * sc, 0, Math.PI * 2);
+      c.strokeStyle = idx === 2 ? "rgba(226, 157, 72, 0.36)" : "rgba(226, 157, 72, 0.20)";
+      c.lineWidth = idx === 2 ? 1.8 : 1.3;
+      c.setLineDash(idx === 2 ? [] : [6, 6]);
+      c.stroke();
+      c.setLineDash([]);
+    });
+
+    // Main X and Y axes
+    c.strokeStyle = "rgba(226, 157, 72, 0.42)";
+    c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(20, cy); c.lineTo(w - 20, cy); c.stroke();
+    c.beginPath(); c.moveTo(cx, 20); c.lineTo(cx, h - 20); c.stroke();
+
+    // Axis ticks & cardinal labels (large and legible)
+    c.fillStyle = "rgba(218, 208, 190, 0.84)";
+    c.font = "700 17px ui-monospace, Menlo, Consolas, monospace";
+    c.textAlign = "left";
+    c.fillText("+Y (N)", cx + 10, 34);
+    c.fillText("-Y (S)", cx + 10, h - 16);
+    c.fillText("-X (W)", 22, cy - 10);
+    c.textAlign = "right";
+    c.fillText("+X (E)", w - 22, cy - 10);
+    c.textAlign = "center";
+    c.font = "600 15px ui-monospace, Menlo, Consolas, monospace";
+    c.fillStyle = "rgba(205, 195, 178, 0.72)";
+    for (const km of [-2, -1, 1, 2]) {
+      c.fillText(km + "k", cx + km * sc, cy + 22);
+      c.fillText(km + "k", cx - 24, cy - km * sc + 5);
+    }
+
+    // Faint propagating sound-wave arcs & live drag Doppler rings (clipped cleanly inside 2.5 km boundary)
+    G.waves = G.waves.filter(wv => (now - wv.t0) / 1000 < wv.life);
+    if (G.waves.length && !RM) {
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, GRID_RANGE * sc, 0, Math.PI * 2);
+      c.clip();
+      for (const wv of G.waves) {
+        const el = Math.max(0, (now - wv.t0) / 1000);
+        const u = Math.min(1, el / wv.life);
+        const rad = 14 + el * 0.343 * sc;
+        const alpha = 0.21 * wv.amp * Math.pow(1 - u, 1.5);
+        if (alpha < 0.008 || rad < 2) continue;
+        c.strokeStyle = "rgba(226, 162, 78, " + alpha.toFixed(3) + ")";
+        c.lineWidth = 1.3;
+        if (wv.omni) {
+          c.beginPath();
+          c.arc(gridKmToPx(wv.x, wv.y).px, gridKmToPx(wv.x, wv.y).py, rad, 0, Math.PI * 2);
+          c.stroke();
+        } else {
+          const p = gridKmToPx(wv.x, wv.y);
+          for (let k = 0; k < wv.horns; k++) {
+            const a = -(wv.ang + (k * Math.PI * 2) / wv.horns);
+            c.beginPath();
+            c.arc(p.px, p.py, rad, a - wv.spread, a + wv.spread);
+            c.stroke();
+          }
+        }
+      }
+      c.restore();
+    }
+
+    // Craters from previous bomb strikes
+    for (const cr of G.craters) {
+      const p = gridKmToPx(cr.x, cr.y);
+      c.beginPath();
+      c.arc(p.px, p.py, 0.48 * sc, 0, Math.PI * 2);
+      c.strokeStyle = "rgba(212, 73, 53, 0.34)";
+      c.lineWidth = 1.5;
+      c.setLineDash([5, 5]);
+      c.stroke();
+      c.setLineDash([]);
+      c.beginPath();
+      c.arc(p.px, p.py, 5, 0, Math.PI * 2);
+      c.fillStyle = "rgba(212, 73, 53, 0.65)";
+      c.fill();
+    }
+
+    // Incoming whistling bombs (faint contracting reticle before flash)
+    for (const inc of G.incoming) {
+      const p = gridKmToPx(inc.x, inc.y);
+      const frac = Math.max(0, Math.min(1, (now - inc.t0) / Math.max(1, inc.impactAt - inc.t0)));
+      const rad = (1 - frac) * 38 + 6;
+      c.beginPath();
+      c.arc(p.px, p.py, rad, 0, Math.PI * 2);
+      c.strokeStyle = "rgba(244, 155, 110, " + (0.25 + 0.65 * frac).toFixed(2) + ")";
+      c.lineWidth = 2.2;
+      c.stroke();
+    }
+
+    // Active blasts: flash + real 343 m/s acoustic shockwave traveling to bunker!
+    G.blasts = G.blasts.filter(b => (now - b.t0) / 1000 < Math.max(2.0, b.soundDelay + 1.4));
+    for (const b of G.blasts) {
+      const p = gridKmToPx(b.x, b.y);
+      const el = Math.max(0, (now - b.t0) / 1000);
+      if (el < 0.9) {
+        const f = 1 - el / 0.9;
+        const rBlast = Math.max(3, 0.56 * sc * (0.4 + 0.6 * (1 - f)));
+        const grad = c.createRadialGradient(p.px, p.py, 3, p.px, p.py, rBlast);
+        grad.addColorStop(0, "rgba(255, 224, 175, " + (0.9 * f).toFixed(2) + ")");
+        grad.addColorStop(0.45, "rgba(232, 92, 54, " + (0.5 * f).toFixed(2) + ")");
+        grad.addColorStop(1, "rgba(212, 73, 53, 0)");
+        c.fillStyle = grad;
+        c.beginPath(); c.arc(p.px, p.py, rBlast, 0, Math.PI * 2); c.fill();
+      }
+      // Acoustic shockwave expanding at 343 m/s (0.343 km/s)
+      const waveKm = Math.max(0, el * 0.343);
+      const waveAlpha = Math.max(0, 0.8 * (1 - el / (b.soundDelay + 1.1)));
+      if (waveAlpha > 0.02 && waveKm * sc > 0.5) {
+        c.beginPath();
+        c.arc(p.px, p.py, waveKm * sc, 0, Math.PI * 2);
+        c.strokeStyle = "rgba(255, 186, 120, " + waveAlpha.toFixed(2) + ")";
+        c.lineWidth = 2.6;
+        c.stroke();
+        c.lineWidth = 1;
+      }
+    }
+
+    // Center Bunker (0, 0) with subtle warm pulse as rotating siren beams sweep across it
+    const bh = G.bunkerHit || 0;
+    if (bh > 0.03) {
+      c.fillStyle = "rgba(226, 157, 72, " + (0.28 * bh).toFixed(3) + ")";
+      c.beginPath(); c.arc(cx, cy, 26 + 10 * bh, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = "rgba(158, 183, 154, 0.26)";
+    c.beginPath(); c.arc(cx, cy, 22, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#b8ddb2";
+    c.lineWidth = 2.5;
+    c.strokeRect(cx - 9, cy - 9, 18, 18);
+    c.fillStyle = "rgba(7, 8, 8, 0.82)";
+    c.fillRect(cx + 14, cy - 29, 128, 22);
+    c.fillStyle = "#c3e4bd";
+    c.font = "700 16px ui-monospace, Menlo, Consolas, monospace";
+    c.textAlign = "left";
+    c.fillText("BUNKER (0,0)", cx + 18, cy - 13);
+
+    // Placed Siren Towers (big high-contrast dots + pill labels)
+    const sec = now / 1000;
+    G.towers.forEach((tw, idx) => {
+      const p = gridKmToPx(tw.x, tw.y);
+      const u = unitSpecById(tw.unitId);
+      const isSel = tw.uid === G.selectedUid;
+      const str = tw.strength || 0;
+
+      if (str > 0.03) {
+        if (tw.rpm > 0.05) {
+          const horns = u.radar === "six" ? 6 : 1;
+          for (let k = 0; k < horns; k++) {
+            const ang = -(tw.angle + (k * Math.PI * 2) / horns);
+            const spread = horns === 6 ? 0.16 : u.beam;
+            const len = horns === 6 ? 56 : 82;
+            const grad = c.createRadialGradient(p.px, p.py, 6, p.px, p.py, len);
+            grad.addColorStop(0, "rgba(226, 157, 72, " + ((isSel ? 0.48 : 0.34) * str).toFixed(2) + ")");
+            grad.addColorStop(1, "rgba(212, 73, 53, 0)");
+            c.fillStyle = grad;
+            c.beginPath();
+            c.moveTo(p.px, p.py);
+            c.arc(p.px, p.py, len, ang - spread, ang + spread);
+            c.closePath();
+            c.fill();
+          }
+        } else {
+          const pulse = 18 + ((sec * 32 + idx * 13) % 42);
+          c.beginPath();
+          c.arc(p.px, p.py, pulse, 0, Math.PI * 2);
+          c.strokeStyle = "rgba(226, 157, 72, " + (Math.max(0, 0.58 - (pulse - 18) / 72) * str).toFixed(2) + ")";
+          c.lineWidth = 2.2;
+          c.stroke();
+        }
+      }
+
+      if (isSel) {
+        c.beginPath();
+        c.arc(p.px, p.py, 19, 0, Math.PI * 2);
+        c.strokeStyle = tw.dead ? "rgba(232, 92, 68, 0.95)" : "rgba(255, 232, 190, 0.95)";
+        c.lineWidth = 2.4;
+        c.stroke();
+      }
+
+      c.beginPath();
+      c.arc(p.px, p.py, 11, 0, Math.PI * 2);
+      c.fillStyle = tw.dead ? "#d44935" : (G.powered ? "#efa84e" : (str > 0.04 ? "#d48d3f" : "#9c8d74"));
+      c.fill();
+      c.strokeStyle = "#080807";
+      c.lineWidth = 2.2;
+      c.stroke();
+
+      c.font = "700 17px ui-monospace, Menlo, Consolas, monospace";
+      c.textAlign = "left";
+      const lbl = tw.dead ? ("#" + (idx + 1) + " LOST") : ("#" + (idx + 1) + " " + (UNIT_SHORT[tw.unitId] || tw.unitId.toUpperCase()));
+      const twW = c.measureText(lbl).width + 12;
+      const lx = p.px + 16;
+      const ly = p.py - 11;
+      c.fillStyle = "rgba(8, 9, 9, 0.86)";
+      c.fillRect(lx - 4, ly - 3, twW, 24);
+      c.strokeStyle = isSel ? "rgba(226, 157, 72, 0.65)" : "rgba(214, 196, 166, 0.22)";
+      c.lineWidth = 1;
+      c.strokeRect(lx - 4, ly - 3, twW, 24);
+      c.fillStyle = tw.dead ? "#ffaba0" : (isSel ? "#fff4df" : "#efe2ca");
+      c.fillText(lbl, lx + 2, p.py + 6);
+    });
+    c.restore();
+  }
+
   function tick(now) {
     requestAnimationFrame(tick);
     const dt = Math.min(0.1, (now - lastT) / 1000);
     lastT = now;
+
+    updateGrid(now, dt);
+    if (S.view === "grid") return;
 
     const u = S.unit;
     const rpm = activeRpm();
@@ -1851,21 +3588,36 @@
     drawScope(active);
   }
 
-  // Allow deep-linking a specific unit via ?unit=thunderbolt or ?siren=e57
+  // Pre-load default 4-siren Cold War Ring in City Grid
+  loadGridPreset("coldwar", true);
+
+  // Allow deep-linking a specific unit (?siren=thunderbolt) OR a shared City Grid (?grid=... or ?mode=grid)
   try {
     const qp = new URLSearchParams(location.search);
     const req = (qp.get("siren") || qp.get("unit") || "").toLowerCase();
     if (req && UNITS.some(u => u.id === req)) selectUnit(req, false);
+    const gStr = qp.get("grid");
+    const gSig = (qp.get("sig") || "").toLowerCase();
+    if (["alert", "attack", "hilo", "growl"].includes(gSig)) G.sig = gSig;
+    if (gStr && decodeGridParam(gStr)) {
+      setView("grid", false);
+    } else if ((qp.get("mode") || "").toLowerCase() === "grid") {
+      setView("grid", false);
+    }
   } catch (e) {}
 
   syncUi();
+  syncGridUi();
   requestAnimationFrame(tick);
   window.__sirenBench = {
+    get view() { return S.view; },
     get powered() { return powered; },
     get unit() { return S.unit.id; },
     get mode() { return S.mode; },
     get rps() { return simRpsNow(); },
-    selectUnit, selectMode, applyPower
+    get gridPowered() { return G.powered; },
+    get gridTowers() { return G.towers.map(t => ({ id: t.unitId, x: t.x, y: t.y, rpm: t.rpm, dead: t.dead })); },
+    selectUnit, selectMode, applyPower, setView, loadGridPreset, applyGridPower, triggerBombStrike
   };
 })();
 </script>
