@@ -5179,14 +5179,25 @@ const BD_GAP = 40, BD_RUN = 840, BD_K = 2.6, BD_Y = 0.5, BD_P = 4.6, BD_LOW = 0.
 const BD_X1 = Math.sqrt((BD_K + 1) * (BD_K + 1) - BD_Y * BD_Y); // where the shadow's middle is at first touch
 const BLOOD_STAY = 300, BD_VEIL = 56, BD_SHUT = 11, BD_QUIET = 20, BLOOD_LATEST = 720; // the stay's eclipse: when it starts; how long the cloud is over the moon before it (it shuts in BD_SHUT seconds, stays shut, opens in as many: until 2026-12-02 the whole of it was 26 s with the moon gone for 4, and tonight's small moon going in and the big full one coming out read as a swap; now the sky is dark there for about half a minute, long enough to stop watching the spot); the quiet it wants after another event; the latest it may start (later would run into the morning)
 const BLOOD = { on: false, test: false, at: -1, s: -1, clear: 0, cover: 0, seen: false, size: 4, x: 1, stay: false, sw: false, hide: 0, keep: false, lastT: -1 }; // stay: the one a visitor gets for staying; sw: the moon is the eclipse's own (full, big, low); hide: the cloud over it while it changes
-const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gDist: -1, gLook: 0, gV: 0, gHere: 0, gStep: 0, gWalk: 0, gMoon: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null }; // (see hellStep)
+const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gClose: false, gPicked: false, gFixMode: "", gTestT0: -1, gScale: 1, gDim: 0, gStatic: 0, gHorn1: false, gHorn2: false, gDist: -1, gLook: 0, gV: 0, gHere: 0, gStep: 0, gWalk: 0, gMoon: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null, hornRev: null }; // (see hellStep)
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]blood(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null, hm = lh ? q.match(/[?&]hell(?:=(\d*\.?\d+))?(?=&|$)/) : null;
   const sm = lh ? q.match(/[?&]stay(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null; // (a test: the stay's eclipse at that second, in a visit that is otherwise an ordinary one)
   if (hm) HELL.fix = hm[1] !== undefined ? clamp(+hm[1], 0, 1) : 1; // (a test: Hell held at that strength whatever the moon is doing)
-  { const gm = lh ? q.match(/[?&]giant=(\d+(?:\.\d+)?)/) : null; if (gm) HELL.gfix = 300 + +gm[1]; } // (a test: the giant held at that second of its walk)
-  if (m || hm) {
+  {
+    const gcm = lh ? q.match(/[?&]giant=(close|walk)\b/) : null;
+    const gm = lh ? q.match(/[?&]giant=(\d+(?:\.\d+)?)/) : null;
+    if (gcm) {
+      HELL.gFixMode = gcm[1]; HELL.gClose = gcm[1] === "close"; HELL.gPicked = true;
+      if (HELL.fix < 0) HELL.fix = 1;
+      const atM = q.match(/[?&]at=(\d+(?:\.\d+)?)/);
+      if (atM) HELL.gfix = 300 + +atM[1];
+    } else if (gm) {
+      HELL.gfix = 300 + +gm[1];
+    }
+  }
+  if (m || hm || HELL.gFixMode) {
     BLOOD.on = BLOOD.test = true; BLOOD.at = m && m[1] !== undefined ? +m[1] : 5;
     BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; RAID.at = -1; BLIMP.at = -1; // the blood moon alone
     STORY.blackout = STORY.fastDark; if (!STORY.fast) { STORY.knock = false; STORY.card = false; }
@@ -5273,6 +5284,12 @@ function hellStep() {
     const s = BLOOD.s;
     H.arc = s < 305 ? 0.82 + 0.18 * smooth01((s - 270) / 35) : s < 568 ? 1 + 0.06 * (H.gHere || 0) : 1 - 0.34 * smooth01((s - 568) / 72);
   } else H.arc = 1;
+  if (H.k >= 0.05 && !H.gPicked) {
+    H.gPicked = true;
+    let ret = false, seenGC = false;
+    try { ret = (+(localStorage.getItem("sf.nights") || 0) >= 1) || localStorage.getItem("sf.m2") === "1" || localStorage.getItem("sf.seen") === "1"; seenGC = localStorage.getItem("sf.seenGC") === "1"; } catch (e) {}
+    H.gClose = (ret && !seenGC) ? true : Math.random() < 0.5; // guaranteed next for returning visitors who have not seen it yet, 50/50 otherwise
+  }
   if (H.k >= 0.99) { sfMark(2); if (!H.s2 && !BLOOD.test && H.fix < 0) { H.s2 = 1; try { localStorage.setItem("sf.m2", "1"); } catch (e) {} } } // seen whole: from now on it is rare
 }
 function hellBake() { // one piece each call: the city's black shape, the four rows in front of it, then the plates
@@ -5494,12 +5511,81 @@ function hellGiantPaint(c, sc, gw, gh, oy, Hh, u, v, sw, br, tilt, tt, ey, reach
     }
   });
 }
-function drawHellGiant(t) { // slow heavy tectonic walk from far left, halting to watch the shelter for ~82s, then walking past the tower and across the lower blood moon
+function drawHellGiant(t) { // two modes (50/50): classic silent walking Giant, or Closer Horn Giant (dark mist approach + two Option-4 demon horns)
   const H = HELL, k = H.k;
-  if (k < 0.01 || !H.sil) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; return; }
-  const ta = (H.gfix >= 0 ? H.gfix : BLOOD.s) - 300;
-  if (ta < 0 || ta > 272) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; return; }
+  if (k < 0.01 || !H.sil) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = 1; H.gDim = 0; H.gStatic = 0; return; }
+  let ta;
+  if (H.gfix >= 0) ta = H.gfix - 300;
+  else if (H.gFixMode) {
+    if (H.gTestT0 < 0 && built) H.gTestT0 = t;
+    ta = H.gTestT0 >= 0 ? t - H.gTestT0 : 0;
+  } else ta = BLOOD.s - 300;
   const { apW, apH } = L;
+
+  if (H.gClose) {
+    // Closer Horn Giant (~118s sequence): emerges in mist -> locks eyes & dims world near-black -> Horn 1 -> silently floats closer -> Peak & Horn 2 -> static & mist vanish
+    if (ta < 0 || ta > 120) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = 1; H.gDim = 0; H.gStatic = 0; return; }
+    const emerge = smooth01(ta / 14);
+    const vanish = 1 - smooth01((ta - 94) / 7);
+    const here = emerge * vanish;
+    const u = ta < 10 ? 0.35 + 0.55 * smooth01(ta / 10) : ta < 18 ? 0.9 + 0.1 * smooth01((ta - 10) / 8) : 1;
+    const v = 0.88 * (ta < 14 ? 0.45 + 0.55 * smooth01(ta / 14) : 1);
+    const closeK = smooth01((ta - 22) / 60); // 60s slow floating approach through dark mist
+    const gScale = 1 + 0.78 * closeK;
+    const dimIn = smooth01((ta - 11) / 10);
+    const dimOut = 1 - smooth01((ta - 99) / 14);
+    const gDim = clamp((0.86 * dimIn + 0.11 * closeK) * dimOut, 0, 0.97);
+    const gStatic = ta < 22 ? 0 : ta < 82 ? 0.12 + 0.38 * closeK : ta < 96 ? 0.50 + 0.50 * smooth01((ta - 86) / 6) : Math.max(0, 1 - (ta - 96) / 6);
+    const xk = 0.34 + 0.09 * closeK;
+    const Hh = apH * 0.385 * gScale, gx = apW * xk;
+    H.gDist = xk; H.gLook = u; H.gV = v; H.gHere = here; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = gScale; H.gDim = gDim; H.gStatic = gStatic;
+    // Trigger the two Option-4 Demon Horns: Horn 1 on eye contact, Horn 2 at peak closeness
+    if (built && !SLEEP.on) {
+      if (!H.gHorn1 && ta >= 15.5 && ta < 28) { H.gHorn1 = true; playDemonHorn(false); }
+      if (!H.gHorn2 && ta >= 82.5 && ta < 95) { H.gHorn2 = true; playDemonHorn(true); }
+    }
+    if (ta >= 96) {
+      sfMark(3);
+      if (!H.gFixMode && !BLOOD.test && H.fix < 0) try { localStorage.setItem("sf.seenGC", "1"); } catch (e) {}
+    }
+    // Choke the burning city sky down near-black behind the looming Giant so its shape and eyes cut through the dark mist
+    if (gDim > 0.01) {
+      g.save();
+      g.fillStyle = "rgba(3,3,5," + (0.76 * k * gDim).toFixed(3) + ")";
+      g.fillRect(0, 0, apW, apH);
+      g.restore();
+    }
+    if (here > 0.005) {
+      const gw = Hh * 1.02, gh = Hh * 1.48, oy = Hh * 0.4, sc = Math.min(2, Math.max(1, DPR));
+      const tw = Math.ceil(gw * sc), th = Math.ceil(gh * sc), pad = Hh * 0.24, bw = Math.ceil((gw + 2 * pad) * sc);
+      if (!H.gntC || H.gntC.width !== tw || H.gntC.height !== th) { H.gntC = document.createElement("canvas"); H.gntC.width = tw; H.gntC.height = th; H.gntB = document.createElement("canvas"); H.gntB.width = bw; H.gntB.height = th; }
+      const tt = RM ? 0 : t, X0 = gx - gw / 2 - pad;
+      const hover = RM ? 0 : Math.sin(tt * 0.46) * Hh * 0.006;
+      const Y0 = apH * (0.545 + 0.26 * closeK) - Hh - oy + hover;
+      const ey = RM ? 0.85 : (0.48 + 0.56 * u + 0.16 * closeK) * (0.93 + 0.07 * Math.sin(tt * 1.7));
+      const br = 1 + 0.016 * Math.sin(tt * 0.45);
+      const tilt = (0.025 * Math.sin(tt * 0.18) + 0.035 * closeK) * u;
+      const breathCycle = (t % 14) / 14, breathP = breathCycle < 0.35 ? breathCycle / 0.35 : 0;
+      hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, 0, br, tilt, tt, ey, 0.35 * closeK, 0, breathP, 0);
+      const x = H.gntB.getContext("2d");
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, bw, th);
+      x.drawImage(H.gntC, pad * sc, 0);
+      x.globalAlpha = 1; x.globalCompositeOperation = "destination-out"; // foreground dark skyline and siren tower remain cleanly in front
+      const sk = H.sil.width / apW; x.drawImage(H.sil, X0 * sk, Y0 * sk, (gw + 2 * pad) * sk, gh * sk, 0, 0, bw, th);
+      g.globalAlpha = k * here; g.drawImage(H.gntB, X0, Y0, gw + 2 * pad, gh); g.globalAlpha = 1;
+    }
+    // Cold dark mist bank rolling over the horizon as it glides closer and swallowing it at the end
+    const mistA = clamp(0.18 * closeK * here + 0.42 * smooth01((ta - 90) / 6) * (1 - smooth01((ta - 98) / 12)), 0, 0.55) * k;
+    if (mistA > 0.01) {
+      const mg = g.createLinearGradient(0, apH * 0.18, 0, apH * 0.85);
+      mg.addColorStop(0, "rgba(8,9,12,0)"); mg.addColorStop(0.55, "rgba(10,11,15," + mistA.toFixed(3) + ")"); mg.addColorStop(1, "rgba(6,7,10,0)");
+      g.fillStyle = mg; g.fillRect(0, apH * 0.18, apW, apH * 0.67);
+    }
+    return;
+  }
+
+  H.gScale = 1; H.gDim = 0; H.gStatic = 0;
+  if (ta < 0 || ta > 272) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; return; }
   // Walk path: slow decelerating approach (0..62), dead-still stare (62..165), slow steady departure crossing the blood moon (~238..248)
   const xAt = a => a < 62 ? -0.04 + 0.38 * (1 - Math.pow(1 - clamp(a, 0, 62) / 62, 1.75)) : a < 165 ? 0.34 : 0.34 + 0.74 * Math.pow(clamp((a - 165) / 107, 0, 1), 1.32);
   const xk = xAt(ta), vel = (xAt(ta + 0.5) - xAt(ta - 0.5)) * apW;
@@ -5797,6 +5883,70 @@ function hellSoundBuild(ac, out) {
   };
   return { G, gH, bell, stop: () => { for (const q of live) { try { q.stop(); } catch (e) {} } try { G.disconnect(); } catch (e) {} } };
 }
+function playDemonHorn(close) { // Option 4: sub-bass throat rumble + faint glass-rattle texture tearing into War of the Worlds tritone brass blast
+  if (!built || !ctx || !N.ambE) return;
+  const ac = ctx, t0 = ac.currentTime + 0.05;
+  if (!HELL.hornRev) {
+    const len = Math.floor(ac.sampleRate * 5.2), buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) { const u = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - u, 2.3) * (i < 1500 ? i / 1500 : 1) * 0.65; }
+    }
+    const cv = ac.createConvolver(); cv.buffer = buf; HELL.hornRev = cv;
+  }
+  const master = ac.createGain(); master.gain.value = close ? 0.56 : 0.42;
+  const dry = ac.createGain(); dry.gain.value = close ? 0.80 : 0.44;
+  const wet = ac.createGain(); wet.gain.value = close ? 0.56 : 0.88;
+  const wetLp = ac.createBiquadFilter(); wetLp.type = "lowpass"; wetLp.frequency.value = close ? 980 : 760;
+  dry.connect(master); wet.connect(HELL.hornRev); HELL.hornRev.connect(wetLp); wetLp.connect(master); master.connect(N.ambE);
+
+  const pitch = close ? 0.89 : 1.0; // Horn 2 is closer, drier and ~11% deeper/heavier than Horn 1
+  const distCurve = amt => { const ws = ac.createWaveShaper(), n = 512, c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = Math.tanh(((i * 2) / n - 1) * amt); ws.curve = c; return ws; };
+
+  // Stage 1: 3.6s sub-bass throat rumble + faint window-glass rattle (audible pressure, zero screen shake)
+  const rDur = 3.6, rOut = ac.createGain();
+  rOut.gain.setValueAtTime(0.0001, t0); rOut.gain.exponentialRampToValueAtTime(0.82, t0 + 0.95);
+  rOut.gain.setValueAtTime(0.78, t0 + rDur * 0.72); rOut.gain.exponentialRampToValueAtTime(0.0001, t0 + rDur);
+  const s1 = ac.createOscillator(), s2 = ac.createOscillator(), lfo = ac.createOscillator(), lfoG = ac.createGain();
+  s1.type = "sine"; s1.frequency.setValueAtTime(38 * pitch, t0); s1.frequency.linearRampToValueAtTime(34 * pitch, t0 + rDur);
+  s2.type = "triangle"; s2.frequency.setValueAtTime(40.2 * pitch, t0); s2.frequency.linearRampToValueAtTime(35.8 * pitch, t0 + rDur);
+  const g2 = ac.createGain(); g2.gain.value = 0.48;
+  const am = ac.createGain(); am.gain.value = 0.72;
+  lfo.frequency.value = 5.2; lfoG.gain.value = 0.28; lfo.connect(lfoG); lfoG.connect(am.gain);
+  const rLp = ac.createBiquadFilter(); rLp.type = "lowpass"; rLp.frequency.value = 118;
+  s1.connect(am); s2.connect(g2); g2.connect(am); am.connect(rLp); rLp.connect(rOut);
+  const nb = ac.createBuffer(1, Math.floor(ac.sampleRate * (rDur + 0.2)), ac.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ns = ac.createBufferSource(); ns.buffer = nb;
+  const rbp = ac.createBiquadFilter(); rbp.type = "bandpass"; rbp.frequency.value = 190; rbp.Q.value = 8;
+  const rg = ac.createGain(); rg.gain.value = close ? 0.19 : 0.13;
+  const rlfo = ac.createOscillator(), rlfoG = ac.createGain(); rlfo.frequency.value = 15.5; rlfoG.gain.value = 0.11;
+  rlfo.connect(rlfoG); rlfoG.connect(rg.gain); ns.connect(rbp); rbp.connect(rg); rg.connect(rOut);
+  rOut.connect(dry); rOut.connect(wet);
+  s1.start(t0); s2.start(t0); lfo.start(t0); ns.start(t0); rlfo.start(t0);
+  s1.stop(t0 + rDur + 0.1); s2.stop(t0 + rDur + 0.1); lfo.stop(t0 + rDur + 0.1); ns.stop(t0 + rDur + 0.1); rlfo.stop(t0 + rDur + 0.1);
+
+  // Stage 2: 4.9s Tibetan / War of the Worlds tritone brass blast starting 1.45s into the rumble
+  const b0 = t0 + 1.45, bDur = 4.9, bOut = ac.createGain();
+  bOut.gain.setValueAtTime(0.0001, b0); bOut.gain.exponentialRampToValueAtTime(0.76, b0 + 0.45);
+  bOut.gain.setValueAtTime(0.70, b0 + bDur * 0.65); bOut.gain.exponentialRampToValueAtTime(0.0001, b0 + bDur);
+  const dist = distCurve(close ? 3.8 : 3.2);
+  const bLp = ac.createBiquadFilter(); bLp.type = "lowpass"; bLp.Q.value = 2.4;
+  bLp.frequency.setValueAtTime(160, b0); bLp.frequency.exponentialRampToValueAtTime(close ? 860 : 680, b0 + 0.55); bLp.frequency.exponentialRampToValueAtTime(210, b0 + bDur);
+  for (const [f0, type, amp, fEnd] of [[55.0, "sawtooth", 0.55, 48.8], [55.6, "sawtooth", 0.45, 49.3], [77.8, "sawtooth", 0.25, 70.2], [110.2, "square", 0.14, 97.5], [27.5, "sine", 0.48, 24.8]]) {
+    const o = ac.createOscillator(), og = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0 * pitch * 1.03, b0); o.frequency.linearRampToValueAtTime(f0 * pitch, b0 + 0.55); o.frequency.exponentialRampToValueAtTime(fEnd * pitch, b0 + bDur);
+    og.gain.value = amp; o.connect(og); og.connect(dist); o.start(b0); o.stop(b0 + bDur + 0.1);
+  }
+  const nb2 = ac.createBuffer(1, Math.floor(ac.sampleRate * (bDur + 0.2)), ac.sampleRate), nd2 = nb2.getChannelData(0);
+  for (let i = 0; i < nd2.length; i++) nd2[i] = Math.random() * 2 - 1;
+  const ns2 = ac.createBufferSource(); ns2.buffer = nb2;
+  const bp2 = ac.createBiquadFilter(); bp2.type = "bandpass"; bp2.frequency.value = 330; bp2.Q.value = 1.8;
+  const ng2 = ac.createGain(); ng2.gain.value = 0.22; ns2.connect(bp2); bp2.connect(ng2); ng2.connect(dist);
+  ns2.start(b0); ns2.stop(b0 + bDur + 0.1);
+  dist.connect(bLp); bLp.connect(bOut); bOut.connect(dry); bOut.connect(wet);
+  setTimeout(() => { try { master.disconnect(); } catch (e) {} }, 12500);
+}
 const HELL_VOL = 0.11; // the whole of Hell's sound against the rest: a low bed about as loud as far thunder rolling, well under the siren
 function hellSoundStep(t) { // twice a second, with the weather's own sound
   const H = HELL;
@@ -5928,7 +6078,7 @@ function drawMoonRoom() { // in a clear spell the window's right reveal and the 
   if (HELL.k > 0.01) { // Hell: breathing furnace firelight reaching into your shelter (reveals, sill, mullion, console top edge, breaker & CRT bezel)
     const { apX, apY, apW, apH } = L, rv = 18, tt = performance.now() / 1000, arc = HELL.arc || 1;
     const fl = RM ? 0.82 : 0.74 + 0.16 * Math.sin(tt * 1.15) * Math.sin(tt * 0.43 + 1.1) + 0.1 * Math.sin(tt * 2.1 + 0.4);
-    const gShadow = 1 - 0.22 * (HELL.gHere || 0) * (HELL.gLook || 0); // subtle dimming when the Giant stands directly outside blocking horizon blaze
+    const gShadow = (1 - 0.22 * (HELL.gHere || 0) * (HELL.gLook || 0)) * (1 - 0.84 * (HELL.gDim || 0)); // dims near-black when the Closer Giant locks gaze and approaches
     const ha = HELL.k * (1 - 0.92 * shutterPos) * fl * (0.72 + 0.28 * arc) * gShadow;
     if (ha > 0.005) {
       g.save(); g.globalCompositeOperation = "lighter";
@@ -6927,8 +7077,8 @@ function drawLampAndGlow(t, amp, flashA) {
     jolt = dj < 0.07 ? 0.22 : dj < 0.18 ? 1.12 : dj < 0.5 ? 0.34 : dj < 0.62 ? 0.95 : dj < 1.12 ? 0.4 : dj < 1.27 ? 0.92 : dj < 1.65 ? 0.62 : 0.62 + 0.38 * (dj - 1.65) / 0.3;
   }
   jolt *= blast2Jolt(t);
-  let dk = Math.max(0, (1 - lampDim * (1 - HELL.k) * Math.min(1, pwrLvl) * jolt) * 0.62) + deadK * 0.24 + 0.2 * HELL.k * (1 - deadK); // (in Hell the lamp fades out: the fire outside is the only light)
-  dk = Math.min(0.92, dk + blimpDark(flashA)); // the window's spill on the room, darker while the hull blocks the sky (the lamp does not dim: that would read as the power failing)
+  let dk = Math.max(0, (1 - lampDim * (1 - HELL.k) * Math.min(1, pwrLvl) * jolt) * 0.62) + deadK * 0.24 + 0.2 * HELL.k * (1 - deadK) + 0.14 * (HELL.gDim || 0) * (1 - deadK); // (in Hell the lamp fades out; during Closer Giant the shelter goes nearly pitch dark)
+  dk = Math.min(0.95, dk + blimpDark(flashA)); // the window's spill on the room, darker while the hull blocks the sky (the lamp does not dim: that would read as the power failing)
   if (deadK > 0) dk = Math.max(0.12, dk - (flashA || 0) * 3.2 * deadK); // in the dark, each flash shows you the room
   roomDark = dk;
   const shade = () => {
@@ -7202,21 +7352,102 @@ function camRad(t) {
   if (t - K.t0 > 12) { K.ch = 0; K.t0 = t; K.sw = t; return false; }
   return true;
 }
-/* ---- subtle camera-only micro-events: rare quiet moments rewarded when watching or leaning into the monitor ----
-   Local test (on the live site only with &evtest=1): ?camev=own | stairs | street | hall jumps straight to that camera and triggers it. */
+/* ---- looping shadow-entity camera events: 3..4 moments in the first 10 min, then ~1 every 3..4 min across the hour ----
+   Shared global gap (~70..105s early, ~150..240s after 10 min) prevents back-to-back spam; per-camera cooldown 6..10 min with rotating variants.
+   Local test (on the live site only with &evtest=1): ?camev=door | hall | stairs | street | own (optional &v=0|1|2). */
 const CAMEV = (() => {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
-  const m = lh ? q.match(/[?&]camev=(own|stairs|street|hall)\b/) : null;
-  const pick = m ? m[1] : null;
+  const m = lh ? q.match(/[?&]camev=(door|own|stairs|street|hall)\b/) : null;
+  const vm = lh ? q.match(/[?&]v=([012])\b/) : null;
+  const pick = m ? m[1] : null, fv = vm ? +vm[1] : -1;
   return {
-    test: pick,
-    ownAt: pick === "own" ? 0 : 140 + Math.random() * 460, ownT: -1, ownDone: false,
-    stairsAt: pick === "stairs" ? 0 : 210 + Math.random() * 640, stairsT: -1, stairsDone: false,
-    streetAt: pick === "street" ? 0 : 180 + Math.random() * 540, streetSeen: false, streetDone: false, streetFlashT: -1,
-    hallAt: pick === "hall" ? 0 : 95 + Math.random() * 420, hallT: -1, hallDone: false,
-    armed: false
+    test: pick, fixV: fv, wipeUntil: -1, armed: false,
+    globalAt: pick ? 0 : 75 + Math.random() * 55, // first camera event ready by ~1.2..2.2 min
+    doorAt: pick === "door" ? 0 : 120 + Math.random() * 160, doorT: -1, doorV: fv >= 0 ? fv % 2 : 0,
+    hallAt: pick === "hall" ? 0 : 70 + Math.random() * 90, hallT: -1, hallV: fv >= 0 ? fv : 1,
+    stairsAt: pick === "stairs" ? 0 : 140 + Math.random() * 170, stairsT: -1, stairsV: fv >= 0 ? fv : 0,
+    streetAt: pick === "street" ? 0 : 110 + Math.random() * 150, streetSeen: false, streetFlashT: -1, streetV: fv >= 0 ? fv : 0,
+    ownAt: pick === "own" ? 0 : 95 + Math.random() * 140, ownT: -1, ownV: fv >= 0 ? fv % 2 : 0
   };
 })();
+function camEvReady(camAt, key) { return CAMEV.test === key || (STORY.clk >= camAt && STORY.clk >= CAMEV.globalAt); }
+function camEvDone(key) { // schedule next cooldown: 6..10 min per camera + shared gap (70..105s early, 2.5..4 min after 10 min)
+  if (CAMEV.test === key) return STORY.clk + 3;
+  const early = STORY.clk < 600;
+  CAMEV.globalAt = STORY.clk + (early ? 70 + Math.random() * 35 : 150 + Math.random() * 90);
+  return STORY.clk + 360 + Math.random() * 240;
+}
+function camEvNext(prev, maxV, allowLate) { // pick a different variant next time; unlock closer/heavier variant 2 deeper into the hour
+  const cap = allowLate && STORY.clk > 900 ? maxV : Math.min(maxV, 2);
+  if (CAMEV.fixV >= 0) return CAMEV.fixV % maxV;
+  let n = Math.floor(Math.random() * cap);
+  if (cap > 1 && n === prev) n = (prev + 1) % cap;
+  return n;
+}
+function drawVoidFigure(g, x, y, h, alpha, t) { // otherworldly shadow entity: humanoid-ish, made of living darkness/smoke, no clear human features
+  if (alpha < 0.02 || h < 2) return;
+  const w = h * 0.24, tt = RM ? 1.2 : t;
+  const sway = RM ? 0 : Math.sin(tt * 0.55 + x * 0.1) * h * 0.012;
+  const headTilt = 0.09 + (RM ? 0 : Math.sin(tt * 0.38 + x) * 0.05); // unnaturally cocked featureless head
+  const px = x + sway;
+  g.save();
+
+  // 1. Deep spreading shadow-ink aura eating the CRT light around the entity
+  softBlob(g, px, y - h * 0.56, h * 0.62, "0,0,0", 0.44 * alpha, 1.55);
+  softBlob(g, px, y - h * 0.14, w * 1.9, "0,0,0", 0.46 * alpha, 0.55);
+
+  // 2. Helper to draw an organic, wavering shadow-smoke humanoid form (no neat neck/shoes/human outline)
+  const traceEntity = (sc, jAmp, phOff) => {
+    const W = w * sc, H = h * sc;
+    const j = (k) => (RM ? 0 : Math.sin(tt * (1.3 + k * 0.37) + phOff + k * 2.1) * W * jAmp);
+    g.beginPath();
+    // Base dissolves into 4 trailing smoky tendrils instead of human legs
+    g.moveTo(px - W * 0.56 + j(1), y + H * 0.02);
+    g.quadraticCurveTo(px - W * 0.68 + j(2), y - H * 0.34, px - W * 0.72 + j(3), y - H * 0.66);
+    // Hunched, uneven left shoulder flowing seamlessly into an elongated tilted head
+    g.bezierCurveTo(px - W * 0.76 + j(4), y - H * 0.84, px - W * 0.32, y - H * 0.88, px - W * 0.26 + headTilt * W, y - H * 0.96);
+    g.bezierCurveTo(px - W * 0.30 + headTilt * W, y - H * 1.10, px + W * 0.28 + headTilt * W, y - H * 1.12, px + W * 0.26 + headTilt * W, y - H * 0.94);
+    // Uneven right shoulder slightly higher/wider, trailing down
+    g.bezierCurveTo(px + W * 0.34, y - H * 0.86, px + W * 0.78 + j(5), y - H * 0.82, px + W * 0.70 + j(6), y - H * 0.64);
+    g.quadraticCurveTo(px + W * 0.66 + j(7), y - H * 0.30, px + W * 0.50 + j(8), y + H * 0.02);
+    // Wavering shadowy wisps along the bottom edge
+    g.quadraticCurveTo(px + W * 0.24, y - H * 0.14 + j(9), px + W * 0.06 + j(10), y + H * 0.03);
+    g.quadraticCurveTo(px - W * 0.16, y - H * 0.16 + j(11), px - W * 0.32 + j(12), y + H * 0.01);
+    g.quadraticCurveTo(px - W * 0.44, y - H * 0.10, px - W * 0.56 + j(1), y + H * 0.02);
+    g.closePath();
+  };
+
+  // Layered smoky void passes (soft diffused outer shadow -> darker rippling mantle -> pitch-black void core)
+  g.fillStyle = "rgba(0,0,0," + (0.32 * alpha).toFixed(3) + ")";
+  traceEntity(1.18, 0.22, 0.4); g.fill();
+  g.fillStyle = "rgba(1,1,2," + (0.62 * alpha).toFixed(3) + ")";
+  traceEntity(1.06, 0.14, 1.9); g.fill();
+  g.fillStyle = "rgba(0,0,1," + (0.94 * alpha).toFixed(3) + ")";
+  traceEntity(0.95, 0.07, 3.1); g.fill();
+
+  // 3. Unnaturally long, thin shadow-tendril arms hanging slightly past the knees and drifting like ink
+  for (const sd of [-1, 1]) {
+    const aSw = RM ? 0 : Math.sin(tt * 0.85 + sd * 1.4) * w * 0.18;
+    g.strokeStyle = "rgba(1,1,2," + (0.68 * alpha).toFixed(3) + ")";
+    g.lineWidth = Math.max(0.8, w * 0.22);
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(px + sd * w * 0.52, y - h * 0.72);
+    g.quadraticCurveTo(px + sd * w * 0.88 + aSw, y - h * 0.44, px + sd * w * 0.68 + aSw * 1.4, y - h * 0.16);
+    g.stroke();
+  }
+
+  // 4. Slow black shadow wisps peeling lazily off its shoulders/head
+  if (!RM) {
+    for (let i = 0; i < 6; i++) {
+      const ph = (tt * (0.22 + i * 0.05) + i * 0.41) % 1;
+      const wx = px + (Math.sin(i * 2.7 + tt * 0.7) * 0.65) * w + (i % 2 ? 1 : -1) * ph * w * 0.5;
+      const wy = y - h * (0.35 + 0.55 * ((i * 0.37) % 1)) - ph * h * 0.22;
+      softBlob(g, wx, wy, Math.max(1.2, w * (0.35 + 0.4 * ph)), "0,0,0", 0.34 * (1 - ph) * alpha, 1.3);
+    }
+  }
+  g.restore();
+}
 function camNext(dir) {
   // the next camera, or the one before, by hand: the dial on the CAMERA switch, a tap on the left or right half of the monitor when you
   // have leaned in to it, the arrow keys, or the wheel over the monitor. If the monitor was off it only comes on
@@ -7602,7 +7833,7 @@ function drawFeed(c, t, flick) {
   flick = RM ? 0.94 : 0.93 + 0.03 * Math.sin(t * 1.7) * Math.sin(t * 0.53 + 1) + 0.012 * Math.random(); // a camera's picture holds steady: a slow breath in it, never a flutter
   const ch = CAM.ch, fa = curFlash, nm = DAY.on ? DAY.m : Math.max(0, STORY.clk) / 60, out = ch === 0 || ch >= 3, af = BLAST.swapped; // af: the bomb has been
   const label = () => { const px = Math.max(7, c.h * 0.07); g.save(); g.font = "700 " + px.toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace"; g.textAlign = "left"; g.textBaseline = "top"; g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(c.x + c.w * 0.04, c.y + c.h * 0.05, px * 1.7, px * 1.25); g.fillStyle = "rgba(228,228,228,0.62)"; g.fillText("0" + (ch + 1), c.x + c.w * 0.04 + px * 0.24, c.y + c.h * 0.05 + px * 0.16); g.restore(); };
-  if (t - CAM.sw < 0.24 || (ch === 1 && HALL.u >= 0 && !HALL.done) || (ch === 4 && af && BLAST.t0 > -1e8 && t - BLAST.t0 < 46)) { drawSnow(c); label(); return; } // changing over; the hall camera while someone is out there; the street camera for most of a minute after the bomb: nothing but snow
+  if (t - CAM.sw < 0.24 || t < CAMEV.wipeUntil || (ch === 1 && HALL.u >= 0 && !HALL.done) || (ch === 4 && af && BLAST.t0 > -1e8 && t - BLAST.t0 < 46)) { drawSnow(c); label(); return; } // changing over; void vanish static wipe; the hall camera while someone is out there; the street camera after the bomb: nothing but snow
   g.globalAlpha = flick;
   g.drawImage(ch === 0 ? (STORY.doorOpen || STORY.knocked >= 0 || DOOR.cam ? feedOpenC : feedC) : camPlate(ch), c.x, c.y, c.w, c.h); // after a knock the door is never shut again
   g.globalAlpha = 1;
@@ -7615,18 +7846,29 @@ function drawFeed(c, t, flick) {
       if (u && lv > 0.02) {
         softBlob(g, (u[0][0] + u[1][0]) / 2, u[0][1] + 1.2, (u[1][0] - u[0][0]) * 0.7, "240,238,228", 0.3 * lv * flick, 0.28);
         g.strokeStyle = "rgba(246,244,234," + ((0.2 + 0.75 * lv) * flick).toFixed(3) + ")"; g.lineWidth = 0.7; g.beginPath(); g.moveTo(u[0][0] + 0.6, u[0][1] - 0.2); g.lineTo(u[1][0] - 0.6, u[1][1] - 0.2); g.stroke();
-        // subtle micro-event: a silent dark shadow slides into the strip of light under the steel door, pauses, and withdraws
-        if (!CAMEV.hallDone && !HALL.done && lv > 0.08 && STORY.clk >= CAMEV.hallAt) {
-          if (CAMEV.hallT < 0) CAMEV.hallT = t;
-          const dtH = t - CAMEV.hallT;
-          if (dtH >= 9.5) CAMEV.hallDone = true;
-          else if (dtH >= 0) {
-            const p = dtH < 1.8 ? smooth01(dtH / 1.8) : dtH < 7.5 ? 1 : 1 - smooth01((dtH - 7.5) / 2.0);
+      }
+      // Looping Hall void events (v0: lamp stutter + door-strip shadow, v1: tall void figure at far door, v2: closer mid-hall void figure)
+      if (!HALL.done && STORY.deadT < 0 && (CAMEV.hallT >= 0 || camEvReady(CAMEV.hallAt, "hall"))) {
+        if (CAMEV.hallT < 0) CAMEV.hallT = t;
+        const dtH = t - CAMEV.hallT, vH = CAMEV.hallV;
+        if (dtH >= 9.0) {
+          if (vH >= 1) CAMEV.wipeUntil = t + 0.34; // static wipe erases the void figure cleanly
+          CAMEV.hallT = -1;
+          CAMEV.hallAt = camEvDone("hall");
+          CAMEV.hallV = camEvNext(vH, 3, true);
+        } else if (dtH >= 0) {
+          const p = dtH < 1.3 ? smooth01(dtH / 1.3) : dtH < 7.6 ? 1 : 1 - smooth01((dtH - 7.6) / 1.4);
+          if (vH === 0 && u && lv > 0.06) {
             const sx = u[0][0] + (u[1][0] - u[0][0]) * (0.12 + 0.34 * p), sy = u[0][1], bw = (u[1][0] - u[0][0]) * 0.28;
-            g.fillStyle = "rgba(3,3,3," + (0.88 * p).toFixed(3) + ")";
-            g.fillRect(sx - bw * 0.5, sy - 1.0, bw, 1.5);
+            g.fillStyle = "rgba(3,3,3," + (0.88 * p).toFixed(3) + ")"; g.fillRect(sx - bw * 0.5, sy - 1.0, bw, 1.5);
             softBlob(g, sx - bw * 0.22, sy + 1.3, bw * 0.42, "2,2,2", 0.55 * p, 0.45);
             softBlob(g, sx + bw * 0.22, sy + 1.4, bw * 0.4, "2,2,2", 0.5 * p, 0.45);
+            if (!RM && Math.sin(t * 23) > 0.35) { g.fillStyle = "rgba(0,0,0,0.28)"; g.fillRect(0, 0, 150, 110); }
+          } else if (vH === 1) {
+            const fx = u ? (u[0][0] + u[1][0]) * 0.5 : 63, fy = u ? u[0][1] + 1 : 64;
+            drawVoidFigure(g, fx, fy, 26, p, t);
+          } else {
+            drawVoidFigure(g, 74, 98, 56, p, t);
           }
         }
       }
@@ -7634,21 +7876,32 @@ function drawFeed(c, t, flick) {
     } else { // the stairwell: three floors down there is one more lamp, for the first quarter of an hour; when it goes, everything below the top turn goes with it
       const plS = camPlate(2), lb = plS.lampB, d = (14 - nm) * 60, on = d > 8 ? 1 : d > 0 ? (RM || Math.sin(t * 29) * Math.sin(t * 6.7) > -0.3 + 0.08 * d ? 1 : 0.1) * (0.3 + d / 11) : 0;
       if (lb && on > 0.01) { softBlob(g, lb[0], lb[1], lb[2] * 3.4, "225,225,225", 0.2 * on * flick, 1); softBlob(g, lb[0], lb[1], lb[2] * 0.9, "245,245,245", 0.75 * on * flick, 1); }
-      // subtle micro-event: a motionless dark silhouette leans briefly at the landing rail two floors down, then steps back out of view
-      if (!CAMEV.stairsDone && plS.railSpot && STORY.deadT < 0 && STORY.clk >= CAMEV.stairsAt) {
+      // Looping Stairs void events (v0: void figure by lower rail, v1: void slipping across lower landing, v2: tall wall shadow)
+      if (plS.railSpot && STORY.deadT < 0 && (CAMEV.stairsT >= 0 || camEvReady(CAMEV.stairsAt, "stairs"))) {
         if (CAMEV.stairsT < 0) CAMEV.stairsT = t;
-        const dtS = t - CAMEV.stairsT;
-        if (dtS >= 11) CAMEV.stairsDone = true;
-        else if (dtS >= 0) {
-          const p = dtS < 1.8 ? smooth01(dtS / 1.8) : dtS < 8.8 ? 1 : 1 - smooth01((dtS - 8.8) / 2.2);
-          const [rx, ry, rk] = plS.railSpot, sc = Math.max(0.65, rk * 0.11), yo = (1 - p) * 2.4 * sc;
-          g.save(); g.globalAlpha = 0.86 * p;
-          g.fillStyle = "#040404";
-          g.beginPath(); g.ellipse(rx, ry + yo + 0.8 * sc, 2.3 * sc, 1.35 * sc, 0.2, 0, 7); g.fill();
-          g.beginPath(); g.arc(rx - 0.15 * sc, ry + yo - 0.45 * sc, 1.15 * sc, 0, 7); g.fill();
-          g.strokeStyle = "rgba(180,180,180," + (0.14 * p).toFixed(3) + ")"; g.lineWidth = 0.4;
-          g.beginPath(); g.arc(rx - 0.15 * sc, ry + yo - 0.45 * sc, 1.15 * sc, -2.5, -0.5); g.stroke();
-          g.restore();
+        const dtS = t - CAMEV.stairsT, vS = CAMEV.stairsV;
+        if (dtS >= 9.5) {
+          if (vS !== 1) CAMEV.wipeUntil = t + 0.32;
+          CAMEV.stairsT = -1;
+          CAMEV.stairsAt = camEvDone("stairs");
+          CAMEV.stairsV = camEvNext(vS, 3, true);
+        } else if (dtS >= 0) {
+          const p = dtS < 1.4 ? smooth01(dtS / 1.4) : dtS < 7.8 ? 1 : 1 - smooth01((dtS - 7.8) / 1.7);
+          const [rx, ry, rk] = plS.railSpot, sc = Math.max(0.8, rk * 0.14);
+          if (vS === 0) {
+            drawVoidFigure(g, rx, ry + 7 * sc, 15 * sc, p, t);
+          } else if (vS === 1) {
+            const uM = smooth01(dtS / 9.5);
+            drawVoidFigure(g, rx - 14 + uM * 28, ry + 8 * sc, 14 * sc, Math.sin(Math.PI * uM), t);
+          } else {
+            // Tall dark shadow stretching silently up the concrete stairwell wall
+            g.save();
+            const shH = 62 * smooth01(dtS / 3.0);
+            softBlob(g, 38, 92 - shH * 0.45, 18, "0,0,0", 0.58 * p, 2.2);
+            g.fillStyle = "rgba(1,1,2," + (0.76 * p).toFixed(3) + ")";
+            g.beginPath(); g.ellipse(38, 92 - shH * 0.45, 7, shH * 0.48, -0.18, 0, 7); g.fill();
+            g.restore();
+          }
         }
       }
       if (af && !RM) for (let i = 0; i < 8; i++) { const u = (t * 0.06 * (1 + i * 0.13) + i * 0.37) % 1, a = i * 0.9 + 0.4, r = 62 * Math.pow(1 - u, 1.6) + 3; g.fillStyle = "rgba(235,235,235," + (0.2 * (1 - u)).toFixed(3) + ")"; g.fillRect(84 + Math.cos(a) * r, 55 + Math.sin(a) * r * 0.8, 0.6, 0.6); } // after the bomb: dust sifting down the well
@@ -7664,8 +7917,8 @@ function drawFeed(c, t, flick) {
       const hk = HELL.k;
       softBlob(g, 75, 122, 100, "214,64,26", 0.42 * hk, 0.5);
       if (HELL.gHere > 0.01) { // the giant, far beyond the tower and still taller than it from down here
-        const gx = 75 + (HELL.gDist - 0.47) * 170, Hh = 66;
-        g.save(); g.globalAlpha = hk * HELL.gHere * 0.8; g.translate(gx, 30); g.fillStyle = "#070505";
+        const gx = 75 + (HELL.gDist - 0.47) * 170, Hh = 66 * (HELL.gScale || 1);
+        g.save(); g.globalAlpha = hk * HELL.gHere * 0.8; g.translate(gx, 30 - 16 * ((HELL.gScale || 1) - 1)); g.fillStyle = "#070505";
         const er = 0.018 * Hh * g.getTransform().a, E = hellGiantShape(g, Hh, HELL.gLook, HELL.gV || 0, HELL.gStep || 0, 1, 0, 0, 0).E; g.restore();
         g.save(); g.setTransform(1, 0, 0, 1, 0, 0); E.forEach((q, i) => { const a = hk * HELL.gHere * (0.4 + 0.5 * HELL.gLook) * (i ? HELL.gLook : 1); if (a > 0.01) { softBlob(g, q[0], q[1], er * 2.4, "255,110,50", 0.5 * a, 1); softBlob(g, q[0], q[1], er, "255,170,110", a, 1); } }); g.restore(); // its eyes (the one colour in the picture besides the beacon)
       }
@@ -7703,24 +7956,25 @@ function drawFeed(c, t, flick) {
     if (wo > 0.01) { g.fillStyle = "rgba(240,244,250," + (0.92 * wo).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
   } else if (ch === 4) { // the street: the murk at the far end takes the lightning; the sign and the dead signal move in the wind
     const pl = camPlate(4);
-    const sfa = (CAMEV.test === "street" && !CAMEV.streetDone && CAMEV.streetFlashT >= 0 && t - CAMEV.streetFlashT < 1.8) ? Math.max(fa, 0.38 * (1 - Math.abs((t - CAMEV.streetFlashT) - 0.5) / 1.3)) : fa;
+    const sfa = (CAMEV.test === "street" && CAMEV.streetFlashT >= 0 && t - CAMEV.streetFlashT < 1.8) ? Math.max(fa, 0.38 * (1 - Math.abs((t - CAMEV.streetFlashT) - 0.5) / 1.3)) : fa;
     if (sfa > 0.004 && pl.vp) softBlob(g, pl.vp[0], pl.vp[1], 60, "225,230,240", Math.min(0.8, sfa * 3.6), 0.7);
-    // subtle micro-event: a lone dark silhouette stands motionless in the wet road during one lightning flash, gone on the next
-    if (!CAMEV.streetDone && pl.roadFig && STORY.clk >= CAMEV.streetAt) {
-      if (CAMEV.test === "street" && CAMEV.streetFlashT < 0) CAMEV.streetFlashT = t;
+    // Looping Street void event: lone pitch-black void figure in the wet road during one lightning flash (rotates 3 distances), vanished on the next
+    if (pl.roadFig && (CAMEV.streetSeen || camEvReady(CAMEV.streetAt, "street"))) {
+      if (CAMEV.test === "street" && (CAMEV.streetFlashT < 0 || t - CAMEV.streetFlashT > 5.5)) CAMEV.streetFlashT = t;
       if (sfa > 0.06) {
         CAMEV.streetSeen = true;
-        const [fx, fy, ty, fh] = pl.roadFig, aF = clamp(sfa * 2.8, 0.25, 0.9);
-        g.save(); g.globalAlpha = aF;
-        g.fillStyle = "#040404";
-        g.beginPath(); g.arc(fx, ty + fh * 0.1, fh * 0.095, 0, 7); g.fill();
-        g.beginPath();
-        g.moveTo(fx - fh * 0.16, ty + fh * 0.22); g.lineTo(fx + fh * 0.16, ty + fh * 0.22);
-        g.lineTo(fx + fh * 0.11, fy); g.lineTo(fx - fh * 0.11, fy); g.closePath(); g.fill();
-        g.fillStyle = "rgba(4,4,4,0.34)";
-        g.beginPath(); g.ellipse(fx, fy + fh * 0.16, fh * 0.11, fh * 0.22, 0, 0, 7); g.fill(); // wet road reflection
-        g.restore();
-      } else if (CAMEV.streetSeen && sfa < 0.015) { CAMEV.streetDone = true; }
+        const [fx0, fy0, ty0, fh0] = pl.roadFig, vSt = CAMEV.streetV;
+        const scSt = vSt === 0 ? 1.0 : vSt === 1 ? 1.28 : 1.62;
+        const fx = fx0 + (vSt === 1 ? -9 : vSt === 2 ? 7 : 0), fy = fy0 + (vSt === 1 ? 5 : vSt === 2 ? 12 : 0), fh = fh0 * scSt;
+        const aF = clamp(sfa * 2.8, 0.28, 0.94);
+        drawVoidFigure(g, fx, fy, fh, aF, t);
+        g.fillStyle = "rgba(2,2,3," + (0.34 * aF).toFixed(3) + ")";
+        g.beginPath(); g.ellipse(fx, fy + fh * 0.14, fh * 0.11, fh * 0.22, 0, 0, 7); g.fill(); // wet road reflection
+      } else if (CAMEV.streetSeen && sfa < 0.015) {
+        CAMEV.streetSeen = false;
+        CAMEV.streetAt = camEvDone("street");
+        CAMEV.streetV = camEvNext(CAMEV.streetV, 3, true);
+      }
     }
     if (pl.fires) for (const [fx, fy, fr] of pl.fires) { const fk = RM ? 0.5 : 0.5 + 0.5 * Math.sin(t * (1.6 + fx * 0.02) + fx) * Math.sin(t * 0.7 + fy); softBlob(g, fx, fy - fr * 0.55, fr * 1.7, "245,245,245", 0.04 + 0.1 * fk, 1.6); } // after the bomb: the fires breathe, slowly
     if (pl.lamp) { const [hx, hy, gx2, gy2, k] = pl.lamp, bz = RM ? 0.7 : Math.sin(t * 13 + Math.sin(t * 3.7) * 4) > -0.3 ? 1 : 0.1; softBlob(g, gx2, gy2, 4.6 * k, "235,235,230", 0.3 * bz, 0.42); softBlob(g, hx, hy, 1.6 * k, "250,250,245", 0.8 * bz, 1); } // one lamp down the street is losing its fight: a pool of light on the road that comes and goes
@@ -7731,12 +7985,15 @@ function drawFeed(c, t, flick) {
     const pl5 = camPlate(5), Wq = pl5.win, OWq = pl5.otherWin, lv = STORY.deadT >= 0 ? 0 : clamp(lampDim * (1 - HELL.k) * Math.min(1, pwrLvl), 0, 1), sp = clamp(shutterPos, 0, 1);
     if (fa > 0.004) { g.fillStyle = "rgba(215,222,235," + Math.min(0.5, fa * 2.2).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
     if (af) softBlob(g, 75, 120, 74, "235,235,235", 0.07 + (RM ? 0.02 : 0.045 * Math.sin(t * 1.3) * Math.sin(t * 0.47)), 0.6); // after the bomb: the street burning below, its light moving on the wall
-    // subtle micro-event: one other window two floors below briefly glows dim for ~20 s, flickers once, then stays dark for the night
-    if (!af && !CAMEV.ownDone && OWq && STORY.deadT < 0 && HELL.k < 0.1 && STORY.clk >= CAMEV.ownAt) {
+    // Looping Own-Building micro-event: one other window two floors below glows dim ~20 s (alternating empty vs dark void watcher inside), flickers and dies
+    if (!af && OWq && STORY.deadT < 0 && HELL.k < 0.1 && (CAMEV.ownT >= 0 || camEvReady(CAMEV.ownAt, "own"))) {
       if (CAMEV.ownT < 0) CAMEV.ownT = t;
       const dtO = t - CAMEV.ownT;
-      if (dtO >= 22) CAMEV.ownDone = true;
-      else if (dtO >= 0) {
+      if (dtO >= 22) {
+        CAMEV.ownT = -1;
+        CAMEV.ownAt = camEvDone("own");
+        CAMEV.ownV = camEvNext(CAMEV.ownV, 2, false);
+      } else if (dtO >= 0) {
         let ol = dtO < 2.2 ? smooth01(dtO / 2.2) * 0.52 : dtO < 19.5 ? 0.5 + 0.03 * Math.sin(t * 1.9) : dtO < 20.1 ? 0.14 : dtO < 20.6 ? 0.44 : Math.max(0, 0.44 * (1 - (dtO - 20.6) / 0.7));
         ol *= flick;
         if (ol > 0.01) {
@@ -7746,6 +8003,10 @@ function drawFeed(c, t, flick) {
           g.beginPath(); g.moveTo(tl[0], tl[1]); g.lineTo(tr[0], tr[1]); g.lineTo(br[0], br[1]); g.lineTo(bl[0], bl[1]); g.closePath(); g.fill();
           const m0 = [(tl[0] + tr[0]) / 2, (tl[1] + tr[1]) / 2], m1 = [(bl[0] + br[0]) / 2, (bl[1] + br[1]) / 2];
           g.strokeStyle = "rgba(4,4,4,0.85)"; g.lineWidth = Math.max(0.45, hh * 0.12); g.beginPath(); g.moveTo(m0[0], m0[1]); g.lineTo(m1[0], m1[1]); g.stroke();
+          if (CAMEV.ownV === 1 && dtO > 3 && dtO < 18.5) {
+            const bx = (bl[0] + br[0]) * 0.5 + (br[0] - bl[0]) * 0.18, by = (bl[1] + br[1]) * 0.5;
+            drawVoidFigure(g, bx, by, hh * 0.78, ol * 1.4, t);
+          }
         }
       }
     }
@@ -7785,7 +8046,29 @@ function drawFeed(c, t, flick) {
       if (sp > 0.02) { g.fillStyle = "#141414"; poly([tl, tr, r2, t2]); g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 0.3; for (let f = 0.12; f < sp; f += 0.17) { const a = mx(tl, bl, f), b = mx(tr, br, f); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } } // the steel coming down over it
     }
     const bw = clamp(0.8 * (BLIMP.F || 0), 0, 0.6); if (bw > 0.01) { g.fillStyle = "rgba(235,240,250," + bw.toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); } // the airship's lamp crossing the wall
-  } else if (ch === 0 && af) softBlob(g, 2, 64, 62, "235,235,235", 0.09 + (RM ? 0.02 : 0.05 * Math.sin(t * 1.1) * Math.sin(t * 0.37)), 1.3); // the door after the bomb: something burning off to one side
+  } else if (ch === 0) {
+    if (af) softBlob(g, 2, 64, 62, "235,235,235", 0.09 + (RM ? 0.02 : 0.05 * Math.sin(t * 1.1) * Math.sin(t * 0.37)), 1.3); // the door after the bomb: something burning off to one side
+    // Looping Door void event (v0: dark void silhouette drifting past outer doorway edge, v1: tall motionless void just inside the margin wiped by static)
+    if (STORY.deadT < 0 && !DOOR.cam && (CAMEV.doorT >= 0 || camEvReady(CAMEV.doorAt, "door"))) {
+      if (CAMEV.doorT < 0) CAMEV.doorT = t;
+      const dtD = t - CAMEV.doorT, vD = CAMEV.doorV;
+      if (dtD >= 8.5) {
+        if (vD === 1) CAMEV.wipeUntil = t + 0.34;
+        CAMEV.doorT = -1;
+        CAMEV.doorAt = camEvDone("door");
+        CAMEV.doorV = camEvNext(vD, 2, false);
+      } else if (dtD >= 0) {
+        if (vD === 0) {
+          const uD = smooth01(dtD / 8.5);
+          const dx = 34 + Math.sin(Math.PI * uD) * 26;
+          drawVoidFigure(g, dx, 100, 56, Math.sin(Math.PI * uD) * 0.92, t);
+        } else {
+          const p = dtD < 1.2 ? smooth01(dtD / 1.2) : dtD < 7.2 ? 1 : 1 - smooth01((dtD - 7.2) / 1.3);
+          drawVoidFigure(g, 60, 99, 60, p, t);
+        }
+      }
+    }
+  }
   const hk = HELL.k;
   if (hk > 0.02) { // Hell, as each camera sees it (works both before and after the bomb). Indoors gets only firelight; street gets stakes and the walking Giant
     const fl = RM ? 0.8 : 0.72 + 0.28 * Math.sin(t * 1.3) * Math.sin(t * 0.47 + 1);
@@ -7831,12 +8114,14 @@ function drawFeed(c, t, flick) {
     g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip();
     g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(255,168,146)"; g.globalAlpha = 0.9 * hk; g.fillRect(c.x, c.y, c.w, c.h);
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
-    const lk = hk * (HELL.gHere || 0) * (HELL.gLook || 0);
-    if (lk > 0.02 && !RM) {
-      const by = c.y + ((t * 0.11) % 1.25 - 0.2) * c.h, bh = c.h * 0.16, bg = g.createLinearGradient(0, by, 0, by + bh);
-      bg.addColorStop(0, "rgba(255,210,190,0)"); bg.addColorStop(0.5, "rgba(255,210,190," + (0.11 * lk).toFixed(3) + ")"); bg.addColorStop(1, "rgba(255,210,190,0)");
+    const lk = hk * (HELL.gHere || 0) * (HELL.gLook || 0), gSt = HELL.gStatic || 0;
+    if ((lk > 0.02 || gSt > 0.05) && !RM) {
+      const stL = Math.max(lk, gSt);
+      const by = c.y + ((t * (0.11 + 0.22 * gSt)) % 1.25 - 0.2) * c.h, bh = c.h * (0.16 + 0.22 * gSt), bg = g.createLinearGradient(0, by, 0, by + bh);
+      bg.addColorStop(0, "rgba(255,210,190,0)"); bg.addColorStop(0.5, "rgba(255,210,190," + (0.11 * stL + 0.14 * gSt).toFixed(3) + ")"); bg.addColorStop(1, "rgba(255,210,190,0)");
       g.fillStyle = bg; g.fillRect(c.x, by, c.w, bh);
-      g.fillStyle = "rgba(0,0,0," + (0.22 * lk).toFixed(3) + ")"; for (let i = 0; i < 5; i++) g.fillRect(c.x, by + bh * (0.12 + 0.19 * i) + Math.sin(t * 0.9 + i) * 1.5, c.w, Math.max(1, c.s * 0.5)); // thin dark lines in it, drifting
+      g.fillStyle = "rgba(0,0,0," + (0.22 * stL + 0.26 * gSt).toFixed(3) + ")"; for (let i = 0; i < (gSt > 0.4 ? 10 : 5); i++) g.fillRect(c.x, by + bh * (0.08 + 0.09 * i) + Math.sin(t * 1.4 + i) * 1.5, c.w, Math.max(1, c.s * 0.55));
+      if (gSt > 0.78) { g.globalAlpha = clamp((gSt - 0.78) / 0.2, 0, 0.82); drawSnow(c); g.globalAlpha = 1; }
     }
     g.restore();
   }
@@ -9228,7 +9513,7 @@ function memAdd(k, sec) {
 function stepMemory(t) {
   if (CAMEV.test && !CAMEV.armed && built) {
     CAMEV.armed = true;
-    const map = { hall: 1, stairs: 2, street: 4, own: 5 };
+    const map = { door: 0, hall: 1, stairs: 2, street: 4, own: 5 };
     radioOn = true; CAM.ch = map[CAMEV.test]; CAM.t0 = CAM.sw = CAM.man = t;
   }
   if (!built || STORY.clk < 0) return;
