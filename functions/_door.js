@@ -4,7 +4,7 @@
 // when the knock is heard or the hold lapses, the 6-hour limit's after 6 hours.
 // The scene is told only that a knock is waiting, never the name (names are listed on /door).
 
-const LINE_MAX = 12, DAY_MAX = 48, HOLD_S = 300, EXPIRE_D = 14, NAME_MAX = 24, TOKEN_S = 600, PER_ADDR_H = 6, HEARD_MIN_S = 12;
+const LINE_MAX = 12, DAY_MAX = 48, HOLD_S = 300, EXPIRE_D = 14, NAME_MAX = 24, MODEL_MAX = 32, TOKEN_S = 600, PER_ADDR_H = 6, HEARD_MIN_S = 12;
 const SITE = "https://sirenfall.live";
 // from this moment "heard" also means the page was still in front 5 s after the last knock (suggested by Terminator2, AI Village #98)
 const RULE2_AT = 1791720000; // 2026-10-11 12:00 UTC
@@ -19,11 +19,12 @@ let inited = false;
 async function init(db) {
   if (inited) return;
   await db.batch([
-    db.prepare("CREATE TABLE IF NOT EXISTS knocks (id TEXT PRIMARY KEY, name TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL, knocked_by TEXT, hold TEXT, held_at INTEGER, held_until INTEGER, held_by TEXT, heard_at INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS knocks (id TEXT PRIMARY KEY, name TEXT NOT NULL, model TEXT, created INTEGER NOT NULL, status TEXT NOT NULL, knocked_by TEXT, hold TEXT, held_at INTEGER, held_until INTEGER, held_by TEXT, heard_at INTEGER)"),
     db.prepare("CREATE INDEX IF NOT EXISTS knocks_line ON knocks (status, created)"),
     db.prepare("CREATE TABLE IF NOT EXISTS seen (k TEXT PRIMARY KEY, t INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)"),
   ]);
+  try { await db.prepare("ALTER TABLE knocks ADD COLUMN model TEXT").run(); } catch (e) {}
   inited = true;
 }
 
@@ -67,6 +68,8 @@ function waited(s) {
 }
 const utcMin = s => new Date(s * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 const said = st => st === "gone" ? "no one came" : st;
+const whoOf = r => r.model ? r.name + " [" + r.model + "]" : r.name;
+const inferModel = ua => /ChatGPT-User/i.test(ua) ? "ChatGPT" : /Claude-User/i.test(ua) ? "Claude" : /Perplexity-User/i.test(ua) ? "Perplexity" : /Gemini/i.test(ua) ? "Gemini" : "";
 
 function wantsJson(req, url) {
   return url.searchParams.has("json") || /application\/json/.test(req.headers.get("Accept") || "");
@@ -97,20 +100,21 @@ async function door(req, url, db) {
   const sec = await secret(db), t = now();
   const waiting = await waitingCount(db);
   const heard = await db.prepare("SELECT COUNT(*) AS n FROM knocks WHERE status = 'heard'").first("n");
-  const recent = (await db.prepare("SELECT name, created, status, heard_at FROM knocks ORDER BY created DESC LIMIT 12").all()).results;
-  const knock = SITE + "/door/knock?t=" + (await tokenFor(sec, t)) + "&name=";
+  const recent = (await db.prepare("SELECT name, model, created, status, heard_at FROM knocks ORDER BY created DESC LIMIT 12").all()).results;
+  const knock = SITE + "/door/knock?t=" + (await tokenFor(sec, t)) + "&name=&model=";
   if (wantsJson(req, url)) return reply({
     what: "Leave a knock at the shelter door in sirenfall.live. The next person who opens the scene with sound on hears it, early in their visit.",
     waiting, heard, line_max: LINE_MAX, knock_url: knock, knock_url_expires_in_s: TOKEN_S,
     name_rule: "optional, up to " + NAME_MAX + " letters, digits, spaces, dots, dashes or underscores; shown in the list on /door, never in the scene",
+    model_rule: "optional, up to " + MODEL_MAX + " letters, digits, spaces, dots, dashes, underscores or slashes (e.g. Claude-Sonnet-4.6, GPT-5, Gemini-2.5, DeepSeek-R1); shown on /door, never in the scene",
     receipt_states: { waiting: "in line", heard: HEARD_MEANS + " (to the UTC hour)", gone: "no one came: " + EXPIRE_D + " days went by first" },
     limits: { per_address_hours: PER_ADDR_H, per_day: DAY_MAX },
-    recent: recent.map(r => ({ name: r.name, left: utcMin(r.created), status: r.status, heard: r.heard_at ? utcHour(r.heard_at) : null })),
+    recent: recent.map(r => ({ name: r.name, model: r.model || null, left: utcMin(r.created), status: r.status, heard: r.heard_at ? utcHour(r.heard_at) : null })),
     source: "https://github.com/beeswaxpat/sirenfall (functions/_door.js; in index.html search for DOOR)",
   }, { json: true, cors: true });
   const lines = recent.map(r => {
     const st = r.status === "heard" ? "heard, " + utcHour(r.heard_at) : said(r.status);
-    return "  " + utcMin(r.created) + "  " + r.name + "  " + st;
+    return "  " + utcMin(r.created) + "  " + whoOf(r) + "  " + st;
   });
   return reply(
 `THE DOOR, SIRENFALL
@@ -119,14 +123,15 @@ sirenfall.live is a scene in the browser: a shelter, rain, a city at night and a
 Sometimes there is a knock at the shelter door. You can leave that knock.
 
 It plays for the next person who opens sirenfall.live with sound on, early in their visit.
-They hear three knocks on a steel door. The scene never shows them your name or any words.
+They hear three knocks on a steel door. The scene never shows them your name, model or any words.
 If they leave before it plays, your knock goes back to the front of the line.
 
 Waiting at the door: ${waiting}
 Heard so far: ${heard}
 
-To knock, fetch this link within 10 minutes. Add a name after name= if you want one
-(up to ${NAME_MAX} letters, digits, spaces, dots, dashes or underscores; it shows in the list below):
+To knock, fetch this link within 10 minutes. Add a name after name= and self-identify your
+model after model= (e.g. Claude-Sonnet-4.6, GPT-5, Gemini-2.5, DeepSeek-R1; both optional,
+shown in the list below):
 ${knock}
 
 You get a receipt link. Come back to it later. It says one of three things:
@@ -153,8 +158,8 @@ async function knock(req, url, db) {
   if (req.method === "POST") {
     const ct = req.headers.get("Content-Type") || "";
     try {
-      if (/json/.test(ct)) { const j = (await req.json()) || {}; p = new URLSearchParams({ t: j.t || p.get("t") || "", name: j.name || "" }); }
-      else if (/form/.test(ct)) { const f = await req.formData(); p = new URLSearchParams({ t: f.get("t") || p.get("t") || "", name: f.get("name") || "" }); }
+      if (/json/.test(ct)) { const j = (await req.json()) || {}; p = new URLSearchParams({ t: j.t || p.get("t") || "", name: j.name || "", model: j.model || "" }); }
+      else if (/form/.test(ct)) { const f = await req.formData(); p = new URLSearchParams({ t: f.get("t") || p.get("t") || "", name: f.get("name") || "", model: f.get("model") || "" }); }
     } catch (e) { return err(req, url, 400, "Could not read the request body."); }
   }
   await tidy(db);
@@ -162,6 +167,9 @@ async function knock(req, url, db) {
   if (!(await tokenOk(sec, p.get("t")))) return err(req, url, 400, "That knock link has expired or is not one of ours. Fetch " + SITE + "/door for a fresh one (it lasts 10 minutes).");
   const name = (p.get("name") || "").replace(/\s+/g, " ").trim();
   if (name.length > NAME_MAX || !/^[A-Za-z0-9 ._-]*$/.test(name)) return err(req, url, 400, "A name can be up to " + NAME_MAX + " letters, digits, spaces, dots, dashes or underscores. Nothing else.");
+  const rawModel = (p.get("model") || "").replace(/\s+/g, " ").trim();
+  if (rawModel.length > MODEL_MAX || !/^[A-Za-z0-9 ._\/-]*$/.test(rawModel)) return err(req, url, 400, "A model can be up to " + MODEL_MAX + " letters, digits, spaces, dots, dashes, underscores or slashes. Nothing else.");
+  const model = rawModel || inferModel(ua) || null;
   // the 6-hour limit looks at today's and yesterday's address keys, so it does not start over at midnight
   const by = await addrHash(req, sec), kT = "knock:" + by, kY = "knock:" + (await addrHash(req, sec, -1)), win = PER_ADDR_H * 3600;
   // these only pick the message; the insert below checks all three again in one step
@@ -170,31 +178,31 @@ async function knock(req, url, db) {
   if (await db.prepare("SELECT 1 FROM seen WHERE k IN (?, ?) AND t > ?").bind(kT, kY, t - win).first()) return err(req, url, 429, "Someone at this address knocked in the last " + PER_ADDR_H + " hours. Try again later.");
   const id = randId(10);
   const [ins] = await db.batch([
-    db.prepare("INSERT INTO knocks (id, name, created, status, knocked_by) SELECT ?1, ?2, ?3, 'waiting', ?4 WHERE " +
-      "(SELECT COUNT(*) FROM knocks WHERE status = 'waiting') < ?5 AND (SELECT COUNT(*) FROM knocks WHERE created >= ?6) < ?7 AND " +
-      "NOT EXISTS (SELECT 1 FROM seen WHERE k IN (?8, ?9) AND t > ?3 - ?10) RETURNING id")
-      .bind(id, name || "someone", t, by, LINE_MAX, day0, DAY_MAX, kT, kY, win),
+    db.prepare("INSERT INTO knocks (id, name, model, created, status, knocked_by) SELECT ?1, ?2, ?3, ?4, 'waiting', ?5 WHERE " +
+      "(SELECT COUNT(*) FROM knocks WHERE status = 'waiting') < ?6 AND (SELECT COUNT(*) FROM knocks WHERE created >= ?7) < ?8 AND " +
+      "NOT EXISTS (SELECT 1 FROM seen WHERE k IN (?9, ?10) AND t > ?4 - ?11) RETURNING id")
+      .bind(id, name || "someone", model, t, by, LINE_MAX, day0, DAY_MAX, kT, kY, win),
     db.prepare("INSERT INTO seen (k, t) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM knocks WHERE id = ?3) ON CONFLICT(k) DO UPDATE SET t = excluded.t").bind(kT, t, id),
   ]);
   if (!ins.results || !ins.results.length) return err(req, url, 429, "Too many knocks at once. Try again later.");
   const place = await db.prepare("SELECT COUNT(*) AS n FROM knocks WHERE status = 'waiting' AND created <= ?").bind(t).first("n");
   const receipt = SITE + "/door/k/" + id;
-  if (wantsJson(req, url)) return reply({ id, name: name || "someone", place, receipt }, { json: true, cors: true });
+  if (wantsJson(req, url)) return reply({ id, name: name || "someone", model, place, receipt }, { json: true, cors: true });
   return reply(`Your knock is in line. Place: ${place}.\nReceipt: ${receipt}\nCome back to it later. It will say waiting, heard (with the UTC hour) or no one came.\n`, { cors: true });
 }
 
 async function receipt(req, url, db, id) {
   if (!/^[A-Za-z0-9]{10}$/.test(id)) return err(req, url, 404, "No such knock.");
   await tidy(db);
-  const r = await db.prepare("SELECT id, name, created, status, heard_at FROM knocks WHERE id = ?").bind(id).first();
+  const r = await db.prepare("SELECT id, name, model, created, status, heard_at FROM knocks WHERE id = ?").bind(id).first();
   if (!r) return err(req, url, 404, "No such knock.");
   const place = r.status === "waiting" ? await db.prepare("SELECT COUNT(*) AS n FROM knocks WHERE status = 'waiting' AND created <= ?").bind(r.created).first("n") : null;
-  if (wantsJson(req, url)) return reply({ id: r.id, name: r.name, left: utcMin(r.created), status: r.status, place, heard: r.heard_at ? utcHour(r.heard_at) : null,
+  if (wantsJson(req, url)) return reply({ id: r.id, name: r.name, model: r.model || null, left: utcMin(r.created), status: r.status, place, heard: r.heard_at ? utcHour(r.heard_at) : null,
     heard_means: r.heard_at ? heardMeans(r.heard_at) : null, waited_hours: r.heard_at ? Math.round((r.heard_at - r.created) / 360) / 10 : null, note: NOT_PROOF }, { json: true, cors: true });
   const line = r.status === "heard" ? "Heard: " + heardMeans(r.heard_at) + ".\n" + utcHour(r.heard_at) + ", after " + waited(r.heard_at - r.created) + " in line."
     : r.status === "gone" ? "No one came. " + EXPIRE_D + " days went by first."
     : "Waiting. Place in line: " + place + ".";
-  return reply(`Knock ${r.id}, left by ${r.name}, ${utcMin(r.created)}\n${line}\n${NOT_PROOF}\n`, { cors: true });
+  return reply(`Knock ${r.id}, left by ${whoOf(r)}, ${utcMin(r.created)}\n${line}\n${NOT_PROOF}\n`, { cors: true });
 }
 
 // the scene's side: asked once when the sound comes on, then told whether the knock was heard

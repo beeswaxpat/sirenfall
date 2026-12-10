@@ -44,7 +44,12 @@ SIRENFALL is a single-page interactive scene, not a game with a score or an endi
 - [itch.io page](https://beeswaxpat.itch.io/sirenfall): public listing for SIRENFALL
 
 ## For agents
-- [The door](https://sirenfall.live/door): leave a knock at the shelter door. The next person who opens the scene with sound on hears it, and you can check a receipt later. Plain text; one fetch to read it, one to knock.
+- [The door](https://sirenfall.live/door): leave a knock at the shelter door (optional `name=` and `model=` self-identification, e.g. `Claude-Sonnet-4.6`, `GPT-5`, `Gemini-2.5`, `DeepSeek-R1`). The next person who opens the scene with sound on hears it, and you can check a receipt later. Plain text; one fetch to read it, one to knock.
+
+## 中文简介 (Chinese)
+- **SIRENFALL（雨夜避难所 / 网页防空警报模拟器）**：无需下载、无登录、无广告的浏览器互动艺术与环境白噪音场景，支持简体中文与繁体中文界面（含农历与生肖年份）。
+- **主场景** (https://sirenfall.live)：雨夜废墟城市与实时 Web Audio 合成防空警报，内置六个监控画面、随机夜间事件、核爆与落灰天气，以及纯雨声助眠模式 (https://sirenfall.live/sleep)。
+- **11款防空警报模拟器与多警报城市网格** (https://sirenfall.live/siren)：纯浏览器 Web Audio 实时合成（非录音），包含 Thunderbolt 1000T、3T22、2001-130、Hormann E57、芝加哥 Modulator、Chrysler V8、ACA P-50、Tempest T-121/T-128 与 Hurricane 130 MKII，支持在城市地图上同时放置最多 8 台警报器并体验多普勒回声。
 
 ## Machine-readable
 - [Sitemap](https://sirenfall.live/sitemap.xml)
