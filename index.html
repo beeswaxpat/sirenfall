@@ -5183,17 +5183,17 @@ const BD_GAP = 40, BD_RUN = 840, BD_K = 2.6, BD_Y = 0.5, BD_P = 4.6, BD_LOW = 0.
 const BD_X1 = Math.sqrt((BD_K + 1) * (BD_K + 1) - BD_Y * BD_Y); // where the shadow's middle is at first touch
 const BLOOD_STAY = 300, BD_VEIL = 56, BD_SHUT = 11, BD_QUIET = 20, BLOOD_LATEST = 720; // the stay's eclipse: when it starts; how long the cloud is over the moon before it (it shuts in BD_SHUT seconds, stays shut, opens in as many: until 2026-12-02 the whole of it was 26 s with the moon gone for 4, and tonight's small moon going in and the big full one coming out read as a swap; now the sky is dark there for about half a minute, long enough to stop watching the spot); the quiet it wants after another event; the latest it may start (later would run into the morning)
 const BLOOD = { on: false, test: false, at: -1, s: -1, clear: 0, cover: 0, seen: false, size: 4, x: 1, stay: false, sw: false, hide: 0, keep: false, lastT: -1 }; // stay: the one a visitor gets for staying; sw: the moon is the eclipse's own (full, big, low); hide: the cloud over it while it changes
-const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gClose: false, gPicked: false, gFixMode: "", gTestT0: -1, gScale: 1, gDim: 0, gStatic: 0, gHorn1: false, gHorn2: false, gDist: -1, gLook: 0, gV: 0, gHere: 0, gStep: 0, gWalk: 0, gMoon: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null, hornRev: null }; // (see hellStep)
+const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gMode: "walk", gClose: false, gPicked: false, gFixMode: "", gTestT0: -1, gScale: 1, gDim: 0, gStatic: 0, gHorn1: false, gHorn2: false, gRiftSnd1: false, gRiftSnd2: false, gRift: 0, gRiftGlow: 0, gRiftX: 0.42, gRiftW: 0, gRiftEmbers: null, gGlanceT0: -1e9, gGlanceCool: -1e9, gGlanceDone: false, gSirenPrev: false, gSirenWait: -1e9, snuff: 0, snuffed: false, gDist: -1, gLook: 0, gV: 0, gHere: 0, gStep: 0, gWalk: 0, gMoon: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null, hornRev: null }; // (see hellStep)
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]blood(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null, hm = lh ? q.match(/[?&]hell(?:=(\d*\.?\d+))?(?=&|$)/) : null;
   const sm = lh ? q.match(/[?&]stay(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null; // (a test: the stay's eclipse at that second, in a visit that is otherwise an ordinary one)
   if (hm) HELL.fix = hm[1] !== undefined ? clamp(+hm[1], 0, 1) : 1; // (a test: Hell held at that strength whatever the moon is doing)
   {
-    const gcm = lh ? q.match(/[?&]giant=(close|walk)\b/) : null;
+    const gcm = lh ? q.match(/[?&]giant=(close|walk|rift)\b/) : null;
     const gm = lh ? q.match(/[?&]giant=(\d+(?:\.\d+)?)/) : null;
     if (gcm) {
-      HELL.gFixMode = gcm[1]; HELL.gClose = gcm[1] === "close"; HELL.gPicked = true;
+      HELL.gFixMode = gcm[1]; HELL.gMode = gcm[1]; HELL.gClose = gcm[1] === "close"; HELL.gPicked = true;
       if (HELL.fix < 0) HELL.fix = 1;
       const atM = q.match(/[?&]at=(\d+(?:\.\d+)?)/);
       if (atM) HELL.gfix = 300 + +atM[1];
@@ -5251,7 +5251,7 @@ function bloodStep(t) { // how far the night has got: the gap in the cloud, and 
   const x = -BD_X1 + 2 * BD_X1 * (s - BD_GAP) / BD_RUN; // the shadow's middle, crossing from the left at one even speed
   if (x > BD_P + 1) { B.cover = 0; MOON.umbra = null; return; }
   MOON.umbra = { k: BD_K, x: x, y: BD_Y, p: BD_P };
-  B.cover = clamp((BD_K + 1 - Math.hypot(x, BD_Y)) / 2, 0, 1);
+  B.cover = clamp((BD_K + 1 - Math.hypot(x, BD_Y)) / 2, 0, 1) * (1 - (HELL.snuff || 0));
 }
 /* ---------- Hell (every blood moon): while the moon is wholly in the shadow, the city outside is the Hell of the old pictures ----------
    It comes in slowly as the last of the moon goes red, holds for the six minutes of totality, and goes back as the shadow leaves, as if it
@@ -5279,7 +5279,7 @@ function hellStep() {
   if (BLAST.swapped && (!rs || BLAST2.rv)) return; // (its plates are still being made, or the far blast is still breaking the skyline)
   if (H.bL !== L || H.bS !== rs) { H.bL = L; H.bS = rs; H.st = 0; H.n = []; }
   if (H.st < 6 && !H.T) H.T = setTimeout(() => { H.T = 0; if (L && H.bL === L) hellBake(); }, H.st ? 140 : 500);
-  const want = H.fix >= 0 ? H.fix : smooth01((BLOOD.cover - 0.5) / 0.5) * (1 - DAY.k);
+  const want = (H.fix >= 0 ? H.fix : smooth01((BLOOD.cover - 0.5) / 0.5) * (1 - DAY.k)) * (1 - (H.snuff || 0));
   H.k = H.base ? want : 0;
   // 3-act intensity curve across totality: Act 1 awakens from the horizon, Act 2 peaks as the Giant crosses, Act 3 banks down to crimson coals
   if (H.fix >= 0) {
@@ -5290,11 +5290,18 @@ function hellStep() {
   } else H.arc = 1;
   if (H.k >= 0.05 && !H.gPicked) {
     H.gPicked = true;
-    let ret = false, seenGC = false;
-    try { ret = (+(localStorage.getItem("sf.nights") || 0) >= 1) || localStorage.getItem("sf.m2") === "1" || localStorage.getItem("sf.seen") === "1"; seenGC = localStorage.getItem("sf.seenGC") === "1"; } catch (e) {}
-    H.gClose = (ret && !seenGC) ? true : Math.random() < 0.5; // guaranteed next for returning visitors who have not seen it yet, 50/50 otherwise
+    let ret = false, seenGC = false, seenGR = false;
+    try {
+      ret = (+(localStorage.getItem("sf.nights") || 0) >= 1) || localStorage.getItem("sf.m2") === "1" || localStorage.getItem("sf.seen") === "1";
+      seenGC = localStorage.getItem("sf.seenGC") === "1";
+      seenGR = localStorage.getItem("sf.seenGR") === "1";
+    } catch (e) {}
+    if (ret && !seenGR) H.gMode = "rift";
+    else if (ret && !seenGC) H.gMode = "close";
+    else { const r = Math.random(); H.gMode = r < 1 / 3 ? "walk" : r < 2 / 3 ? "close" : "rift"; }
+    H.gClose = H.gMode === "close";
   }
-  if (H.k >= 0.99) { sfMark(2); if (!H.s2 && !BLOOD.test && H.fix < 0) { H.s2 = 1; try { localStorage.setItem("sf.m2", "1"); } catch (e) {} } } // seen whole: from now on it is rare
+  if (H.k >= 0.99 && !H.snuffed) { sfMark(2); if (!H.s2 && !BLOOD.test && H.fix < 0) { H.s2 = 1; try { localStorage.setItem("sf.m2", "1"); } catch (e) {} } } // seen whole: from now on it is rare
 }
 function hellBake() { // one piece each call: the city's black shape, the four rows in front of it, then the plates
   const H = HELL;
@@ -5426,17 +5433,18 @@ function hellGiantShape(x, Hh, u, v, sw, br, tilt, reach, lean) { // black silho
   x.restore();
   return { E, T };
 }
-function hellGiantPaint(c, sc, gw, gh, oy, Hh, u, v, sw, br, tilt, tt, ey, reach, lean, breathP, moonRim) {
+function hellGiantPaint(c, sc, gw, gh, oy, Hh, u, v, sw, br, tilt, tt, ey, reach, lean, breathP, moonRim, riftGlow) {
+  riftGlow = riftGlow || 0;
   const x = c.getContext("2d"), tw = c.width, th = c.height;
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
   x.setTransform(sc, 0, 0, sc, gw / 2 * sc, oy * sc); x.fillStyle = "#000";
   const { E, T } = hellGiantShape(x, Hh, u, v, sw, br, tilt, reach, lean);
-  // Under-lit furnace rim: edges facing the blaze below catch warm copper-orange light
+  // Under-lit furnace rim: edges facing the blaze below catch warm copper-orange light (stronger when standing over an open rift)
   if (!c.rim || c.rim.width !== tw || c.rim.height !== th) { c.rim = document.createElement("canvas"); c.rim.width = tw; c.rim.height = th; }
-  const rx = c.rim.getContext("2d"), d = Math.max(1, Math.round(Hh * 0.007 * sc));
+  const rx = c.rim.getContext("2d"), d = Math.max(1, Math.round(Hh * (0.007 + 0.005 * riftGlow) * sc));
   rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = "copy"; rx.drawImage(c, 0, 0);
   rx.globalCompositeOperation = "destination-out"; rx.drawImage(c, 0, -d);
-  rx.globalCompositeOperation = "source-in"; { const rg = rx.createLinearGradient(0, 0, 0, th); rg.addColorStop(0, "rgba(255,96,34," + (0.24 + 0.34 * moonRim).toFixed(3) + ")"); rg.addColorStop(0.5, "rgba(255,108,36,0.48)"); rg.addColorStop(1, "rgba(255,134,46,0.68)"); rx.fillStyle = rg; rx.fillRect(0, 0, tw, th); }
+  rx.globalCompositeOperation = "source-in"; { const rg = rx.createLinearGradient(0, 0, 0, th); rg.addColorStop(0, "rgba(255," + Math.round(96 + 44 * riftGlow) + "," + Math.round(34 + 30 * riftGlow) + "," + Math.min(0.95, 0.24 + 0.34 * moonRim + 0.44 * riftGlow).toFixed(3) + ")"); rg.addColorStop(0.5, "rgba(255," + Math.round(108 + 52 * riftGlow) + "," + Math.round(36 + 38 * riftGlow) + "," + Math.min(0.96, 0.48 + 0.42 * riftGlow).toFixed(3) + ")"); rg.addColorStop(1, "rgba(255," + Math.round(134 + 62 * riftGlow) + "," + Math.round(46 + 52 * riftGlow) + "," + Math.min(0.98, 0.68 + 0.3 * riftGlow).toFixed(3) + ")"); rx.fillStyle = rg; rx.fillRect(0, 0, tw, th); }
   // When grazing the blood moon, kiss the moon-facing upper horn/skull rim with hot crimson-gold light
   if (moonRim > 0.02) {
     if (!c.mrim || c.mrim.width !== tw || c.mrim.height !== th) { c.mrim = document.createElement("canvas"); c.mrim.width = tw; c.mrim.height = th; }
@@ -5515,9 +5523,124 @@ function hellGiantPaint(c, sc, gw, gh, oy, Hh, u, v, sw, br, tilt, tt, ey, reach
     }
   });
 }
-function drawHellGiant(t) { // two modes (50/50): classic silent walking Giant, or Closer Horn Giant (dark mist approach + two Option-4 demon horns)
+function hellSirenGlance(t, xk, uBase, canGlance) { // if the siren is on or turned on during the Giant's stay (left of the tower), it turns its head right toward the siren tower then locks eyes straight back on the viewer
+  const H = HELL;
+  const sirenOn = !!(powered && S.vol > 0.04);
+  const eligible = canGlance && uBase > 0.72 && xk < 0.58;
+  if (eligible) {
+    if (sirenOn && !H.gSirenPrev && t > H.gGlanceCool && t - H.gGlanceT0 > 7) {
+      H.gSirenWait = t + 0.85; // viewer just flipped the breaker ON: brief eerie beat, then it turns right toward the siren
+      H.gGlanceDone = true;
+    } else if (sirenOn && uBase >= 0.95 && !H.gGlanceDone && H.gSirenWait < -1e8 && t - H.gGlanceT0 > 7) {
+      H.gSirenWait = t + 3.0; // siren was already on when it locked eyes: deliberate glance over at the tower
+      H.gGlanceDone = true;
+    }
+    if (H.gSirenWait > -1e8 && t >= H.gSirenWait) {
+      H.gSirenWait = -1e9;
+      if (sirenOn) { H.gGlanceT0 = t; H.gGlanceCool = t + 16; }
+    }
+  } else if (!canGlance) {
+    H.gSirenWait = -1e9;
+  }
+  H.gSirenPrev = sirenOn;
+  const gt = t - H.gGlanceT0;
+  if (gt < 0 || gt > 6.8 || !canGlance) return { u: uBase, vMul: 1, tiltAdd: 0, eyeBoost: 0 };
+  const turn = gt < 1.3 ? smooth01(gt / 1.3) : gt < 5.0 ? 1 : 1 - smooth01((gt - 5.0) / 1.8);
+  const snapBack = gt >= 5.0 && gt <= 6.8 ? Math.sin(Math.PI * clamp((gt - 5.0) / 1.8, 0, 1)) : 0; // burning flare as its gaze snaps back to YOU
+  return {
+    u: uBase + (0.12 - uBase) * turn,
+    vMul: 1 - 0.28 * turn,
+    tiltAdd: 0.075 * turn,
+    eyeBoost: 0.16 * turn + 0.26 * snapBack
+  };
+}
+function drawHellRift(t, gx, openK, flareK, embersK) { // blazing chasm tearing open behind the midground skyline, cut cleanly by H.sil so buildings stand black in front
   const H = HELL, k = H.k;
-  if (k < 0.01 || !H.sil) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = 1; H.gDim = 0; H.gStatic = 0; return; }
+  if (k < 0.01 || !H.sil || (openK < 0.005 && flareK < 0.005 && embersK < 0.005)) return;
+  const { apW, apH } = L, tt = RM ? 2 : t, sc = 0.5, tw = Math.ceil(apW * sc), th = Math.ceil(apH * sc);
+  if (!H.riftC || H.riftC.width !== tw || H.riftC.height !== th) { H.riftC = document.createElement("canvas"); H.riftC.width = tw; H.riftC.height = th; }
+  const x = H.riftC.getContext("2d");
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
+  x.setTransform(sc, 0, 0, sc, 0, 0);
+  const ry = apH * 0.545, halfW = apW * (0.04 + 0.29 * openK);
+  const pulse = RM ? 0.9 : 0.86 + 0.14 * Math.sin(tt * 3.1) * Math.sin(tt * 1.37 + 0.7);
+  const inten = clamp(openK * pulse + 0.55 * flareK, 0, 1.35);
+
+  x.globalCompositeOperation = "lighter";
+  // Wide molten furnace bloom pouring upward from behind the city blocks onto the clouds and Giant
+  softBlob(x, gx, ry + apH * 0.02, halfW * 1.85, "228,54,12", 0.52 * inten, 0.72);
+  softBlob(x, gx, ry - apH * 0.06, halfW * 1.28, "255,108,28", 0.44 * inten, 0.88);
+  softBlob(x, gx, ry + apH * 0.005, halfW * 0.92, "255,196,92", 0.56 * inten, 0.32);
+
+  // Upward light shafts venting straight out of the split earth
+  if (openK > 0.02) {
+    for (let i = 0; i < 7; i++) {
+      const f = (i / 6 - 0.5) * 1.55, sx = gx + f * halfW, sway = Math.sin(tt * (0.7 + 0.19 * i) + i * 1.7) * halfW * 0.06;
+      const bw = halfW * (0.12 + 0.06 * ((i * 7) % 3)), bh = apH * (0.34 + 0.14 * (1 - Math.abs(f) * 0.55)) * openK;
+      const lg = x.createLinearGradient(sx, ry + apH * 0.04, sx + sway, ry - bh);
+      lg.addColorStop(0, "rgba(255,212,118," + (0.38 * inten).toFixed(3) + ")");
+      lg.addColorStop(0.28, "rgba(255,118,34," + (0.24 * inten).toFixed(3) + ")");
+      lg.addColorStop(0.7, "rgba(186,38,10," + (0.09 * inten).toFixed(3) + ")");
+      lg.addColorStop(1, "rgba(120,16,4,0)");
+      x.fillStyle = lg;
+      x.beginPath();
+      x.moveTo(sx - bw * 0.65, ry + apH * 0.05);
+      x.lineTo(sx - bw * 1.35 + sway, ry - bh);
+      x.lineTo(sx + bw * 1.35 + sway, ry - bh);
+      x.lineTo(sx + bw * 0.65, ry + apH * 0.05);
+      x.closePath();
+      x.fill();
+    }
+    // Jagged molten seam along the lower skyline
+    const segs = 16, seamH = apH * (0.012 + 0.024 * openK + 0.014 * flareK);
+    x.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs, env = Math.sin(Math.PI * u), px = gx - halfW + u * halfW * 2;
+      const jag = Math.sin(i * 4.7 + 1.2) * seamH * 0.42 * env;
+      const py = ry - seamH * env + jag;
+      i ? x.lineTo(px, py) : x.moveTo(px, py);
+    }
+    for (let i = segs; i >= 0; i--) {
+      const u = i / segs, env = Math.sin(Math.PI * u), px = gx - halfW + u * halfW * 2;
+      const jag = Math.sin(i * 5.3 + 2.9) * seamH * 0.35 * env;
+      x.lineTo(px, ry + seamH * 1.15 * env + jag);
+    }
+    x.closePath();
+    const sg = x.createLinearGradient(gx, ry - seamH, gx, ry + seamH * 1.2);
+    sg.addColorStop(0, "rgba(255,144,44," + (0.78 * inten).toFixed(3) + ")");
+    sg.addColorStop(0.45, "rgba(255,238,176," + Math.min(0.95, 0.85 * inten).toFixed(3) + ")");
+    sg.addColorStop(1, "rgba(255,96,24," + (0.65 * inten).toFixed(3) + ")");
+    x.fillStyle = sg; x.fill();
+  }
+
+  // Surging updraft of glowing embers and ash blasting vertically out of the chasm
+  if (embersK > 0.01) {
+    if (!H.gRiftEmbers) {
+      const q = hashRng(90917); H.gRiftEmbers = [];
+      for (let i = 0; i < 84; i++) H.gRiftEmbers.push({ ox: (q() - 0.5) * 1.9, ph: q(), spd: 0.16 + q() * 0.28, sz: 0.9 + q() * 2.1, drift: (q() - 0.5) * 0.045, hot: q() < 0.38 });
+    }
+    const ps = clamp(apH / 540, 0.5, 1);
+    for (const e of H.gRiftEmbers) {
+      const u = (tt * e.spd + e.ph) % 1;
+      const al = Math.sin(Math.PI * Math.min(1, u * 1.15)) * embersK * (0.65 + 0.35 * Math.sin(tt * 5.3 + e.ph * 19));
+      if (al < 0.02) continue;
+      const ex = gx + e.ox * halfW + Math.sin(tt * 1.4 + e.ph * 12 + u * 5) * apW * 0.012 + e.drift * apW * u;
+      const ey = ry + apH * 0.03 - u * apH * 0.58;
+      const z = e.sz * ps * (1 - 0.35 * u);
+      if (e.hot) softBlob(x, ex, ey, z * 3.1, "255,132,38", 0.36 * al, 1);
+      x.fillStyle = e.hot ? "rgba(255,224,142," + (0.92 * al).toFixed(3) + ")" : "rgba(255,126,38," + (0.78 * al).toFixed(3) + ")";
+      x.fillRect(ex - z * 0.5, ey - z * 0.5, z, z * 1.3);
+    }
+  }
+
+  // Cut cleanly by foreground dark skyline + siren tower so the rift erupts BEHIND the buildings
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
+  x.drawImage(H.sil, 0, 0, tw, th);
+  g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = k; g.drawImage(H.riftC, 0, 0, apW, apH); g.restore();
+}
+function drawHellGiant(t) { // three modes (1/3 each): classic silent walking Giant, Closer Horn Giant, or Rift Descent Giant (earth splits, sinks straight down staring at viewer, ends Hell)
+  const H = HELL, k = H.k;
+  if (k < 0.01 || !H.sil) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = 1; H.gDim = 0; H.gStatic = 0; H.gRift = 0; H.gRiftGlow = 0; H.gGlanceDone = false; H.gSirenWait = -1e9; return; }
   let ta;
   if (H.gfix >= 0) ta = H.gfix - 300;
   else if (H.gFixMode) {
@@ -5526,27 +5649,107 @@ function drawHellGiant(t) { // two modes (50/50): classic silent walking Giant, 
   } else ta = BLOOD.s - 300;
   const { apW, apH } = L;
 
-  if (H.gClose) {
+  if (H.gMode === "rift") {
+    // Rift Descent Giant (~86s sequence): emerges & locks eyes -> Horn 1 -> earth splits open behind skyline -> sinks vertically down maintaining eye contact -> Horn 2 from chasm -> rift slams shut & snuffs out Hell
+    if (ta < 0 || ta > 94) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = 1; H.gDim = 0; H.gStatic = 0; H.gRift = 0; H.gRiftGlow = 0; return; }
+    const emerge = smooth01(ta / 13);
+    const riftOpen = ta < 22 ? 0 : ta < 36 ? smooth01((ta - 22) / 14) : ta < 73 ? 1 : 1 - smooth01((ta - 73) / 7);
+    const flareK = ta >= 71.5 && ta <= 75.5 ? Math.sin(Math.PI * clamp((ta - 71.5) / 4, 0, 1)) : 0;
+    const sinkRaw = clamp((ta - 34) / 38, 0, 1);
+    const sinkK = Math.pow(sinkRaw, 1.32); // heavy, agonizing vertical descent: eyes stay locked above roofs past Horn 2 (~54s), dip below roofs ~63s, horn tips vanish ~71s
+    const here = emerge * (1 - smooth01((ta - 70.5) / 2.5));
+    const uBase = ta < 10 ? 0.35 + 0.55 * smooth01(ta / 10) : ta < 16 ? 0.9 + 0.1 * smooth01((ta - 10) / 6) : 1;
+    const gl = hellSirenGlance(t, 0.42, uBase, here > 0.35 && sinkK < 0.65);
+    const u = gl.u;
+    const v = 0.88 * (ta < 13 ? 0.45 + 0.55 * smooth01(ta / 13) : 1) * gl.vMul;
+    const xk = 0.42, Hh = apH * 0.405, gx = apW * xk;
+    const riftGlow = clamp(riftOpen * (0.85 + 0.15 * Math.sin(t * 2.2)) + 0.45 * flareK, 0, 1.2);
+    const skyDark = clamp(0.46 * smooth01((ta - 18) / 12) * (1 - smooth01((ta - 76) / 8)), 0, 0.5);
+    const embersK = clamp(riftOpen + 0.45 * flareK, 0, 1.2) * (1 - smooth01((ta - 78) / 7));
+    H.gDist = xk; H.gLook = u; H.gV = v; H.gHere = here; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = 1.05; H.gDim = 0; H.gStatic = ta >= 22 && ta <= 79 ? 0.08 + 0.18 * riftOpen + 0.25 * flareK : 0; H.gRift = riftOpen; H.gRiftGlow = riftGlow; H.gRiftX = xk;
+
+    // Audio triggers: Horn 1 on eye contact, Earth Split at 22.5s, deep chasm Horn 2 mid-descent at 54s, Earth Close at 72s
+    if (built && !SLEEP.on) {
+      if (!H.gHorn1 && ta >= 15.5 && ta < 26) { H.gHorn1 = true; playDemonHorn(false, false); }
+      if (!H.gRiftSnd1 && ta >= 22.5 && ta < 34) { H.gRiftSnd1 = true; playEarthSplit(); }
+      if (!H.gHorn2 && ta >= 54 && ta < 65) { H.gHorn2 = true; playDemonHorn(true, true); }
+      if (!H.gRiftSnd2 && ta >= 72 && ta < 82) { H.gRiftSnd2 = true; playEarthClose(); }
+    }
+    // Snuff out Hell cleanly right after the rift seals shut
+    if (ta >= 74) {
+      H.snuff = Math.max(H.snuff || 0, smooth01((ta - 74) / 11));
+      if (H.snuff >= 0.99) H.snuffed = true;
+    }
+    if (ta >= 71) {
+      sfMark(3);
+      if (!H.gFixMode && !BLOOD.test && H.fix < 0) try { localStorage.setItem("sf.seenGR", "1"); } catch (e) {}
+    }
+
+    // Darken upper sky overhead so the molten chasm below burns starkly against dark storm clouds
+    if (skyDark > 0.01) {
+      const dg = g.createLinearGradient(0, 0, 0, apH * 0.62);
+      dg.addColorStop(0, "rgba(6,2,3," + (0.76 * k * skyDark).toFixed(3) + ")");
+      dg.addColorStop(0.68, "rgba(10,3,3," + (0.42 * k * skyDark).toFixed(3) + ")");
+      dg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = dg; g.fillRect(0, 0, apW, apH * 0.62);
+    }
+
+    // Draw blazing rift behind the Giant first so molten light wraps around it
+    drawHellRift(t, gx, riftOpen, flareK, embersK * 0.65);
+
+    // Draw Giant sinking straight vertically into the rift, clipped cleanly below the skyline floor
+    if (here > 0.005) {
+      const gw = Hh * 1.02, gh = Hh * 1.48, oy = Hh * 0.4, sc = Math.min(2, Math.max(1, DPR));
+      const tw = Math.ceil(gw * sc), th = Math.ceil(gh * sc), pad = Hh * 0.24, bw = Math.ceil((gw + 2 * pad) * sc);
+      if (!H.gntC || H.gntC.width !== tw || H.gntC.height !== th) { H.gntC = document.createElement("canvas"); H.gntC.width = tw; H.gntC.height = th; H.gntB = document.createElement("canvas"); H.gntB.width = bw; H.gntB.height = th; }
+      const tt = RM ? 0 : t, X0 = gx - gw / 2 - pad;
+      const tremor = RM ? 0 : Math.sin(tt * 9.5) * Hh * 0.0022 * riftOpen * (1 - sinkK * 0.4);
+      const Y0 = apH * 0.545 - Hh - oy + Hh * 0.90 * sinkK + tremor;
+      const ey = RM ? 0.92 : (0.55 + 0.55 * u + 0.28 * riftOpen + gl.eyeBoost) * (0.94 + 0.06 * Math.sin(tt * 1.9));
+      const br = 1 + 0.015 * Math.sin(tt * 0.45);
+      const tilt = (0.02 * Math.sin(tt * 0.16) + 0.025 * sinkK) * u + gl.tiltAdd;
+      const breathCycle = (t % 15) / 15, breathP = sinkK < 0.45 && breathCycle < 0.34 ? breathCycle / 0.34 : 0;
+      hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, 0, br, tilt, tt, ey, 0.12 * riftOpen, 0, breathP, 0, clamp(riftGlow, 0, 1));
+      const x = H.gntB.getContext("2d");
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, bw, th);
+      x.drawImage(H.gntC, pad * sc, 0);
+      // Clip cleanly at the fiery horizon line so the submerged lower body stays inside the pit
+      const pitCutY = Math.round((apH * 0.575 - Y0) * sc);
+      if (pitCutY < th) { x.clearRect(0, Math.max(0, pitCutY), bw, th - Math.max(0, pitCutY)); }
+      x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
+      const sk = H.sil.width / apW; x.drawImage(H.sil, X0 * sk, Y0 * sk, (gw + 2 * pad) * sk, gh * sk, 0, 0, bw, th);
+      g.globalAlpha = k * here; g.drawImage(H.gntB, X0, Y0, gw + 2 * pad, gh); g.globalAlpha = 1;
+    }
+
+    // Foreground molten haze & rising embers passing in front of the sinking Giant (still behind the dark skyline)
+    if (embersK > 0.02) drawHellRift(t, gx, riftOpen * 0.35, flareK * 0.7, embersK * 0.9);
+    return;
+  }
+
+  H.gRift = 0; H.gRiftGlow = 0;
+  if (H.gMode === "close" || H.gClose) {
     // Closer Horn Giant (~118s sequence): emerges in mist -> locks eyes & dims world near-black -> Horn 1 -> silently floats closer -> Peak & Horn 2 -> static & mist vanish
     if (ta < 0 || ta > 120) { H.gDist = -1; H.gHere = 0; H.gLook = 0; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = 1; H.gDim = 0; H.gStatic = 0; return; }
     const emerge = smooth01(ta / 14);
     const vanish = 1 - smooth01((ta - 94) / 7);
     const here = emerge * vanish;
-    const u = ta < 10 ? 0.35 + 0.55 * smooth01(ta / 10) : ta < 18 ? 0.9 + 0.1 * smooth01((ta - 10) / 8) : 1;
-    const v = 0.88 * (ta < 14 ? 0.45 + 0.55 * smooth01(ta / 14) : 1);
+    const uBase = ta < 10 ? 0.35 + 0.55 * smooth01(ta / 10) : ta < 18 ? 0.9 + 0.1 * smooth01((ta - 10) / 8) : 1;
     const closeK = smooth01((ta - 22) / 60); // 60s slow floating approach through dark mist
+    const xk = 0.34 + 0.09 * closeK;
+    const gl = hellSirenGlance(t, xk, uBase, here > 0.35 && ta < 92);
+    const u = gl.u;
+    const v = 0.88 * (ta < 14 ? 0.45 + 0.55 * smooth01(ta / 14) : 1) * gl.vMul;
     const gScale = 1 + 0.78 * closeK;
     const dimIn = smooth01((ta - 11) / 10);
     const dimOut = 1 - smooth01((ta - 99) / 14);
     const gDim = clamp((0.86 * dimIn + 0.11 * closeK) * dimOut, 0, 0.97);
     const gStatic = ta < 22 ? 0 : ta < 82 ? 0.12 + 0.38 * closeK : ta < 96 ? 0.50 + 0.50 * smooth01((ta - 86) / 6) : Math.max(0, 1 - (ta - 96) / 6);
-    const xk = 0.34 + 0.09 * closeK;
     const Hh = apH * 0.385 * gScale, gx = apW * xk;
     H.gDist = xk; H.gLook = u; H.gV = v; H.gHere = here; H.gStep = 0; H.gWalk = 0; H.gMoon = 0; H.gScale = gScale; H.gDim = gDim; H.gStatic = gStatic;
     // Trigger the two Option-4 Demon Horns: Horn 1 on eye contact, Horn 2 at peak closeness
     if (built && !SLEEP.on) {
-      if (!H.gHorn1 && ta >= 15.5 && ta < 28) { H.gHorn1 = true; playDemonHorn(false); }
-      if (!H.gHorn2 && ta >= 82.5 && ta < 95) { H.gHorn2 = true; playDemonHorn(true); }
+      if (!H.gHorn1 && ta >= 15.5 && ta < 28) { H.gHorn1 = true; playDemonHorn(false, false); }
+      if (!H.gHorn2 && ta >= 82.5 && ta < 95) { H.gHorn2 = true; playDemonHorn(true, false); }
     }
     if (ta >= 96) {
       sfMark(3);
@@ -5566,11 +5769,11 @@ function drawHellGiant(t) { // two modes (50/50): classic silent walking Giant, 
       const tt = RM ? 0 : t, X0 = gx - gw / 2 - pad;
       const hover = RM ? 0 : Math.sin(tt * 0.46) * Hh * 0.006;
       const Y0 = apH * (0.545 + 0.26 * closeK) - Hh - oy + hover;
-      const ey = RM ? 0.85 : (0.48 + 0.56 * u + 0.16 * closeK) * (0.93 + 0.07 * Math.sin(tt * 1.7));
+      const ey = RM ? 0.85 : (0.48 + 0.56 * u + 0.16 * closeK + gl.eyeBoost) * (0.93 + 0.07 * Math.sin(tt * 1.7));
       const br = 1 + 0.016 * Math.sin(tt * 0.45);
-      const tilt = (0.025 * Math.sin(tt * 0.18) + 0.035 * closeK) * u;
+      const tilt = (0.025 * Math.sin(tt * 0.18) + 0.035 * closeK) * u + gl.tiltAdd;
       const breathCycle = (t % 14) / 14, breathP = breathCycle < 0.35 ? breathCycle / 0.35 : 0;
-      hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, 0, br, tilt, tt, ey, 0.35 * closeK, 0, breathP, 0);
+      hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, 0, br, tilt, tt, ey, 0.35 * closeK, 0, breathP, 0, 0);
       const x = H.gntB.getContext("2d");
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, bw, th);
       x.drawImage(H.gntC, pad * sc, 0);
@@ -5593,9 +5796,11 @@ function drawHellGiant(t) { // two modes (50/50): classic silent walking Giant, 
   // Walk path: slow decelerating approach (0..62), dead-still stare (62..165), slow steady departure crossing the blood moon (~238..248)
   const xAt = a => a < 62 ? -0.04 + 0.38 * (1 - Math.pow(1 - clamp(a, 0, 62) / 62, 1.75)) : a < 165 ? 0.34 : 0.34 + 0.74 * Math.pow(clamp((a - 165) / 107, 0, 1), 1.32);
   const xk = xAt(ta), vel = (xAt(ta + 0.5) - xAt(ta - 0.5)) * apW;
-  const u = ta < 62 ? 0 : ta < 71 ? smooth01((ta - 62) / 9) : ta < 154 ? 1 : ta < 163 ? 1 - smooth01((ta - 154) / 9) : 0; // head turns first, then turns away first
-  const v = 0.88 * (ta < 65 ? 0 : ta < 78 ? smooth01((ta - 65) / 13) : ta < 156 ? 1 : ta < 168 ? 1 - smooth01((ta - 156) / 12) : 0); // heavy shoulders follow
+  const uBase = ta < 62 ? 0 : ta < 71 ? smooth01((ta - 62) / 9) : ta < 154 ? 1 : ta < 163 ? 1 - smooth01((ta - 154) / 9) : 0; // head turns first, then turns away first
   const here = smooth01(ta / 14) * (1 - smooth01((ta - 258) / 14));
+  const gl = hellSirenGlance(t, xk, uBase, here > 0.35 && ta >= 70 && ta <= 152);
+  const u = gl.u;
+  const v = 0.88 * (ta < 65 ? 0 : ta < 78 ? smooth01((ta - 65) / 13) : ta < 156 ? 1 : ta < 168 ? 1 - smooth01((ta - 156) / 12) : 0) * gl.vMul; // heavy shoulders follow
   // Distance-locked stride cycle (~5.5s per slow heavy step, zero foot-sliding, settles naturally to zero when halted)
   const moveK = RM ? 0 : clamp(Math.abs(vel) / (apW * 0.0028), 0, 1);
   const stepPh = ((xk + 0.04) / 0.058) * Math.PI;
@@ -5618,10 +5823,10 @@ function drawHellGiant(t) { // two modes (50/50): classic silent walking Giant, 
   const tt = RM ? 0 : t, X0 = gx - gw / 2 - pad;
   const Y0 = apH * 0.545 - Hh - oy - stepY * Hh * 0.022 + (RM ? 0 : Math.sin(tt * 0.37) * Hh * 0.003 * (1 - moveK)) + focusK * Hh * 0.008;
   if (X0 > apW || X0 + gw + 2 * pad < 0) return;
-  const ey = RM ? 0.6 : (0.34 + 0.44 * u + 0.16 * focusK) * (0.91 + 0.09 * Math.sin(tt * 1.5) * Math.sin(tt * 0.41));
+  const ey = RM ? 0.6 : (0.34 + 0.44 * u + 0.16 * focusK + gl.eyeBoost) * (0.91 + 0.09 * Math.sin(tt * 1.5) * Math.sin(tt * 0.41));
   const br = 1 + (0.015 * Math.sin(tt * 0.42) + 0.008 * Math.sin(Math.PI * breathP)) * u;
-  const tilt = (0.032 * Math.sin(tt * 0.14) + 0.044 * focusK) * u + 0.014 * Math.sin(stepPh * 2) * moveK * (1 - u);
-  hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, armSw, br, tilt, tt, ey, reachK, lean, breathP, moonRim);
+  const tilt = (0.032 * Math.sin(tt * 0.14) + 0.044 * focusK) * u + 0.014 * Math.sin(stepPh * 2) * moveK * (1 - u) + gl.tiltAdd;
+  hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, armSw, br, tilt, tt, ey, reachK, lean, breathP, moonRim, 0);
   const x = H.gntB.getContext("2d");
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, bw, th);
   // Subtle rising heat shimmer only (strongest near the burning horizon, near zero at the head/horns: no trailing ghost smears)
@@ -5887,7 +6092,7 @@ function hellSoundBuild(ac, out) {
   };
   return { G, gH, bell, stop: () => { for (const q of live) { try { q.stop(); } catch (e) {} } try { G.disconnect(); } catch (e) {} } };
 }
-function playDemonHorn(close) { // Option 4: sub-bass throat rumble + faint glass-rattle texture tearing into War of the Worlds tritone brass blast
+function playDemonHorn(close, deep) { // Option 4: sub-bass throat rumble + faint glass-rattle texture tearing into War of the Worlds tritone brass blast; deep=true adds hollow chasm depth for Rift Descent
   if (!built || !ctx || !N.ambE) return;
   const ac = ctx, t0 = ac.currentTime + 0.05;
   if (!HELL.hornRev) {
@@ -5898,13 +6103,13 @@ function playDemonHorn(close) { // Option 4: sub-bass throat rumble + faint glas
     }
     const cv = ac.createConvolver(); cv.buffer = buf; HELL.hornRev = cv;
   }
-  const master = ac.createGain(); master.gain.value = close ? 0.56 : 0.42;
-  const dry = ac.createGain(); dry.gain.value = close ? 0.80 : 0.44;
-  const wet = ac.createGain(); wet.gain.value = close ? 0.56 : 0.88;
-  const wetLp = ac.createBiquadFilter(); wetLp.type = "lowpass"; wetLp.frequency.value = close ? 980 : 760;
+  const master = ac.createGain(); master.gain.value = deep ? 0.52 : close ? 0.56 : 0.42;
+  const dry = ac.createGain(); dry.gain.value = deep ? 0.46 : close ? 0.80 : 0.44;
+  const wet = ac.createGain(); wet.gain.value = deep ? 0.96 : close ? 0.56 : 0.88;
+  const wetLp = ac.createBiquadFilter(); wetLp.type = "lowpass"; wetLp.frequency.value = deep ? 620 : close ? 980 : 760;
   dry.connect(master); wet.connect(HELL.hornRev); HELL.hornRev.connect(wetLp); wetLp.connect(master); master.connect(N.ambE);
 
-  const pitch = close ? 0.89 : 1.0; // Horn 2 is closer, drier and ~11% deeper/heavier than Horn 1
+  const pitch = deep ? 0.82 : close ? 0.89 : 1.0; // Horn 2 is closer/deeper; chasm horn is deeper and hollower from inside the pit
   const distCurve = amt => { const ws = ac.createWaveShaper(), n = 512, c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = Math.tanh(((i * 2) / n - 1) * amt); ws.curve = c; return ws; };
 
   // Stage 1: 3.6s sub-bass throat rumble + faint window-glass rattle (audible pressure, zero screen shake)
@@ -5950,6 +6155,102 @@ function playDemonHorn(close) { // Option 4: sub-bass throat rumble + faint glas
   ns2.start(b0); ns2.stop(b0 + bDur + 0.1);
   dist.connect(bLp); bLp.connect(bOut); bOut.connect(dry); bOut.connect(wet);
   setTimeout(() => { try { master.disconnect(); } catch (e) {} }, 12500);
+}
+function playEarthSplit() { // Tectonic earth-splitting sound (~16s): bedrock fracture snaps + grinding stone plate shear + deep molten cavern updraft roar
+  if (!built || !ctx || !N.ambE) return;
+  const ac = ctx, t0 = ac.currentTime + 0.04;
+  if (!HELL.hornRev) {
+    const len = Math.floor(ac.sampleRate * 5.2), buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) { const u = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - u, 2.3) * (i < 1500 ? i / 1500 : 1) * 0.65; }
+    }
+    const cv = ac.createConvolver(); cv.buffer = buf; HELL.hornRev = cv;
+  }
+  const master = ac.createGain(); master.gain.value = 0.52;
+  const dry = ac.createGain(); dry.gain.value = 0.72;
+  const wet = ac.createGain(); wet.gain.value = 0.78;
+  const wetLp = ac.createBiquadFilter(); wetLp.type = "lowpass"; wetLp.frequency.value = 640;
+  dry.connect(master); wet.connect(HELL.hornRev); HELL.hornRev.connect(wetLp); wetLp.connect(master); master.connect(N.ambE);
+
+  const mkNoise = dur => {
+    const b = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(); s.buffer = b; return s;
+  };
+  const ws = ac.createWaveShaper(), wn = 512, wc = new Float32Array(wn);
+  for (let i = 0; i < wn; i++) wc[i] = Math.tanh(((i * 2) / wn - 1) * 2.8);
+  ws.curve = wc;
+
+  // 1. Initial bedrock fracture sub-drop + staggered rock-cracking bursts
+  const imp = ac.createOscillator(), impG = ac.createGain();
+  imp.type = "sine"; imp.frequency.setValueAtTime(64, t0); imp.frequency.exponentialRampToValueAtTime(21, t0 + 2.8);
+  impG.gain.setValueAtTime(0.0001, t0); impG.gain.exponentialRampToValueAtTime(0.85, t0 + 0.08); impG.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.4);
+  imp.connect(impG); impG.connect(dry); impG.connect(wet); imp.start(t0); imp.stop(t0 + 3.6);
+  for (const [dt, f, q, dur, amp] of [[0, 175, 2.2, 0.75, 0.55], [0.55, 290, 2.8, 0.55, 0.36], [1.35, 130, 1.9, 1.15, 0.48], [2.4, 210, 2.4, 0.9, 0.32]]) {
+    const ns = mkNoise(dur + 0.1), bp = ac.createBiquadFilter(), g0 = ac.createGain();
+    bp.type = "bandpass"; bp.frequency.setValueAtTime(f * 1.35, t0 + dt); bp.frequency.exponentialRampToValueAtTime(f * 0.58, t0 + dt + dur); bp.Q.value = q;
+    g0.gain.setValueAtTime(0.0001, t0 + dt); g0.gain.exponentialRampToValueAtTime(amp, t0 + dt + 0.04); g0.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + dur);
+    ns.connect(bp); bp.connect(g0); g0.connect(dry); g0.connect(wet); ns.start(t0 + dt); ns.stop(t0 + dt + dur + 0.05);
+  }
+
+  // 2. Grinding tectonic shear (0.4s..13s): gritty saturated rock scrape + sub-bass plate groan
+  const grDur = 13.0, grOut = ac.createGain();
+  grOut.gain.setValueAtTime(0.0001, t0 + 0.3); grOut.gain.exponentialRampToValueAtTime(0.68, t0 + 2.4);
+  grOut.gain.setValueAtTime(0.62, t0 + 8.5); grOut.gain.exponentialRampToValueAtTime(0.0001, t0 + grDur + 0.4);
+  const grNs = mkNoise(grDur + 0.6), grBp = ac.createBiquadFilter(), grLfo = ac.createOscillator(), grLfoG = ac.createGain();
+  grBp.type = "bandpass"; grBp.frequency.setValueAtTime(145, t0 + 0.3); grBp.frequency.linearRampToValueAtTime(92, t0 + grDur); grBp.Q.value = 3.2;
+  grLfo.frequency.value = 2.9; grLfoG.gain.value = 48; grLfo.connect(grLfoG); grLfoG.connect(grBp.frequency);
+  grNs.connect(grBp); grBp.connect(ws); ws.connect(grOut);
+  const p1 = ac.createOscillator(), p2 = ac.createOscillator(), pLp = ac.createBiquadFilter(), pG = ac.createGain();
+  p1.type = "sawtooth"; p1.frequency.setValueAtTime(32, t0 + 0.3); p1.frequency.linearRampToValueAtTime(24.5, t0 + grDur);
+  p2.type = "triangle"; p2.frequency.setValueAtTime(45.5, t0 + 0.3); p2.frequency.linearRampToValueAtTime(35.2, t0 + grDur);
+  pLp.type = "lowpass"; pLp.frequency.value = 115; pG.gain.value = 0.42;
+  p1.connect(pLp); p2.connect(pLp); pLp.connect(pG); pG.connect(grOut);
+  grOut.connect(dry); grOut.connect(wet);
+  grNs.start(t0 + 0.3); grLfo.start(t0 + 0.3); p1.start(t0 + 0.3); p2.start(t0 + 0.3);
+  grNs.stop(t0 + grDur + 0.5); grLfo.stop(t0 + grDur + 0.5); p1.stop(t0 + grDur + 0.5); p2.stop(t0 + grDur + 0.5);
+
+  // 3. Hollow molten chasm updraft roar (1.8s..16.5s)
+  const roDur = 15.0, roNs = mkNoise(roDur + 0.4), roLp = ac.createBiquadFilter(), roG = ac.createGain();
+  roLp.type = "lowpass"; roLp.frequency.setValueAtTime(190, t0 + 1.8); roLp.frequency.linearRampToValueAtTime(340, t0 + 6.5); roLp.frequency.linearRampToValueAtTime(140, t0 + 1.8 + roDur);
+  roG.gain.setValueAtTime(0.0001, t0 + 1.8); roG.gain.exponentialRampToValueAtTime(0.46, t0 + 5.2); roG.gain.setValueAtTime(0.38, t0 + 11.0); roG.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.8 + roDur);
+  roNs.connect(roLp); roLp.connect(roG); roG.connect(wet); roG.connect(dry);
+  roNs.start(t0 + 1.8); roNs.stop(t0 + 1.8 + roDur + 0.2);
+  setTimeout(() => { try { master.disconnect(); } catch (e) {} }, 22500);
+}
+function playEarthClose() { // Tectonic collapse slam & extinguishing cinder hiss (~9s) as the chasm shuts and snuffs out Hell
+  if (!built || !ctx || !N.ambE) return;
+  const ac = ctx, t0 = ac.currentTime + 0.04;
+  const master = ac.createGain(); master.gain.value = 0.48;
+  master.connect(N.ambE);
+  let wetIn = null;
+  if (HELL.hornRev) {
+    const wG = ac.createGain(), wLp = ac.createBiquadFilter();
+    wG.gain.value = 0.68; wLp.type = "lowpass"; wLp.frequency.value = 540;
+    wG.connect(HELL.hornRev); HELL.hornRev.connect(wLp); wLp.connect(master); wetIn = wG;
+  }
+  const mkNoise = dur => {
+    const b = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(); s.buffer = b; return s;
+  };
+  // Closing pressure grind -> deep slam thud at +2.0s
+  const th = ac.createOscillator(), thG = ac.createGain();
+  th.type = "sine"; th.frequency.setValueAtTime(28, t0); th.frequency.linearRampToValueAtTime(52, t0 + 1.95); th.frequency.exponentialRampToValueAtTime(18.5, t0 + 5.6);
+  thG.gain.setValueAtTime(0.0001, t0); thG.gain.exponentialRampToValueAtTime(0.42, t0 + 1.8); thG.gain.exponentialRampToValueAtTime(0.88, t0 + 2.08); thG.gain.exponentialRampToValueAtTime(0.0001, t0 + 6.4);
+  th.connect(thG); thG.connect(master); if (wetIn) thG.connect(wetIn);
+  th.start(t0); th.stop(t0 + 6.6);
+  // Muffled rock-slam crunch + receding steam/ash extinguish hiss
+  const cr = mkNoise(2.6), crBp = ac.createBiquadFilter(), crG = ac.createGain();
+  crBp.type = "bandpass"; crBp.frequency.setValueAtTime(220, t0 + 1.95); crBp.frequency.exponentialRampToValueAtTime(75, t0 + 4.3); crBp.Q.value = 1.6;
+  crG.gain.setValueAtTime(0.0001, t0 + 1.9); crG.gain.exponentialRampToValueAtTime(0.54, t0 + 2.08); crG.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.4);
+  cr.connect(crBp); crBp.connect(crG); crG.connect(master); if (wetIn) crG.connect(wetIn); cr.start(t0 + 1.9); cr.stop(t0 + 4.5);
+  const hs = mkNoise(6.2), hsHp = ac.createBiquadFilter(), hsLp = ac.createBiquadFilter(), hsG = ac.createGain();
+  hsHp.type = "highpass"; hsHp.frequency.value = 420; hsLp.type = "lowpass"; hsLp.frequency.setValueAtTime(1650, t0 + 2.2); hsLp.frequency.exponentialRampToValueAtTime(380, t0 + 8.2);
+  hsG.gain.setValueAtTime(0.0001, t0 + 2.1); hsG.gain.exponentialRampToValueAtTime(0.16, t0 + 2.8); hsG.gain.exponentialRampToValueAtTime(0.0001, t0 + 8.3);
+  hs.connect(hsHp); hsHp.connect(hsLp); hsLp.connect(hsG); hsG.connect(master); hs.start(t0 + 2.1); hs.stop(t0 + 8.4);
+  setTimeout(() => { try { master.disconnect(); } catch (e) {} }, 13500);
 }
 const HELL_VOL = 0.11; // the whole of Hell's sound against the rest: a low bed about as loud as far thunder rolling, well under the siren
 function hellSoundStep(t) { // twice a second, with the weather's own sound
@@ -6082,7 +6383,7 @@ function drawMoonRoom() { // in a clear spell the window's right reveal and the 
   if (HELL.k > 0.01) { // Hell: breathing furnace firelight reaching into your shelter (reveals, sill, mullion, console top edge, breaker & CRT bezel)
     const { apX, apY, apW, apH } = L, rv = 18, tt = performance.now() / 1000, arc = HELL.arc || 1;
     const fl = RM ? 0.82 : 0.74 + 0.16 * Math.sin(tt * 1.15) * Math.sin(tt * 0.43 + 1.1) + 0.1 * Math.sin(tt * 2.1 + 0.4);
-    const gShadow = (1 - 0.22 * (HELL.gHere || 0) * (HELL.gLook || 0)) * (1 - 0.84 * (HELL.gDim || 0)); // dims near-black when the Closer Giant locks gaze and approaches
+    const gShadow = (1 - 0.22 * (HELL.gHere || 0) * (HELL.gLook || 0)) * (1 - 0.84 * (HELL.gDim || 0)) * (1 + 0.52 * (HELL.gRiftGlow || 0)); // dims near-black for Closer Giant, surges molten copper when the Rift splits open
     const ha = HELL.k * (1 - 0.92 * shutterPos) * fl * (0.72 + 0.28 * arc) * gShadow;
     if (ha > 0.005) {
       g.save(); g.globalCompositeOperation = "lighter";
