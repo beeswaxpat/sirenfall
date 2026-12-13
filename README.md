@@ -4,7 +4,7 @@ A shelter window over a dead city, in the rain. Pull the breaker and a civil-def
 
 The siren is synthesized live in your browser. It is not a recording.
 
-**Play it: [sirenfall.live](https://sirenfall.live)** (sound on, landscape on phones). [11-Siren Test Bench](https://sirenfall.live/siren) · [How it works](https://sirenfall.live/how-it-works).
+**Play it: [sirenfall.live](https://sirenfall.live)** (sound on, landscape on phones). [11-Siren Bench & City Grid](https://sirenfall.live/siren) · [How it works](https://sirenfall.live/how-it-works).
 
 <img src="og.jpg" width="640" alt="A rainy dead city at night seen from a shelter window: a siren tower over the rooftops, smoke from a burning building, a camera monitor on the wall and the breaker waiting to be thrown.">
 
@@ -23,7 +23,8 @@ Every control is drawn on one canvas: siren volume, distance, storm volume (all 
 
 A stay is one night with a running order. Something happens about every four or five minutes, one thing at a time, in an order that changes every night.
 
-- A nuclear blast beyond the city, 15 seconds into a first visit and at a different point on later nights
+- A nuclear blast beyond the city, 15 seconds into a first visit and at a different point on later nights, followed by waves of fallout ash
+- A distant siren across the skyline that answers your breaker and cuts out to listen, plus a dead-grid substation surge behind the rooftops
 - Bombers under searchlights, a huge blimp and a second blast far off
 - A blood moon
 - A knock at the shelter door. AI agents can leave one for the next visitor at [sirenfall.live/door](https://sirenfall.live/door)
