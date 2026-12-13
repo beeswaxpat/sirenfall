@@ -1457,7 +1457,7 @@ const NIGHT = { on: false, first: false, kind: "b", dk: "m", bombAt: -1, moonAt:
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]night(?:=([a-z]+))?(?=&|$)/) : null;
-  const test = lh && /[?&](door|dark|blast|after|planes|blast2|blimp|hall|blood|hell|stay|giant|before)(?=[=&]|$)/.test(q);
+  const test = lh && /[?&](door|dark|blast|after|planes|blast2|blimp|hall|blood|hell|stay|giant|before|answering|surge)(?=[=&]|$)/.test(q);
   NIGHT.on = !test && (NIGHT_LIVE || !!m);
   if (NIGHT.on) {
     let sb = "0", nk = "", sh = "0";
@@ -1929,7 +1929,7 @@ function stepBlast2(t, dt, gap) {
     if (Z.ck > Z.delay + 120) { Z.on = false; return; } // never found a quiet moment: leave it, and let the raid go
     if (Z.bk < 5 && Z.ck >= Math.max(BL_BUSY + 1, Z.delay - 10) && B.lifted && !B.lock && cityAfterC && silAfterC) blast2Bake(t); // the broken skyline, ready before the flash
     if (Z.ck < Z.delay || Z.bk < 5 || !B.lifted || B.lock || blastBusy(t) || strike || rotShown || shutterPos > 0.002 || shutterMoving || shutterTarget > 0.5 || (grab && grab.kind === "shutter")) return;
-    if ((st.cardT >= 0 && t - st.cardT < CARD_LEN + 2) || (st.knocked >= 0 && t - st.knocked < 12) || (DOOR.after && DOOR.step !== 9) || (RAID.u >= 0 && !RAID.done)) return;
+    if ((st.cardT >= 0 && t - st.cardT < CARD_LEN + 2) || (st.knocked >= 0 && t - st.knocked < 12) || (DOOR.after && DOOR.step !== 9) || (RAID.u >= 0 && !RAID.done) || answBusy() || surgeBusy()) return;
     if (st.boT >= 0 && t - st.boT < 20) return; // never within 20 s of the power going
     if (!Z.spr) Z.spr = blast2Sprites();
     Z.ph = 1; Z.t0 = Z.glT = Z.jT = t; Z.boomAt = t + 15 + Math.random() * 5;
@@ -2872,7 +2872,7 @@ function stepBlimp(t, dt) {
   const B = BLIMP, st = STORY;
   if (B.at < 0 || B.done) return;
   if (B.u < 0) {
-    if (!built || st.clk < B.at || st.deadT >= 0 || st.boT >= 0 || blastBusy(t)) return;
+    if (!built || st.clk < B.at || st.deadT >= 0 || st.boT >= 0 || blastBusy(t) || answBusy() || surgeBusy()) return;
     if (st.knock && st.knocked < 0) { B.at = -1; return; } // an agent's knock is coming: not this visit
     B.u = 0; if (!B.init) blimpInit(); B.snd = blimpDrone(); B.creakAt = 6;
     B.silT = setTimeout(blimpSilBake, 3000 + Math.random() * 2500); setTimeout(blimpPrep, 7000 + Math.random() * 2500); // the black shape of the city and the layers, made well before the hull shows (15 s), one after the other
@@ -2999,7 +2999,7 @@ function stepRaid(t, dt) {
   const R = RAID, st = STORY;
   if (R.at < 0 || R.done) return;
   if (R.u < 0) {
-    if (!built || st.clk < R.at || st.deadT >= 0 || st.boT >= 0) return;
+    if (!built || st.clk < R.at || st.deadT >= 0 || st.boT >= 0 || answBusy() || surgeBusy()) return;
     if (R.post) { // after the blast, once it has all settled: the shutter up, the warning on, any knock at the door over
       const B = BLAST;
       if (!B.lifted || B.lock || t - B.t0 < BL_LIFT + 12 || blast2Hold() || (B.radAt > -1e8 && B.radT < -1e8) || (B.radT > -1e8 && t - B.radT < 6) ||
@@ -4635,8 +4635,8 @@ function resize() {
     () => { if (nearM) nearM.push(bakeVariant("near3"), bakeVariant("near4")); });
   steps.push(() => { cityAfterC = bakeVariant("after"); if (!PUFFS) buildPuffs(); if (!dustC) dustC = buildDustTile(); }, () => { silAfterC = bakeVariant("silAfter"); silPallC = bakeVariant("silAfter2"); if (!BLAST.swapped) ruinSilC = bakeVariant("silAfter1"); },
     () => { const a = bakeVariant("afterLo"); fireL1 = lightDiff(a, bakeVariant("fireLo1")); fireL2 = lightDiff(a, bakeVariant("fireLo2")); });
-  if (BLAST.at >= 0 || BLAST.t0 > -1e8 || BLAST.jump >= 0 || BLAST.late) {
-    if (BLAST.t0 > -1e8 || BLAST.jump >= 0 || (BLAST.at >= 0 && BLAST.at - BLAST.on < 4)) steps.forEach(f => f());
+  if (BLAST.at >= 0 || BLAST.t0 > -1e8 || BLAST.jump >= 0 || BLAST.late || ANSW.test || RSURGE.test || NIGHT.on) {
+    if (BLAST.t0 > -1e8 || BLAST.jump >= 0 || (BLAST.at >= 0 && BLAST.at - BLAST.on < 4) || ANSW.test || RSURGE.test) steps.forEach(f => f());
     else { let si = 0; const run = () => { if (!L) return; steps[si++](); if (si < steps.length) variantT = setTimeout(run, 120); }; variantT = setTimeout(run, 400); }
   }
   {
@@ -4803,10 +4803,36 @@ function drawCity(t, amp, dt, flashA) {
       lx.fillStyle = mg; lx.fillRect(0, 0, apW, apH);
       g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(1, 0.55 * bG * blastFlick(t)); g.drawImage(lightC, 0, 0, apW, apH); g.restore();
     }
+    if (RSURGE.flash > 0.01 && lightC && cloudLitC) {
+      const lx = lightC.getContext("2d"), fx = RSURGE.x * apW, fy = cy0 + chh * 0.88;
+      lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1; lx.clearRect(0, 0, lightC.width, lightC.height);
+      lx.setTransform(lightC.sc, 0, 0, lightC.sc, 0, 0);
+      lx.drawImage(cloudLitC, -oc, cy0, cw, chh); lx.drawImage(cloudLitC, cw - oc, cy0, cw, chh);
+      lx.globalCompositeOperation = "source-in"; lx.fillStyle = "rgb(115,212,255)"; lx.fillRect(0, 0, apW, apH);
+      lx.globalCompositeOperation = "destination-in";
+      const mg = lx.createRadialGradient(fx, fy, 0, fx, fy, apW * 0.34);
+      mg.addColorStop(0, "#fff"); mg.addColorStop(0.55, "rgba(255,255,255,0.45)"); mg.addColorStop(1, "rgba(255,255,255,0)");
+      lx.fillStyle = mg; lx.fillRect(0, 0, apW, apH);
+      g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(0.82, 0.72 * RSURGE.flash * (1 - 0.65 * HELL.k)); g.drawImage(lightC, 0, 0, apW, apH); g.restore();
+    }
+    if (ANSW.beacon > 0.02 && lightC && cloudLitC) {
+      const lx = lightC.getContext("2d"), fx = ANSW.x * apW, fy = cy0 + chh * 0.92;
+      lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1; lx.clearRect(0, 0, lightC.width, lightC.height);
+      lx.setTransform(lightC.sc, 0, 0, lightC.sc, 0, 0);
+      lx.drawImage(cloudLitC, -oc, cy0, cw, chh); lx.drawImage(cloudLitC, cw - oc, cy0, cw, chh);
+      lx.globalCompositeOperation = "source-in"; lx.fillStyle = ANSW.morning ? "rgb(200,218,236)" : "rgb(255,148,88)"; lx.fillRect(0, 0, apW, apH);
+      lx.globalCompositeOperation = "destination-in";
+      const mg = lx.createRadialGradient(fx, fy, 0, fx, fy, apW * 0.22);
+      mg.addColorStop(0, "#fff"); mg.addColorStop(1, "rgba(255,255,255,0)");
+      lx.fillStyle = mg; lx.fillRect(0, 0, apW, apH);
+      g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(0.28, 0.24 * ANSW.beacon * (1 - 0.7 * HELL.k)); g.drawImage(lightC, 0, 0, apW, apH); g.restore();
+    }
   }
 
   drawDayScud(t);
   drawBlast2(t); // the second blast, if there is one: light under the cloud, then the glow
+  drawAnsweringSky(t);
+  drawSurgeSky(t, dt);
   // siren head on the mast: horn bell + rotor housing on a trunnion yoke
   const tw2 = anchors.tower, tx = tw2.x, tt = tw2.topY;
   const yaw = hornYaw(), sy = Math.sin(yaw), cy2 = Math.cos(yaw);
@@ -5108,13 +5134,22 @@ function drawCity(t, amp, dt, flashA) {
     wg2.addColorStop(1, "rgba(230,240,250,0.20)");
     g.fillStyle = wg2; g.fillRect(bandX - 40, 0, 50, apH);
   }
-  const mixC = (a, b) => Math.round(a[0] + (b[0] - a[0]) * hellK) + "," + Math.round(a[1] + (b[1] - a[1]) * hellK) + "," + Math.round(a[2] + (b[2] - a[2]) * hellK);
-  const drRgb = hellK > 0.02 ? mixC([200, 215, 235], [228, 124, 72]) : "200,215,235";
-  const rnRgb = hellK > 0.02 ? mixC([190, 210, 235], [218, 108, 60]) : "190,210,235";
-  const rnHead = hellK > 0.02 ? mixC([235, 245, 255], [244, 152, 96]) : "235,245,255";
+  const sfC = clamp(RSURGE.flash * (1 - shutterPos), 0, 1);
+  const mixC = (a, b) => {
+    let r = a[0] + (b[0] - a[0]) * hellK, gr = a[1] + (b[1] - a[1]) * hellK, bl = a[2] + (b[2] - a[2]) * hellK;
+    if (sfC > 0.01) { r += (138 - r) * sfC * 0.78; gr += (226 - gr) * sfC * 0.78; bl += (255 - bl) * sfC * 0.85; }
+    return Math.round(r) + "," + Math.round(gr) + "," + Math.round(bl);
+  };
+  const drRgb = (hellK > 0.02 || sfC > 0.01) ? mixC([200, 215, 235], [228, 124, 72]) : "200,215,235";
+  const rnRgb = (hellK > 0.02 || sfC > 0.01) ? mixC([190, 210, 235], [218, 108, 60]) : "190,210,235";
+  const rnHead = (hellK > 0.02 || sfC > 0.01) ? mixC([235, 245, 255], [244, 152, 96]) : "235,245,255";
   const rnFade = (1 - 0.65 * hellK) * (1 - 0.85 * ASH.k);
+  if (sfC > 0.02) {
+    g.fillStyle = "rgba(128,218,255," + (0.065 * sfC).toFixed(3) + ")";
+    g.fillRect(0, shEdge, apW, apH - shEdge);
+  }
   for (const d3 of droplets) {
-    g.fillStyle = "rgba(" + drRgb + "," + (d3.a * (1 - 0.35 * hellK) * (1 - 0.82 * ASH.k)).toFixed(3) + ")";
+    g.fillStyle = "rgba(" + drRgb + "," + Math.min(0.92, d3.a * (1 - 0.35 * hellK) * (1 - 0.82 * ASH.k) * (1 + 0.85 * sfC)).toFixed(3) + ")";
     g.beginPath(); g.arc(d3.x, d3.y, d3.r, 0, 7); g.fill();
   }
   for (const rn of runnels) {
@@ -5183,7 +5218,7 @@ const BD_GAP = 40, BD_RUN = 840, BD_K = 2.6, BD_Y = 0.5, BD_P = 4.6, BD_LOW = 0.
 const BD_X1 = Math.sqrt((BD_K + 1) * (BD_K + 1) - BD_Y * BD_Y); // where the shadow's middle is at first touch
 const BLOOD_STAY = 300, BD_VEIL = 56, BD_SHUT = 11, BD_QUIET = 20, BLOOD_LATEST = 720; // the stay's eclipse: when it starts; how long the cloud is over the moon before it (it shuts in BD_SHUT seconds, stays shut, opens in as many: until 2026-12-02 the whole of it was 26 s with the moon gone for 4, and tonight's small moon going in and the big full one coming out read as a swap; now the sky is dark there for about half a minute, long enough to stop watching the spot); the quiet it wants after another event; the latest it may start (later would run into the morning)
 const BLOOD = { on: false, test: false, at: -1, s: -1, clear: 0, cover: 0, seen: false, size: 4, x: 1, stay: false, sw: false, hide: 0, keep: false, lastT: -1 }; // stay: the one a visitor gets for staying; sw: the moon is the eclipse's own (full, big, low); hide: the cloud over it while it changes
-const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gMode: "walk", gClose: false, gPicked: false, gFixMode: "", gTestT0: -1, gScale: 1, gDim: 0, gStatic: 0, gHorn1: false, gHorn2: false, gRiftSnd1: false, gRiftSnd2: false, gRift: 0, gRiftGlow: 0, gRiftX: 0.42, gRiftW: 0, gRiftEmbers: null, gGlanceT0: -1e9, gGlanceCool: -1e9, gGlanceDone: false, gSirenPrev: false, gSirenWait: -1e9, snuff: 0, snuffed: false, gDist: -1, gLook: 0, gV: 0, gHere: 0, gStep: 0, gWalk: 0, gMoon: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null, hornRev: null }; // (see hellStep)
+const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gMode: "walk", gClose: false, gPicked: false, gFixMode: "", gTestT0: -1, gScale: 1, gDim: 0, gStatic: 0, gHorn1: false, gHorn2: false, gRiftSnd1: false, gRiftSnd2: false, gRift: 0, gRiftGlow: 0, gRiftX: 0.42, gRiftW: 0, gRiftEmbers: null, gGlanceT0: -1e9, gGlanceCool: -1e9, gGlanceDone: false, gSirenPrev: false, gSirenWait: -1e9, snuff: 0, snuffed: false, hellSiren: null, hellSirenDone: false, gDist: -1, gLook: 0, gV: 0, gHere: 0, gStep: 0, gWalk: 0, gMoon: 0, bL: null, bS: null, st: 0, T: 0, n: null, sil: null, base: null, gA: null, gB: null, fg: null, fog: null, air: null, hornRev: null }; // (see hellStep)
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]blood(?:=(\d+(?:\.\d+)?))?(?=&|$)/) : null, hm = lh ? q.match(/[?&]hell(?:=(\d*\.?\d+))?(?=&|$)/) : null;
@@ -5229,7 +5264,7 @@ function bloodBusy(t) { // something else has the window or the room: the stay's
   if (beforeBusy() || ((NIGHT.kind === "l" || NIGHT.kind === "h") && NIGHT.bombOwed)) return true; // (on a late-bomb or slow-burn night it also waits for the bomb)
   const B = BLAST;
   return blastBusy(t) || (B.at >= 0 && B.t0 < -1e8) || (B.t0 > -1e8 && (!B.lifted || B.lock)) || (BLAST2.on && BLAST2.ph < 3) ||
-    (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done);
+    (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done) || answBusy() || surgeBusy();
 }
 function bloodStep(t) { // how far the night has got: the gap in the cloud, and where Earth's shadow is on the disc
   const B = BLOOD;
@@ -6094,6 +6129,7 @@ function hellSoundBuild(ac, out) {
 }
 function playDemonHorn(close, deep) { // Option 4: sub-bass throat rumble + faint glass-rattle texture tearing into War of the Worlds tritone brass blast; deep=true adds hollow chasm depth for Rift Descent
   if (!built || !ctx || !N.ambE) return;
+  if (HELL.hellSiren && HELL.hellSiren.duck) HELL.hellSiren.duck(0.45, 7.5);
   const ac = ctx, t0 = ac.currentTime + 0.05;
   if (!HELL.hornRev) {
     const len = Math.floor(ac.sampleRate * 5.2), buf = ac.createBuffer(2, len, ac.sampleRate);
@@ -6158,6 +6194,7 @@ function playDemonHorn(close, deep) { // Option 4: sub-bass throat rumble + fain
 }
 function playEarthSplit() { // Tectonic earth-splitting sound (~16s): bedrock fracture snaps + grinding stone plate shear + deep molten cavern updraft roar
   if (!built || !ctx || !N.ambE) return;
+  if (HELL.hellSiren && HELL.hellSiren.duck) HELL.hellSiren.duck(0.42, 14.5);
   const ac = ctx, t0 = ac.currentTime + 0.04;
   if (!HELL.hornRev) {
     const len = Math.floor(ac.sampleRate * 5.2), buf = ac.createBuffer(2, len, ac.sampleRate);
@@ -6264,7 +6301,17 @@ function hellSoundStep(t) { // twice a second, with the weather's own sound
   H.snd.gH.gain.setTargetAtTime(0.24 * (H.gHere || 0) * (0.28 + 0.72 * (H.gLook || 0)), now, 1.6);
   // Hold back the distant bell during dead-still eye contact so nothing breaks the hush; let it toll again once it turns away
   if (H.k > 0.35 && (H.gLook || 0) < 0.65 && t > H.bellT) { H.snd.bell(now + 0.05); H.bellT = t + 21 + Math.random() * 9; }
-  if (H.k < 0.005) { if (!H.offT) H.offT = t; else if (t - H.offT > 6) { H.snd.stop(); H.snd = null; H.offT = 0; } } else H.offT = 0;
+  // Distant echoing 1C siren during Hell: starts automatically even if user's breaker is OFF, coasts down cleanly when Hell fades or snuffs out
+  if (!SLEEP.on && !H.snuffed && H.k >= 0.62 && !H.hellSiren && !H.hellSirenDone && typeof startAnsweringSiren === "function") {
+    H.hellSiren = startAnsweringSiren("1H", true);
+    H.hellSirenDone = true;
+  }
+  if (H.hellSiren && (H.snuff > 0.08 || H.k < 0.25 || SLEEP.on)) {
+    H.hellSiren.cut();
+    H.hellSiren = null;
+    if (SLEEP.on) H.hellSirenDone = false;
+  }
+  if (H.k < 0.005) { if (!H.offT) H.offT = t; else if (t - H.offT > 6) { H.snd.stop(); H.snd = null; H.offT = 0; H.hellSirenDone = false; } } else H.offT = 0;
 }
 function moonPhaseNow(date) { // Meeus, abridged (the same terms as lumara-core.js): the phase 0..1 (0 new, 0.5 full) and the lit fraction
   const R = Math.PI / 180, E = R * 23.4397, d = date.getTime() / 86400000 - 0.5 + 2440588 - 2451545;
@@ -7124,7 +7171,7 @@ function stepBlast(t, dt, gap) {
     if (st.boT >= 0) B.at = -1; // the power is going or gone: not this visit
     // it waits for anything already happening; anything only coming up waits for it instead
     else if (!silC || !ready || strike || (grab && grab.kind === "shutter") || shutterMoving || (st.cardT >= 0 && t - st.cardT < CARD_LEN + 2) ||
-      (st.knocked >= 0 && t - st.knocked < 8)) B.at = B.on + 1.5;
+      (st.knocked >= 0 && t - st.knocked < 8) || answBusy() || surgeBusy()) B.at = B.on + 1.5;
     // it is a sound event: without sound it waits a little for a tap, and just after one it gives the boom time to load
     else if ((!built && B.on < B.at0 + 10) || (built && B.on - B.snd < 3)) B.at = B.on + 0.5;
     else {
@@ -8213,6 +8260,15 @@ function drawFeed(c, t, flick) {
     }
   } else if (ch === 3) { // the roof: the sky takes the lightning, bombers go over, then the tower and the horn in front of it all
     if (fa > 0.004) { g.fillStyle = "rgba(225,230,240," + Math.min(0.75, fa * 3.4).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
+    if (RSURGE.flash > 0.02) {
+      const sf = RSURGE.flash;
+      g.fillStyle = "rgba(160,226,255," + Math.min(0.45, sf * 0.28).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110);
+      softBlob(g, 75 + (RSURGE.x - 0.5) * 90, 96, 62, "155,224,255", Math.min(0.62, 0.52 * sf), 0.55);
+    }
+    if (ANSW.beacon > 0.02) {
+      softBlob(g, 20, 94, 18, ANSW.morning ? "215,228,242" : "255,112,72", 0.24 * ANSW.beacon, 0.8);
+      g.fillStyle = "rgba(255,150,104," + (0.65 * ANSW.beacon).toFixed(2) + ")"; g.beginPath(); g.arc(20, 94, 1.2, 0, 7); g.fill();
+    }
     if (MOON.room > 0.02) { // the moon, when the cloud lets it through: a cheap lens makes it a blown-out spot with a bloom round it
       const ma = Math.min(1, MOON.room * 1.4), mxr = MOON.south ? 34 : 116;
       const rd = MOON.red, cm = (a, b) => [0, 1, 2].map(i => Math.round(a[i] * (1 - rd) + b[i] * rd)).join(","); // red in the shadow
@@ -8263,6 +8319,12 @@ function drawFeed(c, t, flick) {
     const pl = camPlate(4);
     const sfa = (CAMEV.test === "street" && CAMEV.streetFlashT >= 0 && t - CAMEV.streetFlashT < 1.8) ? Math.max(fa, 0.38 * (1 - Math.abs((t - CAMEV.streetFlashT) - 0.5) / 1.3)) : fa;
     if (sfa > 0.004 && pl.vp) softBlob(g, pl.vp[0], pl.vp[1], 60, "225,230,240", Math.min(0.8, sfa * 3.6), 0.7);
+    if (RSURGE.flash > 0.02 && pl.vp) {
+      const sf = RSURGE.flash;
+      softBlob(g, pl.vp[0], pl.vp[1], 66, "155,224,255", Math.min(0.76, sf * 0.82), 0.7);
+      softBlob(g, pl.vp[0] - 8, pl.vp[1] + 24, 34, "155,224,255", 0.16 * sf, 1.4);
+    }
+    if (ANSW.beacon > 0.02 && pl.vp) softBlob(g, pl.vp[0] - 26, pl.vp[1] - 16, 16, ANSW.morning ? "215,228,242" : "255,108,68", 0.16 * ANSW.beacon, 0.8);
     // Looping Street void event: lone pitch-black void figure in the wet road during one lightning flash (rotates 3 distances), vanished on the next
     if (pl.roadFig && (CAMEV.streetSeen || camEvReady(CAMEV.streetAt, "street"))) {
       if (CAMEV.test === "street" && (CAMEV.streetFlashT < 0 || t - CAMEV.streetFlashT > 5.5)) CAMEV.streetFlashT = t;
@@ -8491,7 +8553,7 @@ function drawCRT(t) {
   let osd = 0;
   if (inCard && ct > CARD_LEN - 0.3) drawSnow(c);
   else if (inCard) drawCard(c, ct, flick);
-  else if (blast2Glitch(t)) drawSnow(c); // the far blast's pulse breaks the picture up
+  else if (blast2Glitch(t) || surgeGlitch(t)) drawSnow(c); // the far blast or substation blowout pulse breaks the picture up
   else if (bwv >= 0 && bwv < 0.35) drawSnow(c); // the air hits the camera outside
   else if (BLAST.radT > -1e8 && !DOOR.cam && camRad(t)) { if (t - BLAST.radT < 0.25 || t - DOOR.backT < 0.35 || t - CAM.sw < 0.24) drawSnow(c); else drawRadCard(c, t - BLAST.radT, flick); osd = 1; } // after the blast: the warning, until you turn to a camera; after that it is one stop in the round
   else if (t - STORY.glitchT < 0.35 || t - DOOR.camT < 0.35) drawSnow(c); // the picture breaks up; when it comes back the door is open
@@ -8629,7 +8691,7 @@ function stepStory(t, dt) {
   const thunderNear = strike && (strike.played ? t - strike.t0 - strike.delay < 4 : strike.delay - (t - strike.t0) < 2.5);
   // 1. the knock, never on top of a shutter slam or thunder
   if (st.knock && st.knocked < 0 && st.clk >= st.knockAt) {
-    if (!built || shutterMoving || thunderNear || blastBusy(t)) st.knockAt = st.clk + 3;
+    if (!built || shutterMoving || thunderNear || blastBusy(t) || answBusy() || surgeBusy()) st.knockAt = st.clk + 3;
     else if (!st.doorOpen && radioOn && crtShown() && st.deadT < 0 && pwrLvl > 0.5) {
       // the camera is on: the picture breaks up and the door is open, and only then the knock comes
       st.doorOpen = true; st.glitchT = t; playStaticBurst(0, 0.35, 0.03);
@@ -8645,7 +8707,7 @@ function stepStory(t, dt) {
   if (DOOR.after && DOOR.step === 0 && BLAST.lifted) { DOOR.step = 1; DOOR.at = st.clk + 17 + Math.random() * 2; }
   if (DOOR.step >= 1 && DOOR.step <= 2 && st.clk >= DOOR.at) {
     if (st.deadT >= 0 || st.boT >= 0) { DOOR.step = 9; DOOR.cam = false; doorDone(false); }
-    else if (shutterMoving || thunderNear || blastBusy(t)) DOOR.at = st.clk + 3;
+    else if (shutterMoving || thunderNear || blastBusy(t) || answBusy() || surgeBusy()) DOOR.at = st.clk + 3;
     else if (DOOR.step === 1 && radioOn && crtShown() && pwrLvl > 0.5) {
       // the warning breaks up, and when the picture comes back the door is open; only then the knock
       DOOR.cam = true; DOOR.camT = t; playStaticBurst(0, 0.35, 0.03);
@@ -8664,7 +8726,7 @@ function stepStory(t, dt) {
   // 2. the broadcast: the monitor turns itself on if it has to, and the words are there with the first buzz
   if (st.card && st.cardT < 0 && st.deadT < 0 && st.clk >= st.cardAt) {
     if (!crtShown()) { st.card = false; if (st.knocked >= 0) st.doorOpen = true; } // no monitor on this screen
-    else if (thunderNear || shutterMoving || blastBusy(t)) st.cardAt = st.clk + 2;
+    else if (thunderNear || shutterMoving || blastBusy(t) || answBusy() || surgeBusy()) st.cardAt = st.clk + 2;
     else { st.cardT = t; radioOn = true; playAttention(0); playStaticBurst(CARD_LEN - 0.3, 0.3, 0.03); }
   }
   if (st.cardT >= 0 && t - st.cardT < CARD_LEN && nextStrikeT < t + 3) nextStrikeT = t + 3; // no new lightning while it's up
@@ -8673,7 +8735,7 @@ function stepStory(t, dt) {
   // the blackout: in a knock visit it waits until the door has been seen open
   if (st.doorOpen && st.openClk < 0) { st.openClk = st.clk; st.boAt = Math.max(st.boAt, st.clk + (st.fast ? 8 : 20 + Math.random() * 15)); }
   if (st.blackout && st.boT < 0 && st.clk >= st.boAt && (!st.knock || st.doorOpen || st.darkForce) && !(st.knock && st.card && st.cardT < 0 && !st.darkForce) &&
-    !(st.cardT >= 0 && t - st.cardT < CARD_LEN + 2) && !blastBusy(t)) {
+    !(st.cardT >= 0 && t - st.cardT < CARD_LEN + 2) && !blastBusy(t) && !answBusy() && !surgeBusy()) {
     st.boT = t; playBrownout();
   }
   if (st.boT >= 0) {
@@ -9113,7 +9175,7 @@ function hallEvent(t) { // another event is on, or about to be
   return blastBusy(t) || (B.at >= 0 && B.t0 < -1e8) || (B.t0 > -1e8 && (!B.lifted || B.lock)) || (B.radT > -1e8 && t - B.radT < RAD_RING + GEIGER_LEN + 2) ||
     (BLAST2.on && BLAST2.ph < 3) || (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) ||
     (st.knock && st.knocked < 0) || (st.knocked >= 0 && t - st.knocked < 12) || (st.card && st.cardT < 0) || (st.cardT >= 0 && t - st.cardT < CARD_LEN + 2) ||
-    (st.blackout && st.boT < 0) || (DOOR.after && DOOR.step !== 9) || (DOOR.step >= 1 && DOOR.step <= 3) || (DOOR.id && !DOOR.done);
+    (st.blackout && st.boT < 0) || (DOOR.after && DOOR.step !== 9) || (DOOR.step >= 1 && DOOR.step <= 3) || (DOOR.id && !DOOR.done) || answBusy() || surgeBusy();
 }
 function hallScore(withKnock) { // the whole thing as a list of sounds, each at a time in seconds; made fresh every time so no two walks are alike
   const R = Math.random, rg = (a, b) => a + R() * (b - a), ev = [];
@@ -9268,6 +9330,500 @@ function stepHall(t, dt) {
   if (H.u > sc.len) hallEnd(false);
 }
 
+/* ---------- SHARED WET-CITY REVERB + EVENT #1 (THE ANSWERING SIREN) + EVENT #2 (THE RECLOSE SURGE) ---------- */
+let cityRevBuf = null, whiteBurstBuf = null;
+function getCityRevBuf() {
+  if (cityRevBuf) return cityRevBuf;
+  const sr = ctx.sampleRate, len = Math.floor(sr * 4.6), buf = ctx.createBuffer(2, len, sr);
+  const taps = [0.068, 0.115, 0.172, 0.245, 0.34];
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const u = i / len, fade = i < 1400 ? i / 1400 : 1;
+      lp = 0.72 * lp + 0.28 * (Math.random() * 2 - 1);
+      d[i] = lp * Math.pow(1 - u, 2.35) * fade * 0.62;
+    }
+    for (let k = 0; k < taps.length; k++) {
+      const idx = Math.floor((taps[k] + (ch === 1 ? 0.017 : 0)) * sr), amp = 0.24 * Math.pow(0.72, k);
+      for (let j = 0; j < 260 && idx + j < len; j++) d[idx + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / 70);
+    }
+  }
+  return (cityRevBuf = buf);
+}
+
+const ANS_SIREN_PRESETS = {
+  "1A": { va: 5, vb: 6, rpsFull: 82.4, duty: 0.30, m1: 0.56, m2: 0.44, drive: 2.4, hp: 190, pk1: [840, 1.35, 3.2], pk2: [1520, 1.5, 1.5], rotRpm: 3.2, lpBase: 1320, lpSpan: 480, dirBase: 0.66, dirSpan: 0.28, dopBase: 0.015, dopSpan: 0.0055, panBase: -0.36, panSpan: 0.16, spinUpTau: 3.8, coastTau: 8.5, echoTaps: [0.215, 0.340, 0.510], echoFb: 0.54, echoLp: 1140, dryGain: 0.22, echoGain: 0.30, revGain: 0.24, revLp: 940, growl: false, breathAmt: 0.09, outGain: 0.27 },
+  "1B": { va: 5, vb: 6, rpsFull: 68.0, duty: 0.27, m1: 0.58, m2: 0.42, drive: 2.9, hp: 140, pk1: [680, 1.3, 3.6], pk2: [1280, 1.4, 1.4], rotRpm: 2.6, lpBase: 1080, lpSpan: 380, dirBase: 0.67, dirSpan: 0.25, dopBase: 0.016, dopSpan: 0.006, panBase: -0.40, panSpan: 0.14, spinUpTau: 4.6, coastTau: 10.5, echoTaps: [0.255, 0.405, 0.610], echoFb: 0.60, echoLp: 900, dryGain: 0.23, echoGain: 0.34, revGain: 0.28, revLp: 760, growl: true, breathAmt: 0.13, outGain: 0.29 },
+  "1C": { va: 8, vb: 0, rpsFull: 49.0, duty: 0.38, m1: 1.0, m2: 0.0, drive: 1.85, hp: 175, pk1: [785, 1.2, 2.4], pk2: [1480, 1.3, 0.8], rotRpm: 2.2, lpBase: 1160, lpSpan: 420, dirBase: 0.64, dirSpan: 0.28, dopBase: 0.016, dopSpan: 0.0065, panBase: -0.34, panSpan: 0.20, spinUpTau: 4.2, coastTau: 9.5, echoTaps: [0.280, 0.465, 0.710], echoFb: 0.62, echoLp: 1020, dryGain: 0.20, echoGain: 0.35, revGain: 0.32, revLp: 900, growl: false, breathAmt: 0.07, outGain: 0.26 },
+  "1H": { va: 8, vb: 0, rpsFull: 49.0, duty: 0.38, m1: 1.0, m2: 0.0, drive: 1.95, hp: 165, pk1: [760, 1.2, 2.2], pk2: [1420, 1.3, 0.6], rotRpm: 2.0, lpBase: 1020, lpSpan: 380, dirBase: 0.62, dirSpan: 0.28, dopBase: 0.017, dopSpan: 0.007, panBase: -0.30, panSpan: 0.24, spinUpTau: 5.4, coastTau: 11.0, echoTaps: [0.310, 0.515, 0.780], echoFb: 0.66, echoLp: 940, dryGain: 0.16, echoGain: 0.38, revGain: 0.38, revLp: 820, growl: false, breathAmt: 0.08, outGain: 0.22 }
+};
+let ansSiren = null;
+function startAnsweringSiren(preset = "1A", standalone = false) {
+  if (!built || !ctx || !N.ambE) return null;
+  if (!standalone && ansSiren) ansSiren.stopNow();
+  const p = ANS_SIREN_PRESETS[preset] || ANS_SIREN_PRESETS["1A"];
+  const t0 = ctx.currentTime + 0.02, stopList = [];
+  const master = new GainNode(ctx, { gain: 0.0001 });
+  const duckG = new GainNode(ctx, { gain: 1 });
+  master.gain.setValueAtTime(0.0001, t0); master.gain.linearRampToValueAtTime(p.outGain, t0 + (standalone ? 1.4 : 0.35));
+  master.connect(duckG).connect(N.ambE);
+  const rps = new ConstantSourceNode(ctx, { offset: 0.001 });
+  rps.offset.setValueAtTime(0.001, t0); rps.offset.setTargetAtTime(p.rpsFull, t0, p.spinUpTau);
+  rps.start(t0); stopList.push(rps);
+  const wave = pulseWave(p.duty), mix = new GainNode(ctx, { gain: 1 });
+  const g1 = new GainNode(ctx, { gain: p.va }), o1 = new OscillatorNode(ctx, { frequency: 0 });
+  o1.setPeriodicWave(wave); rps.connect(g1).connect(o1.frequency);
+  o1.connect(new GainNode(ctx, { gain: p.m1 })).connect(mix); o1.start(t0); stopList.push(o1);
+  const d1 = new OscillatorNode(ctx, { frequency: 0.14 });
+  d1.connect(new GainNode(ctx, { gain: preset === "1B" ? 6.5 : 4.8 })).connect(o1.detune); d1.start(t0); stopList.push(d1);
+  let o2 = null;
+  if (p.vb > 0 && p.m2 > 0) {
+    const g2 = new GainNode(ctx, { gain: p.vb });
+    o2 = new OscillatorNode(ctx, { frequency: 0 }); o2.setPeriodicWave(wave); o2.detune.value = preset === "1B" ? -5.0 : -3.5;
+    rps.connect(g2).connect(o2.frequency); o2.connect(new GainNode(ctx, { gain: p.m2 })).connect(mix); o2.start(t0); stopList.push(o2);
+    const wob = new OscillatorNode(ctx, { frequency: 0.23 }); wob.connect(new GainNode(ctx, { gain: 4.0 })).connect(o2.detune); wob.start(t0); stopList.push(wob);
+  }
+  const brLfo = new OscillatorNode(ctx, { frequency: 0.095 }), brLfoG = new GainNode(ctx, { gain: 14 });
+  brLfo.connect(brLfoG); brLfoG.connect(o1.detune); if (o2) brLfoG.connect(o2.detune); brLfo.start(t0); stopList.push(brLfo);
+  const ampSig = new WaveShaperNode(ctx, { curve: ampCurve() });
+  rps.connect(new GainNode(ctx, { gain: 1 / (p.rpsFull * 1.15) })).connect(ampSig);
+  const clip = new WaveShaperNode(ctx, { curve: shaperCurve(x => Math.tanh(p.drive * x) / Math.tanh(p.drive)), oversample: "2x" });
+  const vca = new GainNode(ctx, { gain: 0 }); ampSig.connect(vca.gain); mix.connect(clip).connect(vca);
+  const hp = new BiquadFilterNode(ctx, { type: "highpass", frequency: p.hp, Q: 0.7 });
+  const pk1 = new BiquadFilterNode(ctx, { type: "peaking", frequency: p.pk1[0], Q: p.pk1[1], gain: p.pk1[2] });
+  const pk2 = new BiquadFilterNode(ctx, { type: "peaking", frequency: p.pk2[0], Q: p.pk2[1], gain: p.pk2[2] });
+  const airCap = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 2400, Q: 0.55 });
+  vca.connect(hp).connect(pk1).connect(pk2).connect(airCap);
+  const brSrc = new AudioBufferSourceNode(ctx, { buffer: noiseKept(2.3), loop: true });
+  const brBp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 420, Q: 1.6 });
+  const brVca = new GainNode(ctx, { gain: 0 }); ampSig.connect(new GainNode(ctx, { gain: p.breathAmt })).connect(brVca.gain);
+  brSrc.connect(brBp).connect(brVca).connect(hp); brSrc.start(t0); stopList.push(brSrc);
+  if (p.growl) {
+    const grOsc = new OscillatorNode(ctx, { type: "sawtooth", frequency: 0 }); rps.connect(new GainNode(ctx, { gain: 1.25 })).connect(grOsc.frequency);
+    const grLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 210, Q: 1.4 }), grVca = new GainNode(ctx, { gain: 0 });
+    ampSig.connect(new GainNode(ctx, { gain: 0.24 })).connect(grVca.gain); grOsc.connect(grLp).connect(grVca).connect(airCap); grOsc.start(t0); stopList.push(grOsc);
+  }
+  const rotLfo = new OscillatorNode(ctx, { frequency: p.rotRpm / 60 });
+  const rotLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: p.lpBase, Q: 0.6 }); rotLfo.connect(new GainNode(ctx, { gain: p.lpSpan })).connect(rotLp.frequency);
+  const dir = new GainNode(ctx, { gain: p.dirBase }); rotLfo.connect(new GainNode(ctx, { gain: p.dirSpan })).connect(dir.gain);
+  const dop = new DelayNode(ctx, { maxDelayTime: 0.1, delayTime: p.dopBase }); rotLfo.connect(new GainNode(ctx, { gain: p.dopSpan })).connect(dop.delayTime);
+  const pan = new StereoPannerNode(ctx, { pan: p.panBase });
+  const panDelay = new DelayNode(ctx, { maxDelayTime: 15, delayTime: (60 / p.rotRpm) / 4 });
+  rotLfo.connect(panDelay).connect(new GainNode(ctx, { gain: p.panSpan })).connect(pan.pan); rotLfo.start(t0); stopList.push(rotLfo);
+  airCap.connect(rotLp).connect(dir).connect(dop).connect(pan);
+  pan.connect(new GainNode(ctx, { gain: p.dryGain })).connect(master);
+  const echoSum = new GainNode(ctx, { gain: 1 });
+  for (const ms of p.echoTaps) {
+    const d = new DelayNode(ctx, { maxDelayTime: 1.5, delayTime: ms });
+    const tapLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: p.echoLp, Q: 0.45 });
+    pan.connect(d); d.connect(tapLp).connect(new GainNode(ctx, { gain: p.echoFb })).connect(d); tapLp.connect(echoSum);
+  }
+  echoSum.connect(new GainNode(ctx, { gain: p.echoGain })).connect(master);
+  const rev = new ConvolverNode(ctx, { buffer: getCityRevBuf() });
+  const revLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: p.revLp, Q: 0.45 });
+  pan.connect(rev).connect(revLp).connect(new GainNode(ctx, { gain: p.revGain })).connect(master);
+  let cutDone = false, disposed = false, timer = null;
+  const dispose = () => {
+    if (disposed) return; disposed = true; if (timer) clearTimeout(timer);
+    for (const s of stopList) { try { s.stop(); } catch (e) {} }
+    try { master.disconnect(); duckG.disconnect(); } catch (e) {}
+    if (!standalone && ansSiren && ansSiren.dispose === dispose) ansSiren = null;
+  };
+  const duck = (level, dur) => {
+    if (disposed) return;
+    const now = ctx.currentTime;
+    duckG.gain.cancelScheduledValues(now);
+    duckG.gain.setTargetAtTime(level, now, 0.35);
+    duckG.gain.setTargetAtTime(1, now + dur, 1.2);
+  };
+  const cut = () => {
+    if (disposed || cutDone) return; cutDone = true;
+    const now = ctx.currentTime, curRps = p.rpsFull * (1 - Math.exp(-Math.max(0, now - t0) / p.spinUpTau));
+    rps.offset.cancelScheduledValues(now); rps.offset.setValueAtTime(Math.max(0.01, curRps), now); rps.offset.setTargetAtTime(0.0001, now, p.coastTau);
+    const fadeStart = now + p.coastTau * 1.9;
+    master.gain.setValueAtTime(p.outGain, fadeStart); master.gain.linearRampToValueAtTime(0.0001, fadeStart + 3.5);
+    timer = setTimeout(dispose, (p.coastTau * 1.9 + 4.2) * 1000);
+  };
+  const stopNow = () => {
+    if (disposed) return; const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now); master.gain.linearRampToValueAtTime(0.0001, now + 0.2);
+    setTimeout(dispose, 260);
+  };
+  const h = { cut, stopNow, dispose, duck };
+  if (!standalone) ansSiren = h;
+  return h;
+}
+function cutAnsweringSiren() { if (ansSiren) ansSiren.cut(); }
+
+function playRecloseSurge(variant = "2A") {
+  if (!built || !ctx || !N.ambE) return;
+  const ac = ctx, t0 = ac.currentTime + 0.03, stopList = [];
+  if (!whiteBurstBuf) {
+    const n = Math.floor(ac.sampleRate * 4.5); whiteBurstBuf = ac.createBuffer(2, n, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = whiteBurstBuf.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  }
+  const extMaster = new GainNode(ac, { gain: 0.42 }); extMaster.connect(N.ambE);
+  const extDry = new GainNode(ac, { gain: 0.78 }); extDry.connect(extMaster);
+  const rev = new ConvolverNode(ac, { buffer: getCityRevBuf() });
+  const revLp = new BiquadFilterNode(ac, { type: "lowpass", frequency: variant === "2B" ? 720 : variant === "2C" ? 1650 : 1250, Q: 0.45 });
+  const extWet = new GainNode(ac, { gain: variant === "2B" ? 0.92 : variant === "2C" ? 0.56 : 0.74 });
+  extWet.connect(rev).connect(revLp).connect(extMaster);
+  const intOut = interiorOut(0.18);
+  const arc = (at, dur, amp, bpF, bpEnd, lpMax, modHz, rate, panV) => {
+    const bus = new GainNode(ac, { gain: 0.0001 }), pan = new StereoPannerNode(ac, { pan: panV });
+    bus.connect(pan); pan.connect(extDry); pan.connect(extWet);
+    const aEnd = at + Math.min(0.028, dur * 0.12), fAt = at + Math.max(0.04, dur - 0.04);
+    bus.gain.setValueAtTime(0.0001, at); bus.gain.linearRampToValueAtTime(amp, aEnd);
+    const steps = Math.max(2, Math.floor(dur * rate));
+    for (let i = 1; i < steps; i++) {
+      const ts = at + (i / steps) * dur;
+      if (ts > aEnd + 0.01 && ts < fAt - 0.015) bus.gain.linearRampToValueAtTime(amp * (0.42 + 0.58 * Math.random()), ts);
+    }
+    bus.gain.linearRampToValueAtTime(amp * 0.72, fAt); bus.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.04);
+    const ns = new AudioBufferSourceNode(ac, { buffer: whiteBurstBuf, loop: true });
+    const hp = new BiquadFilterNode(ac, { type: "highpass", frequency: 260, Q: 0.6 });
+    const bp = new BiquadFilterNode(ac, { type: "bandpass", frequency: bpF, Q: 0.95 });
+    bp.frequency.setValueAtTime(bpF, at); bp.frequency.exponentialRampToValueAtTime(Math.max(220, bpEnd), at + dur);
+    const lp = new BiquadFilterNode(ac, { type: "lowpass", frequency: lpMax, Q: 0.55 });
+    const am = new GainNode(ac, { gain: 0.68 }), lfo = new OscillatorNode(ac, { frequency: modHz });
+    lfo.connect(new GainNode(ac, { gain: 0.30 })).connect(am.gain);
+    const sat = new WaveShaperNode(ac, { curve: shaperCurve(x => Math.tanh(2.4 * x) / Math.tanh(2.4)), oversample: "2x" });
+    ns.connect(hp).connect(bp).connect(lp).connect(am).connect(sat).connect(bus);
+    ns.start(at, Math.random() * 2.5); ns.stop(at + dur + 0.08); lfo.start(at); lfo.stop(at + dur + 0.08);
+    const b1 = new OscillatorNode(ac, { type: "sawtooth", frequency: modHz }), b2 = new OscillatorNode(ac, { type: "triangle", frequency: modHz * 2.01 });
+    const bLp = new BiquadFilterNode(ac, { type: "lowpass", frequency: Math.min(1150, lpMax * 0.5), Q: 1.2 });
+    b1.connect(bLp); b2.connect(bLp); bLp.connect(new GainNode(ac, { gain: 0.32 })).connect(bus);
+    b1.start(at); b1.stop(at + dur + 0.08); b2.start(at); b2.stop(at + dur + 0.08);
+    stopList.push(ns, lfo, b1, b2);
+  };
+  const trip = (at, heavy) => {
+    const th = new OscillatorNode(ac, { frequency: 88 }), thG = new GainNode(ac, { gain: 0.0001 });
+    th.frequency.setValueAtTime(88, at); th.frequency.exponentialRampToValueAtTime(28, at + 0.42);
+    thG.gain.setValueAtTime(0.0001, at); thG.gain.linearRampToValueAtTime(0.75 * heavy, at + 0.008); thG.gain.exponentialRampToValueAtTime(0.0001, at + 0.65);
+    th.connect(thG); thG.connect(extDry); thG.connect(extWet); th.start(at); th.stop(at + 0.7);
+    const ck = new AudioBufferSourceNode(ac, { buffer: noiseKept(1.6) }), ckG = new GainNode(ac, { gain: 0.0001 });
+    ckG.gain.setValueAtTime(0.0001, at); ckG.gain.linearRampToValueAtTime(0.55 * heavy, at + 0.006); ckG.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
+    ck.connect(new BiquadFilterNode(ac, { type: "bandpass", frequency: 420, Q: 1.8 })).connect(ckG);
+    ckG.connect(extDry); ckG.connect(extWet); ck.start(at, 0.2); ck.stop(at + 0.26);
+    const inTh = new OscillatorNode(ac, { frequency: 52 }), inG = new GainNode(ac, { gain: 0.0001 });
+    inTh.frequency.setValueAtTime(52, at + 0.03); inTh.frequency.exponentialRampToValueAtTime(24, at + 0.45);
+    inG.gain.setValueAtTime(0.0001, at + 0.03); inG.gain.linearRampToValueAtTime(0.14 * heavy, at + 0.055); inG.gain.exponentialRampToValueAtTime(0.0001, at + 0.55);
+    inTh.connect(inG).connect(intOut); inTh.start(at + 0.03); inTh.stop(at + 0.6);
+    stopList.push(th, ck, inTh);
+  };
+  let cleanupMs = 11500;
+  if (variant === "2A") {
+    const hLp = new BiquadFilterNode(ac, { type: "lowpass", frequency: 280, Q: 1.1 });
+    hLp.frequency.setValueAtTime(280, t0); hLp.frequency.linearRampToValueAtTime(560, t0 + 4.6); hLp.frequency.exponentialRampToValueAtTime(140, t0 + 8.6);
+    const hSat = new WaveShaperNode(ac, { curve: shaperCurve(x => Math.tanh(2.1 * x) / Math.tanh(2.1)) });
+    const hG = new GainNode(ac, { gain: 0.0001 });
+    hG.gain.setValueAtTime(0.0001, t0); hG.gain.linearRampToValueAtTime(0.24, t0 + 1.05); hG.gain.linearRampToValueAtTime(0.32, t0 + 2.2);
+    hG.gain.linearRampToValueAtTime(0.38, t0 + 3.4); hG.gain.linearRampToValueAtTime(0.46, t0 + 4.55); hG.gain.setValueAtTime(0.46, t0 + 6.28);
+    hG.gain.linearRampToValueAtTime(0.22, t0 + 6.42); hG.gain.exponentialRampToValueAtTime(0.0001, t0 + 8.85);
+    for (const [type, f] of [["sawtooth", 60], ["triangle", 120], ["sine", 180]]) {
+      const o = new OscillatorNode(ac, { type, frequency: f });
+      o.frequency.setValueAtTime(f, t0); o.frequency.setValueAtTime(f, t0 + 6.3); o.frequency.exponentialRampToValueAtTime(f * 0.63, t0 + 8.6);
+      o.connect(hLp); o.start(t0); o.stop(t0 + 9.0); stopList.push(o);
+    }
+    hLp.connect(hSat).connect(hG); hG.connect(extDry); hG.connect(extWet);
+    const iH = new OscillatorNode(ac, { type: "sawtooth", frequency: 120 }), iG = new GainNode(ac, { gain: 0.0001 });
+    iG.gain.setValueAtTime(0.0001, t0 + 0.3); iG.gain.linearRampToValueAtTime(0.045, t0 + 4.6); iG.gain.setValueAtTime(0.045, t0 + 6.28); iG.gain.linearRampToValueAtTime(0.0001, t0 + 6.38);
+    iH.connect(new BiquadFilterNode(ac, { type: "bandpass", frequency: 360, Q: 1.8 })).connect(iG).connect(intOut);
+    iH.start(t0 + 0.3); iH.stop(t0 + 6.45); stopList.push(iH);
+    arc(t0 + 1.10, 0.34, 0.42, 860, 1180, 2550, 120, 20, -0.35);
+    arc(t0 + 2.20, 0.56, 0.55, 760, 1420, 2800, 120, 22, -0.14);
+    arc(t0 + 3.35, 0.68, 0.66, 720, 1580, 2950, 120, 26, 0.16);
+    arc(t0 + 4.48, 1.80, 0.84, 680, 1520, 3050, 120, 24, -0.06);
+    const cSub = new AudioBufferSourceNode(ac, { buffer: noiseKept(4.8), loop: true }), cG = new GainNode(ac, { gain: 0.0001 });
+    cG.gain.setValueAtTime(0.0001, t0 + 4.48); cG.gain.linearRampToValueAtTime(0.45, t0 + 4.65); cG.gain.setValueAtTime(0.42, t0 + 6.24); cG.gain.exponentialRampToValueAtTime(0.0001, t0 + 6.45);
+    cSub.connect(new BiquadFilterNode(ac, { type: "lowpass", frequency: 260, Q: 0.8 })).connect(cG);
+    cG.connect(extDry); cG.connect(extWet); cSub.start(t0 + 4.48); cSub.stop(t0 + 6.5); stopList.push(cSub);
+    trip(t0 + 6.30, 1.0);
+  } else if (variant === "2B") {
+    cleanupMs = 12800;
+    const oLp = new BiquadFilterNode(ac, { type: "lowpass", frequency: 230, Q: 1.3 }), oG = new GainNode(ac, { gain: 0.0001 });
+    oG.gain.setValueAtTime(0.0001, t0); oG.gain.linearRampToValueAtTime(0.36, t0 + 1.3); oG.gain.linearRampToValueAtTime(0.54, t0 + 4.8);
+    oG.gain.setValueAtTime(0.52, t0 + 6.6); oG.gain.exponentialRampToValueAtTime(0.0001, t0 + 9.4);
+    for (const [type, f] of [["sawtooth", 54], ["triangle", 108.5], ["sine", 27]]) {
+      const o = new OscillatorNode(ac, { type, frequency: f });
+      o.frequency.setValueAtTime(f, t0); o.frequency.setValueAtTime(f, t0 + 6.55); o.frequency.exponentialRampToValueAtTime(f * 0.58, t0 + 9.1);
+      o.connect(oLp); o.start(t0); o.stop(t0 + 9.5); stopList.push(o);
+    }
+    oLp.connect(oG); oG.connect(extDry); oG.connect(extWet);
+    for (const [off, dur, amp, bpF, lpCap] of [[1.25, 0.45, 0.50, 520, 1250], [2.70, 0.65, 0.64, 480, 1400], [4.55, 2.00, 0.86, 440, 1580]]) {
+      arc(t0 + off, dur, amp, bpF, bpF * 1.45, lpCap, 108, 15, -0.22);
+      const tk = new AudioBufferSourceNode(ac, { buffer: noiseKept(4.8) }), tkG = new GainNode(ac, { gain: 0.0001 });
+      tkG.gain.setValueAtTime(0.0001, t0 + off); tkG.gain.linearRampToValueAtTime(amp * 0.62, t0 + off + 0.015); tkG.gain.exponentialRampToValueAtTime(0.0001, t0 + off + dur + 0.65);
+      tk.connect(new BiquadFilterNode(ac, { type: "bandpass", frequency: 330, Q: 4.5 })).connect(tkG);
+      tkG.connect(extDry); tkG.connect(extWet); tk.start(t0 + off, Math.random()); tk.stop(t0 + off + dur + 0.7); stopList.push(tk);
+    }
+    trip(t0 + 6.58, 1.25);
+  } else {
+    cleanupMs = 10500;
+    const cSrc = new AudioBufferSourceNode(ac, { buffer: whiteBurstBuf, loop: true }), cAm = new GainNode(ac, { gain: 0.65 });
+    const cLfo = new OscillatorNode(ac, { frequency: 120 }); cLfo.connect(new GainNode(ac, { gain: 0.30 })).connect(cAm.gain);
+    const cEnv = new GainNode(ac, { gain: 0.0001 }), cPan = new StereoPannerNode(ac, { pan: 0.28 });
+    cEnv.gain.setValueAtTime(0.0001, t0); cEnv.gain.linearRampToValueAtTime(0.16, t0 + 1.2); cEnv.gain.linearRampToValueAtTime(0.24, t0 + 4.8);
+    cEnv.gain.setValueAtTime(0.26, t0 + 6.18); cEnv.gain.exponentialRampToValueAtTime(0.0001, t0 + 6.28);
+    cSrc.connect(new BiquadFilterNode(ac, { type: "highpass", frequency: 1150, Q: 0.7 })).connect(new BiquadFilterNode(ac, { type: "lowpass", frequency: 2850, Q: 0.65 })).connect(cAm).connect(cEnv).connect(cPan);
+    cPan.connect(extDry); cPan.connect(extWet); cSrc.start(t0); cSrc.stop(t0 + 6.35); cLfo.start(t0); cLfo.stop(t0 + 6.35); stopList.push(cSrc, cLfo);
+    const lh = new OscillatorNode(ac, { type: "triangle", frequency: 120 }), lhG = new GainNode(ac, { gain: 0.0001 });
+    lhG.gain.setValueAtTime(0.0001, t0 + 0.2); lhG.gain.linearRampToValueAtTime(0.14, t0 + 2.0); lhG.gain.setValueAtTime(0.16, t0 + 6.18); lhG.gain.linearRampToValueAtTime(0.0001, t0 + 6.24);
+    lh.connect(new BiquadFilterNode(ac, { type: "lowpass", frequency: 320, Q: 0.9 })).connect(lhG).connect(extDry);
+    lh.start(t0 + 0.2); lh.stop(t0 + 6.3); stopList.push(lh);
+    for (const [off, dur, amp, bpF, lpCap, panV] of [[1.35, 0.22, 0.44, 1380, 2900, -0.18], [2.85, 0.30, 0.52, 1280, 2950, 0.32], [4.10, 0.36, 0.58, 1220, 3000, -0.10], [5.05, 1.12, 0.72, 1120, 3050, 0.14]]) {
+      arc(t0 + off, dur, amp, bpF, bpF * 1.32, lpCap, 120, 30, panV);
+    }
+    trip(t0 + 6.20, 0.72);
+  }
+  setTimeout(() => { for (const s of stopList) { try { s.stop(); } catch (e) {} } try { extMaster.disconnect(); intOut.disconnect(); } catch (e) {} }, cleanupMs);
+}
+
+const ANSW = { test: false, preset: "", morning: false, at: -1, u: -1, done: false, earlyDone: false, cutAt: 38, cut: false, answered: false, x: 0.19, y: 0.435, beacon: 0, rot: 0, fixAt: -1, lastEnd: -1e9 };
+const RSURGE = { test: false, variant: "2A", at: -1, u: -1, done: false, flash: 0, x: 0.38, stage: 0, depth: 2, tripped: false, sparks: [], smoke: [], c: null, fixAt: -1, lastEnd: -1e9 };
+function answBusy() { return ANSW.u >= 0 && !ANSW.done; }
+function surgeBusy() { return RSURGE.u >= 0 && !RSURGE.done; }
+function surgeGlitch(t) { return RSURGE.u >= 4.48 && RSURGE.u <= 6.34 && RSURGE.flash > 0.65 && Math.sin(t * 73) > 0.76; }
+{
+  const lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(location.search), q = location.search;
+  const am = lh ? q.match(/[?&]answering(?:=(1A|1B|1C|morning|\d+(?:\.\d+)?))?(?=&|$)/i) : null;
+  const sm = lh ? q.match(/[?&]surge(?:=(2A|2B|2C|\d+(?:\.\d+)?))?(?=&|$)/i) : null;
+  const atM = lh ? q.match(/[?&]at=(\d+(?:\.\d+)?)/) : null;
+  const suppressAll = () => {
+    BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; RAID.at = -1; BLIMP.at = -1; BLAST2.on = false;
+    BLOOD.on = false; BEFORE.at = -1; HALL.at = -1;
+    STORY.blackout = STORY.fastDark; if (!STORY.fast) { STORY.knock = false; STORY.card = false; }
+  };
+  if (am) {
+    ANSW.test = true; suppressAll();
+    const v = am[1] || "";
+    if (/^morning$/i.test(v)) { ANSW.morning = true; ANSW.preset = "1C"; DAY.on = true; DAY.m = 32; ANSW.at = 1.5; }
+    else if (/^(1A|1B|1C)$/i.test(v)) { ANSW.preset = v.toUpperCase(); ANSW.at = 1.5; }
+    else ANSW.at = v ? +v : 1.5;
+    if (atM) ANSW.fixAt = +atM[1];
+  }
+  if (sm) {
+    RSURGE.test = true; suppressAll();
+    const v = sm[1] || "";
+    if (/^(2A|2B|2C)$/i.test(v)) { RSURGE.variant = v.toUpperCase(); RSURGE.at = 1.5; }
+    else RSURGE.at = v ? +v : 1.5;
+    if (atM) RSURGE.fixAt = +atM[1];
+  }
+}
+
+function stepAnswering(t, dt, gap) {
+  const A = ANSW, st = STORY;
+  if (A.fixAt >= 0) {
+    A.u = A.fixAt; A.done = false; A.rot = t * (Math.PI * 2 * (A.morning ? 2.2 : 3.2) / 60);
+    A.beacon = 0.55 + 0.45 * Math.max(0, Math.cos(A.rot));
+    return;
+  }
+  // Golden-window reactive trigger: if visitor flips BREAKER ON during 1:15-3:45 on a quiet stretch, arm the Answering Siren once
+  if (!A.test && !A.earlyDone && A.u < 0 && A.at < 0 && built && st.clk >= 75 && st.clk <= 225 && powered && S.vol > 0.08) {
+    if (!SLEEP.on && !SLEEP.want && !hallEvent(t) && !blastBusy(t) && !bloodBusy(t) && !nightHell() && !nightSky() && HELL.k <= 0.01 && st.boT < 0 && st.deadT < 0 && NIGHT.upT < 0 && !surgeBusy() && t - RSURGE.lastEnd > 18) {
+      A.earlyDone = true; A.at = st.clk + 3.5; A.done = false;
+    }
+  }
+  if (A.at < 0 || A.done) { A.beacon = Math.max(0, A.beacon - dt * 0.6); return; }
+  if (A.u < 0) {
+    if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < A.at) return;
+    if (SLEEP.on || SLEEP.want || rotShown || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
+    if (!A.test && (hallEvent(t) || blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || surgeBusy() || t - RSURGE.lastEnd < 16 || !!strike)) return;
+    A.u = 0; A.cut = false; A.answered = false;
+    A.morning = A.test ? A.morning : (globalThis.sfDayK || 0) > 0.35;
+    const pre = A.preset || (A.morning ? "1C" : "1A");
+    A.cutAt = A.test ? 36 : (34 + Math.random() * 8);
+    startAnsweringSiren(pre);
+  }
+  A.u += Math.min(dt, 0.12);
+  const rpm = (ANS_SIREN_PRESETS[A.preset || (A.morning ? "1C" : "1A")] || ANS_SIREN_PRESETS["1A"]).rotRpm;
+  const speedMul = A.cut ? Math.max(0.15, Math.exp(-(A.u - A.cutAt) / 7.5)) : smooth01(A.u / 4.2);
+  A.rot += dt * (Math.PI * 2 * rpm / 60) * speedMul;
+  const sweep = 0.38 + 0.62 * Math.pow(Math.max(0, Math.cos(A.rot)), 1.6);
+  const env = A.cut ? Math.max(0, 1 - smooth01((A.u - A.cutAt) / 11)) : smooth01(A.u / 4.5);
+  A.beacon = env * sweep;
+  // Reactive cut-out: if player's breaker is ON and their siren horn sweeps left toward the distant siren, cut power mid-note to listen!
+  if (!A.cut && !A.answered && A.u >= 4.5 && powered && S.vol > 0.08 && Math.sin(hornAngle) < -0.35) {
+    A.answered = true;
+    A.cutAt = Math.min(A.cutAt, A.u + (A.test ? 4.8 : (9.0 + Math.random() * 2.5)));
+  }
+  if (!A.cut && A.u >= A.cutAt) { A.cut = true; cutAnsweringSiren(); }
+  if (A.u >= A.cutAt + 19.5) { A.done = true; A.u = -1; A.at = -1; A.beacon = 0; A.lastEnd = t; }
+}
+
+function drawAnsweringSky(t) {
+  const A = ANSW;
+  if (A.beacon < 0.01 || !L) return;
+  const { apW, apH } = L, mask = !BLAST.swapped ? ((nearM && nearM[1]) || silC) : silAfterC;
+  if (!mask) return;
+  const sc = Math.min(1, 720 / apW), tw = Math.ceil(apW * sc), th = Math.ceil(apH * sc);
+  if (!A.c || A.c.width !== tw || A.c.height !== th) { A.c = document.createElement("canvas"); A.c.width = tw; A.c.height = th; }
+  const x = A.c.getContext("2d");
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
+  x.setTransform(sc, 0, 0, sc, 0, 0);
+  const bx = apW * A.x, by = apH * A.y, b = A.beacon * (1 - 0.75 * HELL.k);
+  const col = A.morning ? "214,228,242" : "255,146,84";
+  x.globalCompositeOperation = "lighter";
+  // Sweeping fog cone off the distant tower horn
+  const sx = Math.sin(A.rot), dirW = apW * (0.07 + 0.11 * Math.abs(sx));
+  const lg = x.createLinearGradient(bx, by, bx + sx * dirW * 1.45, by - apH * 0.06);
+  lg.addColorStop(0, "rgba(" + col + "," + (0.28 * b).toFixed(3) + ")");
+  lg.addColorStop(1, "rgba(" + col + ",0)");
+  x.fillStyle = lg; x.beginPath(); x.moveTo(bx, by);
+  x.lineTo(bx + sx * dirW * 1.45, by - apH * 0.10);
+  x.lineTo(bx + sx * dirW * 1.45, by + apH * 0.04); x.closePath(); x.fill();
+  softBlob(x, bx, by, apW * 0.045, col, 0.34 * b, 0.8);
+  softBlob(x, bx, by, apW * 0.008, A.morning ? "240,248,255" : "255,196,136", 0.75 * b, 1);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
+  x.drawImage(mask, 0, 0, tw, th);
+  g.save(); g.globalCompositeOperation = "lighter"; g.drawImage(A.c, 0, 0, apW, apH); g.restore();
+}
+
+const SURGE_STAGES = [
+  { t0: 1.10, t1: 1.46, x: 0.23, d: 2, p: 0.56 },
+  { t0: 2.20, t1: 2.78, x: 0.38, d: 2, p: 0.76 },
+  { t0: 3.35, t1: 4.05, x: 0.55, d: 2, p: 0.88 },
+  { t0: 4.48, t1: 6.30, x: 0.41, d: 2, p: 1.00 }
+];
+function stepSurge(t, dt, gap) {
+  const S2 = RSURGE, st = STORY;
+  if (S2.fixAt >= 0) {
+    S2.u = S2.fixAt; S2.done = false;
+    let fl = 0, sx = 0.41, dp = 2, stg = 0;
+    for (let i = 0; i < SURGE_STAGES.length; i++) {
+      const sg = SURGE_STAGES[i];
+      if (S2.u >= sg.t0 && S2.u <= sg.t1) { fl = sg.p * (0.72 + 0.28 * Math.sin(t * 58 + i)); sx = sg.x; dp = sg.d; stg = i + 1; break; }
+    }
+    if (S2.u >= 4.48 && S2.u <= 6.32 && !S2.sparks.length) {
+      for (let i = 0; i < 22; i++) S2.sparks.push({ x: 0.41 + (Math.random() - 0.5) * 0.08, y: 0.46 + Math.random() * 0.08, vx: (Math.random() - 0.5) * 0.06, vy: -0.03 - Math.random() * 0.09, life: 1.2, age: 0.2 + Math.random() * 0.4, green: Math.random() < 0.52 });
+    }
+    if (S2.u >= 6.3 && !S2.smoke.length) {
+      for (let i = 0; i < 18; i++) S2.smoke.push({ x: 0.41 + (Math.random() - 0.5) * 0.08 + i * 0.004, y: 0.52 - i * 0.017, r: 0.026 + i * 0.0055, a: 0.56 * (1 - i / 24), vx: 0.006, vy: -0.012, age: 5 + i * 0.35, life: 18 });
+    }
+    S2.flash = fl; S2.x = sx; S2.depth = dp; S2.stage = stg;
+    return;
+  }
+  if (S2.at < 0 || S2.done) { S2.flash = Math.max(0, S2.flash - dt * 4); return; }
+  if (S2.u < 0) {
+    if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < S2.at) return;
+    if (SLEEP.on || SLEEP.want || rotShown || shutterPos > 0.35 || shutterMoving || (grab && grab.kind === "shutter")) return;
+    if (st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
+    if (!S2.test && (hallEvent(t) || blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || (globalThis.sfDayK || 0) > 0.35 || answBusy() || t - ANSW.lastEnd < 16 || !!strike)) return;
+    S2.u = 0; S2.tripped = false; S2.sparks = []; S2.smoke = [];
+    playRecloseSurge(S2.variant || "2A");
+  }
+  S2.u += Math.min(dt, 0.1);
+  const u = S2.u;
+  let fl = 0, sx = S2.x, dp = S2.depth, stg = 0;
+  if (u < 1.10) { fl = 0.06 * smooth01(u / 1.0) * (0.6 + 0.4 * Math.sin(t * 62)); sx = 0.23; dp = 2; }
+  for (let i = 0; i < SURGE_STAGES.length; i++) {
+    const sg = SURGE_STAGES[i];
+    if (u >= sg.t0 && u <= sg.t1) {
+      const edge = smooth01((u - sg.t0) / 0.04) * (1 - smooth01((u - (sg.t1 - 0.06)) / 0.06));
+      const jit = RM ? 0.82 : (0.52 + 0.48 * Math.abs(Math.sin(t * 59 + i * 2.1) * Math.sin(t * 17.3 + i)));
+      fl = sg.p * edge * jit; sx = sg.x; dp = sg.d; stg = i + 1; break;
+    }
+  }
+  S2.flash = fl; S2.x = sx; S2.depth = dp; S2.stage = stg;
+  // Spawn tiny tight copper-green & white molten sparks low behind midground roofs during blowout (4.48-6.30s)
+  if (!RM && u >= 4.48 && u <= 6.32 && S2.sparks.length < 30 && Math.random() < dt * 24) {
+    S2.sparks.push({ x: 0.41 + (Math.random() - 0.5) * 0.05, y: 0.51 + Math.random() * 0.025, vx: (Math.random() - 0.5) * 0.09, vy: -0.07 - Math.random() * 0.12, life: 0.55 + Math.random() * 0.7, age: 0, green: Math.random() < 0.52 });
+  }
+  for (const sp of S2.sparks) { sp.age += dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 0.26 * dt; }
+  S2.sparks = S2.sparks.filter(sp => sp.age < sp.life);
+  // Heavy breaker trip at 6.30s: slight lamp sway + release rising dark oily transformer smoke
+  if (!S2.tripped && u >= 6.30) {
+    S2.tripped = true;
+    if (!RM) { BLAST.swingV += 0.018; spawnDust(3); }
+    for (let i = 0; i < 18; i++) {
+      S2.smoke.push({ x: 0.41 + (Math.random() - 0.5) * 0.045, y: 0.56 - Math.random() * 0.03, r: 0.018 + Math.random() * 0.02, a: 0.42 + Math.random() * 0.18, vx: 0.004 + Math.random() * 0.008, vy: -0.010 - Math.random() * 0.014, age: 0, life: 14 + Math.random() * 6 });
+    }
+  }
+  for (const sm of S2.smoke) { sm.age += dt; sm.x += (sm.vx + WX.gust * 0.008) * dt; sm.y += sm.vy * dt; sm.r += 0.0055 * dt; }
+  S2.smoke = S2.smoke.filter(sm => sm.age < sm.life);
+  if (u >= 25.5) { S2.done = true; S2.u = -1; S2.at = -1; S2.flash = 0; S2.sparks = []; S2.smoke = []; S2.lastEnd = t; }
+}
+
+function drawSurgeSky(t, dt) {
+  const S2 = RSURGE;
+  if (!L || (S2.flash < 0.01 && !S2.sparks.length && !S2.smoke.length)) return;
+  const { apW, apH } = L;
+  const mask = !BLAST.swapped ? silC : silAfterC; // full skyline silhouette mask so every building stands solidly grounded with zero light leak under bases
+  if (!mask) return;
+  const sc = Math.min(1, 720 / apW), tw = Math.ceil(apW * sc), th = Math.ceil(apH * sc);
+  if (!S2.c || S2.c.width !== tw || S2.c.height !== th) { S2.c = document.createElement("canvas"); S2.c.width = tw; S2.c.height = th; }
+  const x = S2.c.getContext("2d");
+  // 1. Dark oily transformer smoke plume (source-over, masked behind full skyline)
+  if (S2.smoke.length) {
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
+    x.setTransform(sc, 0, 0, sc, 0, 0);
+    for (const sm of S2.smoke) {
+      const fade = Math.sin(Math.PI * clamp(sm.age / sm.life, 0, 1));
+      softBlob(x, sm.x * apW, sm.y * apH, sm.r * apW, "14,17,22", sm.a * fade * (1 - 0.5 * HELL.k), 0.85);
+    }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
+    x.drawImage(mask, 0, 0, tw, th);
+    g.drawImage(S2.c, 0, 0, apW, apH);
+  }
+  // 2. Realistic atmospheric ConEd-style turquoise/cyan-white substation plasma bloom + tight rooftop sparks (masked behind full skyline)
+  if (S2.flash >= 0.01 || S2.sparks.length) {
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
+    x.setTransform(sc, 0, 0, sc, 0, 0);
+    x.globalCompositeOperation = "lighter";
+    if (S2.flash >= 0.01) {
+      const fx = S2.x * apW, fy = apH * 0.555, fl = S2.flash * (1 - 0.72 * HELL.k);
+      const vib = RM ? 0 : Math.sin(t * 47) * apW * 0.004;
+      // Wide atmospheric cyan-turquoise sky & cloud dome radiating outward from behind the city blocks
+      softBlob(x, fx + vib, fy - apH * 0.14, apW * (0.34 + 0.22 * fl), "58,176,255", 0.36 * fl, 0.76);
+      softBlob(x, fx - vib, fy - apH * 0.06, apW * (0.22 + 0.14 * fl), "96,216,255", 0.52 * fl, 0.62);
+      // Low horizontal turquoise haze scattering along the rainy horizon seam
+      softBlob(x, fx, fy - apH * 0.01, apW * (0.26 + 0.14 * fl), "124,236,248", 0.38 * fl, 0.24);
+      // Searing white-turquoise plasma source deep behind the rooftops (copper-green tint on blowout peak)
+      const coreCol = S2.stage === 4 ? "185,252,242" : "210,244,255";
+      softBlob(x, fx + vib * 0.6, fy - apH * 0.015, apW * (0.095 + 0.055 * fl), coreCol, 0.76 * fl, 0.58);
+      softBlob(x, fx, fy, apW * (0.042 + 0.022 * fl), "244,254,255", 0.92 * fl, 0.48);
+    }
+    for (const sp of S2.sparks) {
+      const a = 1 - sp.age / sp.life, sx = sp.x * apW, sy = sp.y * apH;
+      const col = sp.green ? "115,255,205" : "228,248,255";
+      softBlob(x, sx, sy, 2.4, col, 0.42 * a, 1);
+      x.fillStyle = "rgba(" + col + "," + (0.88 * a).toFixed(3) + ")";
+      x.fillRect(sx - 0.75, sy - 0.75, 1.5, 1.8);
+    }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
+    x.drawImage(mask, 0, 0, tw, th);
+    g.save(); g.globalCompositeOperation = "lighter"; g.drawImage(S2.c, 0, 0, apW, apH); g.restore();
+  }
+}
+
+function drawSurgeRoom(t) {
+  if (RSURGE.flash < 0.02 || !L) return;
+  const a = RSURGE.flash * (1 - 0.92 * shutterPos) * (1 - 0.6 * (BLIMP.dk || 0)) * (1 - 0.7 * HELL.k);
+  if (a < 0.01) return;
+  const { apX, apY, apW, apH } = L, rv = 16;
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, H); g.rect(apX, apY, apW, apH); g.clip("evenodd");
+  g.fillStyle = "rgba(115,210,255," + (0.045 * a).toFixed(3) + ")"; g.fillRect(0, 0, W, H);
+  g.restore();
+  g.save(); g.globalCompositeOperation = "lighter";
+  for (const sx of [0, 1]) {
+    const x0 = apX + sx * apW, x1 = x0 + (sx ? -rv : rv);
+    const rg = g.createLinearGradient(x0, 0, x1, 0);
+    rg.addColorStop(0, "rgba(135,222,255," + (0.20 * a).toFixed(3) + ")");
+    rg.addColorStop(1, "rgba(110,205,255,0)");
+    g.fillStyle = rg;
+    g.beginPath(); g.moveTo(x0, apY); g.lineTo(x1, apY + rv * 0.6); g.lineTo(x1, apY + apH - rv * 0.6); g.lineTo(x0, apY + apH); g.closePath(); g.fill();
+  }
+  if (L.sill) {
+    g.fillStyle = "rgba(148,228,255," + (0.19 * a).toFixed(3) + ")"; g.fillRect(apX - 8, L.sill.y, apW + 16, L.sill.tt);
+  }
+  if (L.console) {
+    const cs = L.console;
+    g.fillStyle = "rgba(148,228,255," + (0.14 * a).toFixed(3) + ")"; g.fillRect(cs.px0 + 6, cs.py0 + 0.5, cs.px1 - cs.px0 - 12, 1.6);
+  }
+  g.restore();
+}
+
 /* ---------- THE LONG NIGHT, dealt out (NIGHT and the reasons are near the top, by STORY; hook: stepNight after stepStory in frame) ----------
    The plan is made when the sound comes on: a list of { at, card }, at in story seconds. A card is played when its time has come
    AND nothing else has been going on for NT_GAP seconds, so two things never overlap and a late card pushes the ones after it.
@@ -9330,11 +9886,18 @@ function nightDeal() { // tonight's order
   for (let i = 0; best.length < slots.length; i++) if (re[i % 3] !== best[best.length - 1] || i > 5) best.push(re[i % 3]);
   NT.plan = slots.map((s, i) => ({ at: s.at, card: best[i] }));
   if (NT.bombAt >= 0) NT.plan.push({ at: NT.bombAt, card: "blast" });
+  // Golden-window (1:50-3:40), Dawn dead-zone (29:30-33:30) and Nightfall dead-zone (55:40-59:40) placements for Reclose Surge & Answering Siren
+  if (!NT.deck) {
+    if (k === "b" && NT.t0 < 120) NT.plan.push({ at: 105 + R() * 25, card: "surge" }); // early golden window right after opening blast
+    else if (k === "m" && NT.t0 < 1200) NT.plan.push({ at: 1220 + R() * 140, card: "surge" }); // post-rift / post-eclipse lull
+    if (NT.t0 < 1900) NT.plan.push({ at: 1770 + R() * 240, card: "answ" }); // Dawn / Gray Morning dead zone (29:30-33:30)
+    if (NT.t0 < 3500) NT.plan.push({ at: 3340 + R() * 240, card: "surge" }); // Nightfall dead zone (55:40-59:40)
+  }
   NT.bf = typeof BEFORE !== "undefined" && BEFORE_LIVE && NT.bfF >= 0; // the last card: every night (since 2026-12-01)
   if (NT.t0 < darkAt + 210) { NT.plan.push({ at: Math.max(darkAt, NT.t0 + 20), card: "dark" }); if (NT.bf) NT.plan.push({ at: Math.max(darkAt + 150, NT.t0 + 60), card: "before" }); NT.plan.push({ at: Math.max(darkAt + 150, NT.t0 + 60), card: "lights" }); }
   NT.plan = NT.plan.filter(c => c.card && c.at >= NT.t0 - 5).sort((x, y) => x.at - y.at);
   NT.bombOwed = NT.plan.some(c => c.card === "blast");
-  NT.pool = nightShuffle(["raid", "blimp", "hall"]);
+  NT.pool = nightShuffle(["raid", "blimp", "hall", "answ", "surge"]);
 }
 function nightFalls() { // story seconds until it is night again (the bomb and the far blast are things of the dark)
   const p = ((DAY.m - 27) % 60 + 60) % 60;
@@ -9353,6 +9916,8 @@ function nightPlay(card, t) { // arm one event, now; false: it cannot come tonig
     else { st.knock = true; st.card = true; st.knocked = -1; st.knockAt = st.clk + 1; st.cardAt = 1e9; } // the knock story, with its broadcast
   }
   else if (card === "dark") { st.blackout = true; st.darkForce = true; st.boAt = st.clk; }
+  else if (card === "answ") { ANSW.u = -1; ANSW.done = false; ANSW.at = st.clk; }
+  else if (card === "surge") { if ((globalThis.sfDayK || 0) > 0.35) return false; RSURGE.u = -1; RSURGE.done = false; RSURGE.at = st.clk; }
   else if (card === "blast") { NIGHT.bombOwed = false; if (burned || BLAST.at >= 0 || st.boT >= 0) return false; BLAST.at = BLAST.at0 = BLAST.on + 2; } // the bomb as a card: its own block does the rest (and waits for its plates)
   else return false;
   return true;
@@ -9395,7 +9960,8 @@ function stepNight(t, dt) {
   const BF = typeof BEFORE === "undefined" ? null : BEFORE;
   if (BF && BF.k >= 0.99 && !BF.test && !NT.bfSeen) { NT.bfSeen = true; try { localStorage.setItem("sf.bf", "1"); } catch (e) {} } // (kept as a record; it no longer makes the card rare)
   if (!NT.plan.length) { // every card has been played: they come round again
-    let c = NT.pool[NT.pi++ % 3]; if (c === NT.lastC) c = NT.pool[NT.pi++ % 3];
+    const nP = NT.pool.length || 3;
+    let c = NT.pool[NT.pi++ % nP]; if (c === NT.lastC) c = NT.pool[NT.pi++ % nP];
     NT.plan.push({ at: Math.max(NT_LOOP, st.clk + NT_EVERY - 40 + Math.random() * 80), card: c });
   }
   const c = NT.plan[0], dead = st.deadT >= 0;
@@ -9424,7 +9990,8 @@ function stepNight(t, dt) {
     const room = d.card === "knock" || d.card === "hall", dark2 = d.card === "blast" || d.card === "blast2";
     if (dark2 && globalThis.sfDayK > 0.15) { d.at = st.clk + nightFalls() + (d.card === "blast2" ? 90 : 0); NT.plan.sort((x, y) => x.at - y.at); return; } // by day it waits for the next night
     if (d.card === "blast2" && (NT.bombOwed || (BLAST.at >= 0 && BLAST.t0 < -1e8))) continue; // the far blast never before the bomb
-    if (st.clk - (room ? NT.qR : NT.q) < NT_GAP) { if (d.card === "dark" || d.card === "blast") break; continue; }
+    const gapReq = (d.card === "answ" || d.card === "surge") ? 15 : NT_GAP;
+    if (st.clk - (room ? NT.qR : NT.q) < gapReq) { if (d.card === "dark" || d.card === "blast") break; continue; }
     const played = nightPlay(d.card, t);
     NT.log.push([Math.round(st.clk), played ? d.card : "(" + d.card + ")"]); NT.plan.splice(j, 1); NT.lastC = d.card; NT.q = NT.qR = st.clk;
     return;
@@ -10039,6 +10606,8 @@ function frame(now) {
     stepBlimp(t, dt);
     stepHall(t, dt);
     stepBefore(t, dt);
+    stepAnswering(t, dt, gap);
+    stepSurge(t, dt, gap);
   }
 
   let shX = 0, shY = 0;
@@ -10091,6 +10660,7 @@ function frame(now) {
   drawFlashRoom(flashA);
   drawDayRoom();
   drawMoonRoom();
+  drawSurgeRoom(t);
   drawBeforeRoom();
   drawAlarm(t, amp);
   drawCRT(t);
