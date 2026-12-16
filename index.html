@@ -1458,7 +1458,7 @@ const NIGHT = { on: false, first: false, kind: "b", dk: "m", bombAt: -1, moonAt:
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]night(?:=([a-z]+))?(?=&|$)/) : null;
-  const test = lh && /[?&](door|dark|blast|after|planes|blast2|blimp|hall|blood|hell|stay|giant|before|answering|surge)(?=[=&]|$)/.test(q);
+  const test = lh && /[?&](door|dark|blast|after|planes|blast2|blimp|hall|blood|hell|stay|giant|before|answering|surge|recon|crttease)(?=[=&]|$)/.test(q);
   NIGHT.on = !test && (NIGHT_LIVE || !!m);
   if (NIGHT.on) {
     let sb = "0", nk = "", sh = "0";
@@ -4636,8 +4636,8 @@ function resize() {
     () => { if (nearM) nearM.push(bakeVariant("near3"), bakeVariant("near4")); });
   steps.push(() => { cityAfterC = bakeVariant("after"); if (!PUFFS) buildPuffs(); if (!dustC) dustC = buildDustTile(); }, () => { silAfterC = bakeVariant("silAfter"); silPallC = bakeVariant("silAfter2"); if (!BLAST.swapped) ruinSilC = bakeVariant("silAfter1"); },
     () => { const a = bakeVariant("afterLo"); fireL1 = lightDiff(a, bakeVariant("fireLo1")); fireL2 = lightDiff(a, bakeVariant("fireLo2")); });
-  if (BLAST.at >= 0 || BLAST.t0 > -1e8 || BLAST.jump >= 0 || BLAST.late || ANSW.test || RSURGE.test || NIGHT.on) {
-    if (BLAST.t0 > -1e8 || BLAST.jump >= 0 || (BLAST.at >= 0 && BLAST.at - BLAST.on < 4) || ANSW.test || RSURGE.test) steps.forEach(f => f());
+  if (BLAST.at >= 0 || BLAST.t0 > -1e8 || BLAST.jump >= 0 || BLAST.late || ANSW.test || RSURGE.test || RECON.test || NIGHT.on) {
+    if (BLAST.t0 > -1e8 || BLAST.jump >= 0 || (BLAST.at >= 0 && BLAST.at - BLAST.on < 4) || ANSW.test || RSURGE.test || RECON.test) steps.forEach(f => f());
     else { let si = 0; const run = () => { if (!L) return; steps[si++](); if (si < steps.length) variantT = setTimeout(run, 120); }; variantT = setTimeout(run, 400); }
   }
   {
@@ -4774,6 +4774,7 @@ function drawCity(t, amp, dt, flashA) {
   }
   drawVeils(t, flashA, bF);
   drawRaid(t, flashA); // under the cloud, in front of the sky, behind the city
+  drawRecon(t, flashA);
   drawBlimp(t, flashA);
   // low scud under the overcast: slow and torn, lit from inside when the sheet lightning goes
   if (cloudC) {
@@ -8542,7 +8543,8 @@ function drawCRT(t) {
   g.fillStyle = "#050506"; roundRect(g, c.x, c.y, c.w, c.h, rr); g.fill();
   if (STORY.deadT >= 0) { drawDeadCRT(c, t - STORY.deadT); return; }
   const ct = STORY.cardT >= 0 ? t - STORY.cardT : 99, inCard = ct < CARD_LEN, inRad = false; // the warning has no alarm to hold the picture for: the switch works at once
-  if (!radioOn && !inCard && !inRad) {
+  const teasing = !radioOn && !inCard && !inRad && CRT_TEASE.on;
+  if (!radioOn && !inCard && !inRad && !teasing) {
     g.fillStyle = "rgba(200,60,40," + (0.55 * Math.min(1, pwrLvl)).toFixed(3) + ")";
     g.beginPath(); g.arc(c.x + c.w - 8 * s, c.y + c.h - 8 * s, 2 * (1 + (s - 1) * 0.5), 0, 7); g.fill();
     return;
@@ -8552,7 +8554,17 @@ function drawCRT(t) {
   const flick = 0.86 + 0.08 * Math.sin(t * 11.3) * Math.sin(t * 2.9) + 0.05 * Math.random();
   const bwv = t - BLAST.waveT;
   let osd = 0;
-  if (inCard && ct > CARD_LEN - 0.3) drawSnow(c);
+  if (teasing) {
+    const tu = CRT_TEASE.u, td = CRT_TEASE.dur;
+    if (tu < 0.36 || tu > td - 0.34 || (Math.sin(t * 67) > 0.92)) drawSnow(c);
+    else {
+      const pCh = CAM.ch, pSw = CAM.sw, pT0 = CAM.t0, pMan = CAM.man, pLast = CAM.last, pDc = CAM.dc;
+      CAM.ch = CRT_TEASE.ch; CAM.sw = t - 5; CAM.t0 = t; CAM.man = t + 1; CAM.last = t; CAM.dc = false;
+      drawFeed(c, t, flick * (0.82 + 0.12 * Math.sin(t * 23)));
+      CAM.ch = pCh; CAM.sw = pSw; CAM.t0 = pT0; CAM.man = pMan; CAM.last = pLast; CAM.dc = pDc;
+    }
+  }
+  else if (inCard && ct > CARD_LEN - 0.3) drawSnow(c);
   else if (inCard) drawCard(c, ct, flick);
   else if (blast2Glitch(t) || surgeGlitch(t)) drawSnow(c); // the far blast or substation blowout pulse breaks the picture up
   else if (bwv >= 0 && bwv < 0.35) drawSnow(c); // the air hits the camera outside
@@ -9825,6 +9837,177 @@ function drawSurgeRoom(t) {
   g.restore();
 }
 
+/* ---------- EARLY RECON SWEEP (#2: lone high-altitude scout + 2 distant searchlights in 0:48-1:25 lull) & AUTO-WAKING CRT FLICKER TEASE (#3) ---------- */
+const RECON = { test: false, at: -1, u: -1, done: false, fixAt: -1, dur: 22 };
+const CRT_TEASE = { test: false, testAt: -1, testCh: 1, on: false, u: -1, dur: 3.0, ch: 1, doneSurge: false, doneHall: false };
+{
+  const lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(location.search), q = location.search;
+  const rm = lh ? q.match(/[?&]recon(?:=(\d+(?:\.\d+)?))?(?=&|$)/i) : null;
+  const tm = lh ? q.match(/[?&]crttease(?:=(street|hall|\d+(?:\.\d+)?))?(?=&|$)/i) : null;
+  const atM = lh ? q.match(/[?&]at=(\d+(?:\.\d+)?)/) : null;
+  const suppressTest = () => {
+    BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; RAID.at = -1; BLIMP.at = -1; BLAST2.on = false;
+    BLOOD.on = false; BEFORE.at = -1; HALL.at = -1;
+    STORY.blackout = STORY.fastDark; if (!STORY.fast) { STORY.knock = false; STORY.card = false; }
+  };
+  if (rm) {
+    RECON.test = true; suppressTest();
+    RECON.at = rm[1] ? +rm[1] : 1.2;
+    if (atM) RECON.fixAt = +atM[1];
+  } else if (NIGHT.on && NIGHT.kind === "b" && NIGHT.t0 < 40) {
+    RECON.at = 48 + Math.random() * 14; // first-visit post-blast quiet gap (0:48-1:02, finishes before 1:45 surge)
+  }
+  if (tm) {
+    CRT_TEASE.test = true; suppressTest();
+    const v = tm[1] || "";
+    if (/^street$/i.test(v)) { CRT_TEASE.testCh = 4; CRT_TEASE.testAt = 1.2; }
+    else if (/^hall$/i.test(v)) { CRT_TEASE.testCh = 1; CRT_TEASE.testAt = 1.2; }
+    else { CRT_TEASE.testCh = 1; CRT_TEASE.testAt = v ? +v : 1.2; }
+  }
+}
+function playReconPass() {
+  if (!built || !ctx || !N.ambE) return;
+  const t0 = ctx.currentTime + 0.03, dur = RECON.dur;
+  const out = new GainNode(ctx, { gain: 0.0001 });
+  const lp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 240, Q: 0.7 });
+  const hp = new BiquadFilterNode(ctx, { type: "highpass", frequency: 52, Q: 0.7 });
+  const pan = new StereoPannerNode(ctx, { pan: -0.55 });
+  const o1 = new OscillatorNode(ctx, { type: "sawtooth", frequency: 88 });
+  const o2 = new OscillatorNode(ctx, { type: "triangle", frequency: 90.1 });
+  const sub = new OscillatorNode(ctx, { type: "sine", frequency: 44.5 });
+  const g1 = new GainNode(ctx, { gain: 0.42 }), g2 = new GainNode(ctx, { gain: 0.34 }), gS = new GainNode(ctx, { gain: 0.28 });
+  o1.connect(g1).connect(hp); o2.connect(g2).connect(hp); sub.connect(gS).connect(hp);
+  hp.connect(lp).connect(out).connect(pan).connect(N.ambE);
+  o1.frequency.setValueAtTime(88, t0); o1.frequency.exponentialRampToValueAtTime(74, t0 + dur);
+  o2.frequency.setValueAtTime(90.1, t0); o2.frequency.exponentialRampToValueAtTime(75.8, t0 + dur);
+  sub.frequency.setValueAtTime(44.5, t0); sub.frequency.exponentialRampToValueAtTime(37.5, t0 + dur);
+  lp.frequency.setValueAtTime(220, t0); lp.frequency.exponentialRampToValueAtTime(520, t0 + dur * 0.48); lp.frequency.exponentialRampToValueAtTime(195, t0 + dur);
+  pan.pan.setValueAtTime(-0.55, t0); pan.pan.linearRampToValueAtTime(0.55, t0 + dur);
+  out.gain.setValueAtTime(0.0001, t0);
+  out.gain.linearRampToValueAtTime(0.075, t0 + 4.5);
+  out.gain.linearRampToValueAtTime(0.095, t0 + dur * 0.52);
+  out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  for (const o of [o1, o2, sub]) { o.start(t0); o.stop(t0 + dur + 0.3); }
+  setTimeout(() => { try { out.disconnect(); pan.disconnect(); lp.disconnect(); hp.disconnect(); } catch (e) {} }, (dur + 1.5) * 1000);
+}
+function stepRecon(t, dt) {
+  const R = RECON, st = STORY;
+  if (R.fixAt >= 0) { R.u = R.fixAt; R.done = false; if (!bomberSprite) buildBomberSprites(); return; }
+  if (R.at < 0 || R.done) return;
+  if (R.u < 0) {
+    if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < R.at) return;
+    if (SLEEP.on || SLEEP.want || rotShown || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
+    if (!R.test && (blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || RAID.u >= 0 || BLIMP.u >= 0 || surgeBusy() || (globalThis.sfDayK || 0) > 0.35)) return;
+    R.u = 0;
+    if (!bomberSprite) buildBomberSprites();
+    playReconPass();
+  }
+  R.u += Math.min(dt, 0.12);
+  if (R.u >= R.dur) { R.done = true; R.u = -1; R.at = -1; }
+}
+function drawRecon(t, flashA) {
+  const R = RECON;
+  if (R.u < 0 || !L || RAID.u >= 0) return;
+  const { apW, apH } = L, p = clamp(R.u / R.dur, 0, 1);
+  const env = smooth01(R.u / 3.5) * (1 - smooth01((R.u - (R.dur - 4.5)) / 4.5));
+  if (env < 0.005) return;
+  const sil = BLAST.swapped && silAfterC ? silAfterC : silC;
+  const tt = RM ? 6 : t;
+
+  if (!beamC || beamC.width !== Math.ceil(apW * Math.min(1, 300 / apW))) {
+    const sc = Math.min(1, 300 / apW);
+    beamC = document.createElement("canvas"); beamC.width = Math.ceil(apW * sc); beamC.height = Math.ceil(apH * sc); beamC.sc = sc;
+  }
+  const b = beamC.getContext("2d");
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = "source-over"; b.clearRect(0, 0, beamC.width, beamC.height);
+  b.setTransform(beamC.sc, 0, 0, beamC.sc, 0, 0); b.globalCompositeOperation = "lighter";
+  const yEnd = apH * 0.08, yBase = apH * 0.62;
+  const reconBeams = [
+    { bx: apW * 0.27, ang: -0.22 + 0.34 * Math.sin(tt * 0.32 + 0.4) },
+    { bx: apW * 0.68, ang: 0.16 + 0.36 * Math.sin(tt * 0.27 + 2.3) }
+  ];
+  const sh = env * (1 - 0.7 * HELL.k);
+  for (let i = 0; i < reconBeams.length; i++) {
+    const rb = reconBeams[i], dx = Math.sin(rb.ang), dy = -Math.cos(rb.ang);
+    const len = (yBase - yEnd) / -dy, ex = rb.bx + dx * len, ey = yBase + dy * len;
+    const w0 = apW * 0.0035, w1 = apW * 0.032, nx = -dy, ny = dx;
+    for (const [kw, ka] of [[1.9, 0.042], [1, 0.082]]) {
+      const gr = b.createLinearGradient(rb.bx, yBase, ex, ey);
+      gr.addColorStop(0, "rgba(196,214,240," + (ka * 1.45 * sh).toFixed(3) + ")");
+      gr.addColorStop(0.58, "rgba(196,214,240," + (ka * sh).toFixed(3) + ")");
+      gr.addColorStop(1, "rgba(196,214,240,0)");
+      b.fillStyle = gr; b.beginPath();
+      b.moveTo(rb.bx + nx * w0 * kw, yBase + ny * w0 * kw);
+      b.lineTo(ex + nx * w1 * kw, ey + ny * w1 * kw);
+      b.lineTo(ex - nx * w1 * kw, ey - ny * w1 * kw);
+      b.lineTo(rb.bx - nx * w0 * kw, yBase - ny * w0 * kw);
+      b.closePath(); b.fill();
+    }
+    const cg = b.createRadialGradient(ex, ey, 0, ex, ey, w1 * 2.6);
+    cg.addColorStop(0, "rgba(196,214,240," + (0.06 * sh).toFixed(3) + ")"); cg.addColorStop(1, "rgba(196,214,240,0)");
+    b.fillStyle = cg; b.fillRect(ex - w1 * 2.6, ey - w1 * 2.6, w1 * 5.2, w1 * 5.2);
+  }
+  if (sil) { b.globalCompositeOperation = "destination-out"; b.drawImage(sil, 0, 0, apW, apH); }
+  g.save(); g.globalCompositeOperation = "lighter"; g.drawImage(beamC, 0, 0, apW, apH); g.restore();
+
+  if (bomberSprite) {
+    const px = apW * (0.04 + 0.92 * p);
+    const py = apH * (0.225 - 0.085 * p) + Math.sin(tt * 0.9) * apH * 0.004;
+    const sw = clamp(apW * 0.038, 24, 52), sh2 = sw * 0.72;
+    const beamCatch = clamp(1 - Math.abs(p - 0.60) / 0.24, 0, 1);
+    const lit = Math.min(1, flashA * 2.6 + 0.85 * beamCatch);
+    g.save();
+    if (beamCatch > 0.05) softBlob(g, px, py, sw * 1.15, "196,214,240", 0.14 * beamCatch * sh, 0.75);
+    g.translate(px, py);
+    g.rotate(-0.08);
+    g.globalAlpha = 0.86 * env;
+    g.drawImage(bomberSprite, -sw / 2, -sh2 / 2, sw, sh2);
+    if (lit > 0.04 && bomberLit) {
+      g.globalAlpha = 0.82 * lit * env;
+      g.drawImage(bomberLit, -sw / 2, -sh2 / 2, sw, sh2);
+    }
+    const blink = RM ? 0.85 : Math.pow(Math.max(0, Math.sin(tt * 2.4)), 3);
+    if (blink > 0.08) {
+      g.globalAlpha = 0.92 * blink * env;
+      softBlob(g, sw * 0.34, 0, Math.max(4, sw * 0.14), "255,112,84", 0.48 * blink * env, 1);
+      g.fillStyle = "rgba(255,164,132,0.98)";
+      g.beginPath(); g.arc(sw * 0.34, 0, Math.max(1.4, sw * 0.048), 0, 7); g.fill();
+    }
+    g.restore();
+  }
+}
+function triggerCrtTease(ch, dur, vol) {
+  if (radioOn || CRT_TEASE.on || !crtShown() || SLEEP.on || SLEEP.want || STORY.deadT >= 0) return;
+  CRT_TEASE.on = true; CRT_TEASE.u = 0; CRT_TEASE.ch = ch; CRT_TEASE.dur = dur;
+  try { camPlate(ch); } catch (e) {}
+  if (built && typeof playStaticBurst === "function") playStaticBurst(0.26, 0.25, vol || 0.022);
+}
+function stepCrtTease(t, dt) {
+  const CT = CRT_TEASE, st = STORY;
+  if (radioOn || SLEEP.on || SLEEP.want || st.deadT >= 0) { CT.on = false; CT.u = -1; return; }
+  if (CT.on) {
+    CT.u += Math.min(dt, 0.1);
+    if (CT.u >= CT.dur) {
+      CT.on = false; CT.u = -1;
+      if (built && typeof playStaticBurst === "function") playStaticBurst(0.16, 0.22, 0.014);
+    }
+    return;
+  }
+  if (!built || st.clk < 0 || !crtShown()) return;
+  if (CT.test && CT.testAt >= 0 && st.clk >= CT.testAt) {
+    CT.testAt = -1;
+    triggerCrtTease(CT.testCh, CT.testCh === 4 ? 2.6 : 3.2, 0.024);
+    return;
+  }
+  if (!CT.doneSurge && RSURGE.u >= 4.55 && RSURGE.u < 6.4) {
+    CT.doneSurge = true;
+    triggerCrtTease(4, 2.6, 0.024); // Cam 05 (The Street) flashing cyan during substation blowout
+  } else if (!CT.doneHall && HALL.done && HALL.u >= 0) {
+    CT.doneHall = true;
+    triggerCrtTease(1, 3.4, 0.020); // Cam 02 (The Hallway) right as footsteps end, revealing wet footprints outside your door
+  }
+}
+
 /* ---------- THE LONG NIGHT, dealt out (NIGHT and the reasons are near the top, by STORY; hook: stepNight after stepStory in frame) ----------
    The plan is made when the sound comes on: a list of { at, card }, at in story seconds. A card is played when its time has come
    AND nothing else has been going on for NT_GAP seconds, so two things never overlap and a late card pushes the ones after it.
@@ -10112,7 +10295,7 @@ function endGrab(e) {
     playSwash();
   } else if (grab.kind === "crt" && grab.moved < 7) { // a tap on the monitor leans you in to it (and wakes it if it was off); another leans you back. The S key still saves a picture
     if (LEAN.on) { const cr = crtRect(); camNext(grab.x0 > cr.x + cr.w / 2 ? 1 : -1); } // leaned in: the right half of the screen is the next camera, the left half the one before
-    else if (STORY.deadT < 0) { if (!radioOn) setRadio(true); LEAN.on = true; }
+    else if (STORY.deadT < 0) { const tCh = CRT_TEASE.on ? CRT_TEASE.ch : -1; CRT_TEASE.on = false; if (!radioOn) setRadio(true); if (tCh >= 0) { CAM.ch = tCh; CAM.t0 = CAM.sw = CAM.man = performance.now() / 1000; } LEAN.on = true; }
   } else if (grab.kind === "mem" && grab.moved < 10) {
     if (MEM.rows.length > 0) { MEM.open = true; LEAN.on = false; clearTimeout(GLASS.tm); GLASS.on = false; if (built) playTick(); }
   } else if (KNOBS[grab.kind] && grab.moved < 6) {
@@ -10761,6 +10944,8 @@ function frame(now) {
     stepBefore(t, dt);
     stepAnswering(t, dt, gap);
     stepSurge(t, dt, gap);
+    stepRecon(t, dt);
+    stepCrtTease(t, dt);
   }
 
   let shX = 0, shY = 0;
@@ -10866,7 +11051,7 @@ window.__sirens = {
   playKnock, playAttention, playBlastWave,
   get blimp() { return BLIMP; }, get night() { return NIGHT; }, get hall() { return HALL; }, nightPlay, powerBack,
   get before() { return BEFORE; }, get sleep() { return SLEEP; }, setSleep,
-  get cam() { return CAM; }, get camev() { return CAMEV; }, get mem() { return MEM; }, camNext,
+  get cam() { return CAM; }, get camev() { return CAMEV; }, get mem() { return MEM; }, get recon() { return RECON; }, get crtTease() { return CRT_TEASE; }, camNext,
   get blast() { return BLAST; }, get door() { return DOOR; }, get raid() { return RAID; }, mushGeom, playShutterRun, playRelease,
   blastNow(sec) { BLAST.at = BLAST.at0 = BLAST.on + (sec || 0); BLAST.t0 = -1e9; BLAST.swapped = false; BLAST.radAt = BLAST.radT = -1e9; resize(); },
   strikeNow(kind) { if (!strike) newStrike(performance.now() / 1000, kind); },
