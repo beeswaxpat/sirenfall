@@ -7804,15 +7804,15 @@ function camProj(o) { // a lens: where a point X to the right, Y up and Z ahead 
 }
 function camTone(v, z, fog, k) { return camG(v + (fog - v) * (1 - Math.exp(-z / k))); } // a grey going into the murk with distance
 function camQ(x, P, pts, fill) { const s = pts.map(p => P(p[0], p[1], p[2])); camPoly(x, s, fill); return s; }
-function camFinish(c, x, seed, vig, grain) {
+function camFinish(c, x, seed, vig, grain, bloom) {
   // what a cheap lens and an old tube do to a picture: the damp shows in patches, nothing is sharp, whatever is bright bleeds, and it is all grain
   const q = hashRng(seed);
   for (let i = 0; i < 16; i++) softBlob(x, q() * 150, q() * 110, 12 + q() * 30, i % 3 ? "0,0,0" : "255,255,255", i % 3 ? 0.05 + q() * 0.08 : 0.012 + q() * 0.02, 0.5 + q());
   const a = document.createElement("canvas"); a.width = 150; a.height = 110; a.getContext("2d").drawImage(c, 0, 0, 150, 110);
   const b = document.createElement("canvas"); b.width = 50; b.height = 37; b.getContext("2d").drawImage(c, 0, 0, 50, 37);
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
-  x.globalAlpha = 0.36; x.drawImage(a, 0, 0, 300, 220);
-  x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.2; x.drawImage(b, 0, 0, 300, 220);
+  x.globalAlpha = 0.32; x.drawImage(a, 0, 0, 300, 220);
+  x.globalCompositeOperation = "lighter"; x.globalAlpha = bloom === undefined ? 0.2 : bloom; x.drawImage(b, 0, 0, 300, 220);
   x.restore();
   noiseOver(x, 150, 110, grain || 0.05, true, q);
   camVig(x, vig);
@@ -7949,155 +7949,240 @@ function camStairs(after) {
   return c;
 }
 function camRoof(after) {
-  // the roof: bolted at the foot of the siren tower, tilted up. Two plates: the sky, and the tower in front of it (the horn is drawn live on top)
+  // the roof: bolted at the foot of the siren tower, tilted up. Two plates: deep storm sky + roof edge, and a 3D pyramidal steel lattice tower (3D rotating horn drawn live on top)
   const [c, x] = camCanvas(), q = hashRng(3303);
-  x.fillStyle = camGrey(x, 0, 0, 0, 110, "#1c1c1c", "#2b2b2b"); x.fillRect(0, 0, 150, 110);
-  for (let i = 0; i < 12; i++) softBlob(x, q() * 150, q() * 110, 18 + q() * 30, i % 2 ? "8,8,8" : "62,62,62", i % 2 ? 0.4 : 0.14, 0.5 + q() * 0.4); // low cloud going over
+  x.fillStyle = camGrey(x, 0, 0, 0, 110, "#0c0d10", "#2f333a"); x.fillRect(0, 0, 150, 110);
+  for (let i = 0; i < 14; i++) softBlob(x, q() * 150, q() * 102, 16 + q() * 30, i % 2 ? "4,5,7" : "76,80,88", i % 2 ? 0.44 : 0.16, 0.42 + q() * 0.38); // heavy layered storm clouds
   if (after) { // after the bomb: the cloud is lit from underneath by everything that is burning, and smoke stands up into it all round
     const qa = hashRng(3355);
     softBlob(x, 75, 122, 96, "220,220,220", 0.5, 0.5);
     for (let i = 0; i < 7; i++) { const sx = qa() * 150; for (let k = 0; k < 6; k++) softBlob(x, sx + (qa() - 0.5) * 14 + k * 3, 112 - k * 13 - qa() * 8, 9 + k * 3 + qa() * 6, "6,6,6", 0.42, 1.1); }
+  } else {
+    // distant roof parapets and neighbor roofline silhouettes barely peeking at the bottom corners
+    x.fillStyle = "#08090b";
+    x.fillRect(0, 102, 26, 9); x.fillRect(18, 97, 10, 14);
+    x.fillRect(122, 101, 28, 10); x.fillRect(132, 95, 11, 16);
+    x.fillStyle = "rgba(215,222,232,0.08)"; x.fillRect(0, 102, 26, 0.6); x.fillRect(122, 101, 28, 0.6);
   }
-  const [tc, tx] = camCanvas(), leg = [[6, 73], [50, 74.4], [100, 75.6], [144, 77]], vy = 19; // four legs running up to a point: where each stands, where it ends
-  tx.strokeStyle = "#030303"; tx.lineCap = "round";
-  const at = (i, f) => [leg[i][0] + (leg[i][1] - leg[i][0]) * f, 112 - (112 - vy) * f];
-  for (let i = 0; i < 4; i++) { const a = at(i, 0), b = at(i, 1); tx.lineWidth = i === 0 || i === 3 ? 3.4 : 2.4; tx.beginPath(); tx.moveTo(a[0], a[1]); tx.lineTo(b[0], b[1]); tx.stroke(); }
+  const [tc, tx] = camCanvas(), leg = [[4, 71.8], [52, 74.2], [98, 75.8], [146, 78.2]], vy = 19.5; // outer two = near front legs, inner two = far rear legs
+  tx.lineCap = "round";
+  const at = (i, f) => [leg[i][0] + (leg[i][1] - leg[i][0]) * f, 113 - (113 - vy) * f];
+  // 1) Rear legs + rear cross-bracing (recessed softer charcoal so the 3D depth of the pyramid reads at once)
+  tx.strokeStyle = "#181a1e";
+  for (const i of [1, 2]) { const a = at(i, 0), b = at(i, 1); tx.lineWidth = 2.0; tx.beginPath(); tx.moveTo(a[0], a[1]); tx.lineTo(b[0], b[1]); tx.stroke(); }
   let f0 = 0;
-  for (let k = 1; k <= 9; k++) { // the rings and the cross braces, closing up with height
+  for (let k = 1; k <= 9; k++) {
     const f1 = 1 - Math.pow(0.7, k);
-    tx.lineWidth = Math.max(0.5, 2 * (1 - f1));
-    for (let i = 0; i < 3; i++) { const a0 = at(i, f0), b0 = at(i + 1, f0), a1 = at(i, f1), b1 = at(i + 1, f1); tx.beginPath(); tx.moveTo(a1[0], a1[1]); tx.lineTo(b1[0], b1[1]); tx.moveTo(a0[0], a0[1]); tx.lineTo(b1[0], b1[1]); tx.moveTo(b0[0], b0[1]); tx.lineTo(a1[0], a1[1]); tx.stroke(); }
+    tx.lineWidth = Math.max(0.45, 1.45 * (1 - f1));
+    const a0 = at(1, f0), b0 = at(2, f0), a1 = at(1, f1), b1 = at(2, f1);
+    tx.beginPath(); tx.moveTo(a1[0], a1[1]); tx.lineTo(b1[0], b1[1]); tx.moveTo(a0[0], a0[1]); tx.lineTo(b1[0], b1[1]); tx.moveTo(b0[0], b0[1]); tx.lineTo(a1[0], a1[1]); tx.stroke();
     f0 = f1;
   }
-  tx.fillStyle = "#030303"; tx.fillRect(68.5, vy - 4.5, 13, 5); // the head frame the horn sits on
-  tx.strokeStyle = "rgba(255,255,255,0.07)"; tx.lineWidth = 0.6; { const a = at(0, 0), b = at(0, 1); tx.beginPath(); tx.moveTo(a[0] + 2, a[1]); tx.lineTo(b[0] + 0.6, b[1]); tx.stroke(); } // wet steel on the near leg
-  for (let i = 0; i < 7; i++) softBlob(x, q() * 150, q() * 110, 3 + q() * 6, "200,200,200", 0.05 + q() * 0.05, 1); // water on the lens
-  camFinish(c, x, 33, 0.45);
-  { const a2 = document.createElement("canvas"); a2.width = 150; a2.height = 110; a2.getContext("2d").drawImage(tc, 0, 0, 150, 110); tx.save(); tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 0.45; tx.drawImage(a2, 0, 0, 300, 220); tx.restore(); } // and the tower a little soft, like everything else through it
+  // Central vertical steel power conduit running up inside the tower
+  tx.strokeStyle = "#0d0e11"; tx.lineWidth = 1.6; tx.beginPath(); tx.moveTo(75, 112); tx.lineTo(75, vy); tx.stroke();
+  tx.strokeStyle = "rgba(210,218,230,0.09)"; tx.lineWidth = 0.45; tx.beginPath(); tx.moveTo(74.4, 112); tx.lineTo(74.4, vy); tx.stroke();
+  // 2) Side cross-bracing (left face 0-1 and right face 2-3)
+  tx.strokeStyle = "#0b0c0e"; f0 = 0;
+  for (let k = 1; k <= 9; k++) {
+    const f1 = 1 - Math.pow(0.7, k);
+    tx.lineWidth = Math.max(0.5, 1.75 * (1 - f1));
+    for (const [i, j] of [[0, 1], [2, 3]]) {
+      const a0 = at(i, f0), b0 = at(j, f0), a1 = at(i, f1), b1 = at(j, f1);
+      tx.beginPath(); tx.moveTo(a1[0], a1[1]); tx.lineTo(b1[0], b1[1]); tx.moveTo(a0[0], a0[1]); tx.lineTo(b1[0], b1[1]); tx.moveTo(b0[0], b0[1]); tx.lineTo(a1[0], a1[1]); tx.stroke();
+    }
+    f0 = f1;
+  }
+  // 3) Front legs + front cross-bracing (deep crisp foreground black + rain-slick wet steel rim highlights)
+  tx.strokeStyle = "#030304"; f0 = 0;
+  for (let k = 1; k <= 9; k++) {
+    const f1 = 1 - Math.pow(0.7, k);
+    tx.lineWidth = Math.max(0.6, 2.2 * (1 - f1));
+    const a0 = at(0, f0), b0 = at(3, f0), a1 = at(0, f1), b1 = at(3, f1);
+    tx.beginPath(); tx.moveTo(a1[0], a1[1]); tx.lineTo(b1[0], b1[1]); tx.moveTo(a0[0], a0[1]); tx.lineTo(b1[0], b1[1]); tx.moveTo(b0[0], b0[1]); tx.lineTo(a1[0], a1[1]); tx.stroke();
+    f0 = f1;
+  }
+  for (const i of [0, 3]) { const a = at(i, 0), b = at(i, 1); tx.lineWidth = 3.8; tx.beginPath(); tx.moveTo(a[0], a[1]); tx.lineTo(b[0], b[1]); tx.stroke(); }
+  tx.strokeStyle = "rgba(220,226,236,0.16)"; tx.lineWidth = 0.7;
+  for (const [i, dx0, dx1] of [[0, 1.8, 0.55], [3, -1.8, -0.55]]) { const a = at(i, 0), b = at(i, 1); tx.beginPath(); tx.moveTo(a[0] + dx0, a[1]); tx.lineTo(b[0] + dx1, b[1]); tx.stroke(); }
+  // Top circular steel mounting plate / catwalk collar seen from below
+  tx.fillStyle = "#060708"; tx.beginPath(); tx.ellipse(75, vy + 0.5, 8.8, 2.7, 0, 0, 7); tx.fill();
+  tx.strokeStyle = "rgba(215,222,232,0.16)"; tx.lineWidth = 0.6; tx.beginPath(); tx.ellipse(75, vy + 0.5, 8.8, 2.7, 0, 0.25, Math.PI - 0.25); tx.stroke();
+  tx.fillStyle = "#040405"; tx.fillRect(72.6, vy - 4.2, 4.8, 4.8); // central swivel pedestal
+  for (let i = 0; i < 6; i++) softBlob(x, q() * 150, q() * 110, 3 + q() * 5.5, "205,210,218", 0.045 + q() * 0.04, 1); // water on the lens
+  camFinish(c, x, 33, 0.50, 0.045, 0.07);
+  { const a2 = document.createElement("canvas"); a2.width = 150; a2.height = 110; a2.getContext("2d").drawImage(tc, 0, 0, 150, 110); tx.save(); tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 0.34; tx.drawImage(a2, 0, 0, 300, 220); tx.restore(); }
   c.tower = tc;
   return c;
 }
 function camStreet(after) {
-  // the street, from a bracket on a wall three floors up, turned to look across it and along it: the fronts of the far side from
-  // close on the left to lost in the murk on the right, shops shut or stove in, cars where they stopped, dead lamp posts in a row
-  const [c, x] = camCanvas(), q = hashRng(4404), F = 74, P = camProj({ vx: 75, vy: after ? 44 : 46, f: F, yaw: -0.75, pitch: after ? -0.16 : -0.13, roll: after ? 0.085 : 0.03 }), G = -7, FOG = after ? 104 : 74, FK = after ? 88 : 92, XF = -18; // after the bomb its bracket has dropped: it hangs crooked and looks down into smoke
+  // the street, from a bracket on a wall three floors up, looking down an urban canyon into a misty distant skyline: deep wet shadows, 3D building returns, rooftop shapes, dark wet asphalt reflections
+  const [c, x] = camCanvas(), q = hashRng(4404), F = 74, P = camProj({ vx: 75, vy: after ? 44 : 46, f: F, yaw: -0.75, pitch: after ? -0.16 : -0.13, roll: after ? 0.085 : 0.03 }), G = -7, FOG = after ? 78 : 50, FK = after ? 84 : 68, XF = -18;
   const T = (v, X, Y, Z) => camTone(v, P(X, Y, Z)[2], FOG, FK), Qd = (pts, fill) => camQ(x, P, pts, fill);
-  const fq = (X, y0, y1, za, zb, v, zt) => Qd([[X, y0, za], [X, y1, za], [X, y1, zb], [X, y0, zb]], typeof v === "string" ? v : T(v, X, (y0 + y1) / 2, zt === undefined ? (za + zb) / 2 : zt)); // a patch of a wall that faces the street
+  const fq = (X, y0, y1, za, zb, v, zt) => Qd([[X, y0, za], [X, y1, za], [X, y1, zb], [X, y0, zb]], typeof v === "string" ? v : T(v, X, (y0 + y1) / 2, zt === undefined ? (za + zb) / 2 : zt));
   const vp = P(-9, G + 7, 600);
-  x.fillStyle = camGrey(x, 0, 0, 0, vp[1] + 4, after ? "#262626" : "#0b0b0b", after ? "#8c8c8c" : "#484848"); x.fillRect(0, 0, 150, 110); // after the bomb the smoke over the street is lit from underneath: the broken tops stand dark against it
-  for (let i = 0; i < 8; i++) softBlob(x, q() * 150, q() * 18, 16 + q() * 28, "5,5,5", 0.22 + q() * 0.25, 0.4);
-  softBlob(x, vp[0], vp[1], 30, "190,190,190", 0.3, 0.75); // where the street ends: only murk, a little paler than the night
-  { // the ground: darkest under the lens, paler and paler toward the far end
-    const gr = x.createLinearGradient(0, vp[1], 0, 112);
-    for (let i = 0; i <= 8; i++) { const yy = vp[1] + (112 - vp[1]) * Math.pow(i / 8, 1.7) + 0.5, dep = F * 7 / Math.max(0.5, yy - vp[1]); gr.addColorStop(Math.min(1, (yy - vp[1]) / (112 - vp[1])), camTone(19, dep, FOG, FK)); }
-    x.fillStyle = gr; x.fillRect(0, vp[1], 150, 112 - vp[1]);
-  }
-  for (let z = -9; z < 300; z += Math.max(2, Math.abs(z) * 0.22)) { const z1 = z + Math.max(2, Math.abs(z) * 0.22) + 0.05; // the far pavement and its kerb
-    Qd([[XF, G, z], [-15.5, G, z], [-15.5, G, z1], [XF, G, z1]], T(30, -16.7, G, (z + z1) / 2)); Qd([[-15.5, G, z], [-15.2, G, z], [-15.2, G, z1], [-15.5, G, z1]], T(52, -15.3, G, (z + z1) / 2)); }
-  for (let z = 0.8; z < 300; z += Math.max(1.2, z * 0.22)) { const z1 = z + Math.max(1.2, z * 0.22) + 0.05; Qd([[-2.8, G, z], [-2.5, G, z], [-2.5, G, z1], [-2.8, G, z1]], T(52, -2.6, G, (z + z1) / 2)); } // the near kerb
-  for (let z = 1.6; z < 300; z += Math.max(1.2, z * 0.22)) { const z1 = z + Math.max(1.2, z * 0.22) + 0.05; Qd([[-2.5, G, z], [0.6, G, z], [0.6, G, z1], [-2.5, G, z1]], T(29, -1, G, (z + z1) / 2)); } // and the pavement under the lens
-  { const a = P(-12.5, G, 30), b = P(-5.5, G, 30), d = P(-4.5, G, 2.2), e = P(-13, G, -3), gr = x.createLinearGradient(vp[0], vp[1], 30, 110); gr.addColorStop(0, "rgba(255,255,255,0.2)"); gr.addColorStop(1, "rgba(255,255,255,0.015)"); x.fillStyle = gr; x.beginPath(); x.moveTo(vp[0], vp[1]); x.lineTo(a[0], a[1]); x.lineTo(e[0], e[1]); x.lineTo(d[0], d[1]); x.lineTo(b[0], b[1]); x.closePath(); x.fill(); } // the road is wet: it holds the pale end of the street
-  for (let z = 1; z < 130; z += 8.5) Qd([[-9.1, G, z], [-8.92, G, z], [-8.92, G, z + 3], [-9.1, G, z + 3]], "rgba(255,255,255," + (0.05 + 0.08 * q()).toFixed(3) + ")"); // what is left of the line
-  const ell = (X, Z, r, fill, k) => { const p = P(X, G, Z); x.fillStyle = fill; x.beginPath(); x.ellipse(p[0], p[1], r * F / p[2], Math.max(0.3, r * F * 7 * (k || 1) / (p[2] * p[2])), -0.12, 0, 7); x.fill(); };
-  for (const [X, Z, r] of [[-7, 4.5, 1.2], [-12, 9, 1.6], [-5.5, 12, 1], [-10, 18, 2], [-6.5, 27, 1.6], [-12.5, 36, 2.4], [-8, 52, 2.2], [-11, 75, 3]]) ell(X, Z, r, "rgba(215,215,215,0.12)"); // standing water
-  ell(-6.2, 8.5, 0.45, "rgba(0,0,0,0.7)"); ell(-11.2, 21, 0.45, "rgba(0,0,0,0.6)"); // covers in the road
-  for (let i = 0; i < 60; i++) { const Z = -2 + q() * q() * 90, X = -15 + q() * 12.4, s = 0.1 + q() * 0.32; Qd([[X, G, Z], [X + s, G, Z], [X + s, G, Z + s * 1.5], [X, G, Z + s * 1.5]], q() < 0.3 ? "rgba(190,190,190,0.25)" : "rgba(0,0,0,0.5)"); } // what is left lying in it
-  const blocks = []; let zz = -9, hp = 0;
-  while (zz < 240) { const len = 9 + q() * 13, H = 12 + q() * 16 + (q() < 0.22 ? 12 : 0); blocks.push({ z: zz, len, H, hp, base: 30 + q() * 22, fh: 3.2 + q() * 0.6, bay: 2.7 + q() * 1.3, esc: q() < 0.35, seed: Math.floor(q() * 1e6) }); hp = H; zz += len; if (q() < 0.22) { blocks.push({ z: zz, len: 2.4, alley: true }); zz += 2.4; hp = 0; } }
-  for (let bi = blocks.length - 1; bi >= 0; bi--) { // the far side's fronts, the farthest first: one building after another, each its own height and bays
-    const B = blocks[bi], z = B.z, len = B.len, H = B.H;
-    if (B.alley) { fq(XF, G, G + 45, z, z + len, 3); continue; }
-    const r = hashRng(B.seed), nb = Math.max(2, Math.round(len / B.bay)), bw = len / nb, near = P(XF, G + 3, z + len / 2)[2] < 46;
-    if (!after && B.hp > 0 && B.hp < H) Qd([[XF, G + B.hp, z], [XF - 9, G + B.hp, z], [XF - 9, G + H, z], [XF, G + H, z]], T(B.base - 10, XF - 4, G + H, z)); // its blank end wall, over the lower roof next to it
-    for (let i = 0; i < nb; i++) {
-      const za = z + i * bw, zb = za + bw + 0.03, tone = B.base + (r() - 0.5) * 5, u0 = r();
-      const hv = after ? hashRng(B.seed + i * 131)() : 1, Hb = !after ? H : hv < 0.2 ? 0.5 + hv * 6 : Math.max(3.75, H * (0.16 + 0.84 * hv)); // after the bomb each bay stands to its own height: a few to the roof, most not, some to a heap
-      fq(XF, G, G + Hb, za, zb, after ? tone * 0.5 : tone);
-      if (after && hv < 0.2) { // where the front came down: a stub of wall, and the heap of the rest out across the pavement
-        const hq = hashRng(B.seed + i * 977), hs = [0, 0.5 + hq() * 1.1, 1.0 + hq() * 1.3, 0.6 + hq() * 1.2, 0.3 + hq() * 0.6, 0];
-        for (const [dx, tn] of [[0.5, 7], [1.5, 13], [2.6, 20]]) Qd(hs.map((h, j) => [XF + dx, G + h * (1 - dx * 0.22), za + (zb - za) * j / 5]), T(tn, XF + dx, G + 1, (za + zb) / 2));
-        for (let j = 0; j < 7; j++) { const X = XF + 0.4 + hq() * 3.2, Z = za + hq() * (zb - za), s = 0.2 + hq() * 0.5; Qd([[X, G + 0.02, Z], [X + s, G + 0.02, Z], [X + s * 0.8, G + 0.02, Z + s], [X, G + 0.02, Z + s * 0.7]], T(hq() < 0.5 ? 34 : 5, X, G, Z)); }
-        continue;
-      }
-      fq(XF, G, G + 0.45, za, zb, tone - 12); // the plinth, black with the street
-      if (u0 < 0.3) { fq(XF, G + 0.45, G + 2.75, za + 0.3, zb - 0.3, tone - 6); for (let s = G + 0.6; s < G + 2.7; s += 0.2) fq(XF, s, s + 0.05, za + 0.3, zb - 0.3, tone - 20); } // a shop with its shutter down
-      else if (u0 < 0.42) { fq(XF, G + 0.1, G + 2.75, za + bw * 0.3, zb - bw * 0.3, 1); fq(XF, G, G + 0.14, za + bw * 0.25, zb - bw * 0.25, tone + 10); } // a doorway, standing open on nothing
-      else { fq(XF, G + 0.95, G + 2.75, za + 0.3, zb - 0.3, u0 < 0.6 ? 2 : 6); if (u0 >= 0.6) fq(XF, G + 0.95, G + 2.75, (za + zb) / 2 - 0.05, (za + zb) / 2 + 0.05, tone - 4); else if (near) for (let k2 = 0; k2 < 3; k2++) fq(XF, G + 0.95 + r() * 0.5, G + 1.3 + r() * 1.3, za + 0.4 + r() * (bw - 1), za + 0.5 + r() * (bw - 1) + 0.3, tone - 2); } // a shop window: black glass, or stove in with a few shards still in the frame
-      fq(XF, G + 2.95, G + 3.62, za, zb, tone + 9); fq(XF, G + 3.08, G + 3.5, za + 0.35, zb - 0.35, tone - 9); // the board over it: whatever it said has gone
-      for (let y0 = G + 3.95; y0 + B.fh * 0.85 < G + Hb - 0.3; y0 += B.fh) { // the floors above: dead glass, most of it; some gone, some bricked up, one or two still holding the sky
-        const u = r(), wa = za + bw * 0.22, wb = zb - bw * 0.22, ya = y0 + 0.8, yb = ya + B.fh * 0.52;
-        if (u < 0.06) continue;
-        fq(XF, ya - 0.08, yb + 0.08, wa - 0.08, wb + 0.08, tone + 7); // the surround
-        fq(XF, ya, yb, wa, wb, after ? 0 : u < 0.3 ? 1 : u < 0.36 ? tone - 7 : 7);
-        if (after) Qd([[XF, yb, wa], [XF, yb + 0.7 + r() * 1.1, wa + 0.15], [XF, yb + 0.6 + r(), wb - 0.15], [XF, yb, wb]], "rgba(0,0,0,0.45)"); // soot standing up the wall over it
-        if (u >= 0.36 && near && !after) { fq(XF, (ya + yb) / 2 - 0.04, (ya + yb) / 2 + 0.04, wa, wb, tone - 2); fq(XF, ya, yb, (wa + wb) / 2 - 0.04, (wa + wb) / 2 + 0.04, tone - 2); } // the bars of the sash
-        if (u > 0.86 && !after) Qd([[XF, ya + (yb - ya) * 0.45, wa], [XF, yb, wa], [XF, yb, wb], [XF, ya + (yb - ya) * 0.7, wb]], "rgba(255,255,255,0.1)");
-        fq(XF, ya - 0.2, ya - 0.06, wa - 0.14, wb + 0.14, tone + 18); // the sill, wet
-        if (r() < 0.4) Qd([[XF, ya - 0.2 - 0.5 - r() * 1.8, wa + bw * 0.08], [XF, ya - 0.2, wa + bw * 0.08], [XF, ya - 0.2, wa + bw * 0.08 + 0.22], [XF, ya - 0.7 - r(), wa + bw * 0.08 + 0.22]], "rgba(0,0,0,0.32)"); // what has run down from it
+  x.fillStyle = camGrey(x, 0, 0, 0, vp[1] + 5, after ? "#181818" : "#050608", after ? "#747474" : "#2f3339"); x.fillRect(0, 0, 150, 110);
+  for (let i = 0; i < 8; i++) softBlob(x, q() * 150, q() * 20, 16 + q() * 28, "3,4,6", 0.28 + q() * 0.24, 0.4);
+  softBlob(x, vp[0], vp[1], 32, "178,184,194", after ? 0.34 : 0.22, 0.72); // misty glow where the avenue opens to the skyline
+  // Distant 2-tier city skyline silhouettes rising beyond the far end of the street
+  {
+    const qs = hashRng(4491);
+    for (let tier = 0; tier < 2; tier++) {
+      const col = tier === 0 ? (after ? "#545454" : "#30343b") : (after ? "#262626" : "#121418");
+      let bx = vp[0] - 62;
+      while (bx < vp[0] + 58) {
+        const bw = 4.2 + qs() * 7.5, bh = (tier === 0 ? 15 : 10) + qs() * (tier === 0 ? 28 : 18);
+        x.fillStyle = col; x.fillRect(bx, vp[1] + 2 - bh, bw, bh + 4);
+        if (tier === 1 && qs() < 0.45) { x.fillStyle = "rgba(225,232,242,0.12)"; x.fillRect(bx, vp[1] + 2 - bh, 0.8, bh); } // misty wet edge catch
+        if (!after && qs() < 0.48) { x.fillStyle = "rgba(232,238,248,0.28)"; x.fillRect(bx + 1.2 + qs() * Math.max(1, bw - 3), vp[1] + 2 - bh + 2 + qs() * Math.max(2, bh - 5), 1.0, 1.0); }
+        bx += bw + qs() * 2.0;
       }
     }
-    if (!after) { fq(XF, G + H - 0.8, G + H - 0.45, z, z + len, B.base - 13); fq(XF, G + H - 0.45, G + H, z, z + len, B.base + 14); } // the cornice and its shadow
-    fq(XF, G, G + (after ? 3.6 : H), z - 0.09, z + 0.09, 4); // a downpipe at the party wall
-    if (B.esc && nb > 2 && !after) { // a fire escape down one bay: landings and the stairs between them
-      x.strokeStyle = "rgba(0,0,0,0.72)"; x.lineCap = "butt";
+    softBlob(x, vp[0], vp[1] + 1, 26, "185,194,206", 0.22, 0.62); // atmospheric mist separating distant skyline from the street canyon
+  }
+  { // the wet dark asphalt ground: deep dark in foreground, opening smoothly into pale mist down the avenue
+    const gr = x.createLinearGradient(0, vp[1], 0, 112);
+    for (let i = 0; i <= 8; i++) { const yy = vp[1] + (112 - vp[1]) * Math.pow(i / 8, 1.65) + 0.5, dep = F * 7 / Math.max(0.5, yy - vp[1]); gr.addColorStop(Math.min(1, (yy - vp[1]) / (112 - vp[1])), camTone(7, dep, FOG, FK)); }
+    x.fillStyle = gr; x.fillRect(0, vp[1], 150, 112 - vp[1]);
+  }
+  for (let z = -9; z < 300; z += Math.max(2, Math.abs(z) * 0.22)) { const z1 = z + Math.max(2, Math.abs(z) * 0.22) + 0.05; // far pavement, wet curb highlight and deep curb shadow
+    Qd([[XF, G, z], [-15.5, G, z], [-15.5, G, z1], [XF, G, z1]], T(18, -16.7, G, (z + z1) / 2));
+    Qd([[-15.5, G, z], [-15.2, G, z], [-15.2, G, z1], [-15.5, G, z1]], T(48, -15.3, G, (z + z1) / 2));
+    Qd([[-15.2, G, z], [-14.7, G, z], [-14.7, G, z1], [-15.2, G, z1]], "rgba(0,0,0,0.45)"); }
+  for (let z = 0.8; z < 300; z += Math.max(1.2, z * 0.22)) { const z1 = z + Math.max(1.2, z * 0.22) + 0.05;
+    Qd([[-3.2, G, z], [-2.8, G, z], [-2.8, G, z1], [-3.2, G, z1]], "rgba(0,0,0,0.45)");
+    Qd([[-2.8, G, z], [-2.5, G, z], [-2.5, G, z1], [-2.8, G, z1]], T(54, -2.6, G, (z + z1) / 2)); } // near wet curb
+  for (let z = 1.6; z < 300; z += Math.max(1.2, z * 0.22)) { const z1 = z + Math.max(1.2, z * 0.22) + 0.05; Qd([[-2.5, G, z], [0.6, G, z], [0.6, G, z1], [-2.5, G, z1]], T(16, -1, G, (z + z1) / 2)); } // near pavement
+  { const a = P(-12.8, G, 30), b = P(-5.2, G, 30), d = P(-4.2, G, 2.2), e = P(-13.4, G, -3), gr = x.createLinearGradient(vp[0], vp[1], 24, 110); gr.addColorStop(0, "rgba(235,240,248,0.22)"); gr.addColorStop(0.55, "rgba(220,228,238,0.06)"); gr.addColorStop(1, "rgba(255,255,255,0.01)"); x.fillStyle = gr; x.beginPath(); x.moveTo(vp[0], vp[1]); x.lineTo(a[0], a[1]); x.lineTo(e[0], e[1]); x.lineTo(d[0], d[1]); x.lineTo(b[0], b[1]); x.closePath(); x.fill(); } // glossy wet center lane holding the distant mist
+  for (let z = 1; z < 130; z += 8.5) Qd([[-9.12, G, z], [-8.9, G, z], [-8.9, G, z + 3], [-9.12, G, z + 3]], "rgba(235,240,248," + (0.08 + 0.08 * q()).toFixed(3) + ")"); // faded wet center dashes
+  const ell = (X, Z, r, fill, k) => { const p = P(X, G, Z); x.fillStyle = fill; x.beginPath(); x.ellipse(p[0], p[1], r * F / p[2], Math.max(0.3, r * F * 7 * (k || 1) / (p[2] * p[2])), -0.12, 0, 7); x.fill(); };
+  for (const [X, Z, r] of [[-7, 4.5, 1.3], [-12, 9, 1.7], [-5.5, 12, 1.1], [-10, 18, 2.1], [-6.5, 27, 1.6], [-12.5, 36, 2.2], [-8, 52, 2.0]]) {
+    ell(X, Z, r, "rgba(2,3,5,0.52)", 0.9); // dark mirror puddle body (no flat white ovals!)
+    ell(X, Z, r * 0.72, "rgba(210,220,235,0.07)", 0.55); // faint wet sky sheen inside the dark water
+  }
+  ell(-6.2, 8.5, 0.45, "rgba(0,0,0,0.75)"); ell(-11.2, 21, 0.45, "rgba(0,0,0,0.65)"); // drain covers
+  for (let i = 0; i < 60; i++) { const Z = -2 + q() * q() * 90, X = -15 + q() * 12.4, s = 0.1 + q() * 0.32; Qd([[X, G, Z], [X + s, G, Z], [X + s, G, Z + s * 1.5], [X, G, Z + s * 1.5]], q() < 0.25 ? "rgba(180,188,198,0.18)" : "rgba(0,0,0,0.58)"); } // street litter
+  const blocks = []; let zz = -9, hp = 0;
+  while (zz < 240) { const len = 9 + q() * 13, H = 12 + q() * 16 + (q() < 0.22 ? 12 : 0); blocks.push({ z: zz, len, H, hp, base: 18 + q() * 18, fh: 3.2 + q() * 0.6, bay: 2.7 + q() * 1.3, esc: q() < 0.35, seed: Math.floor(q() * 1e6) }); hp = H; zz += len; if (q() < 0.22) { blocks.push({ z: zz, len: 2.4, alley: true }); zz += 2.4; hp = 0; } }
+  for (let bi = blocks.length - 1; bi >= 0; bi--) { // far-side buildings with 3D side returns, recessed storefronts and rooftop structures
+    const B = blocks[bi], z = B.z, len = B.len, H = B.H;
+    if (B.alley) {
+      fq(XF, G, G + 45, z, z + len, 1); // pitch-dark alley slot
+      if (bi > 0 && !blocks[bi - 1].alley) { // 3D recessed side-wall return looking into the alley
+        const pH = blocks[bi - 1].H;
+        Qd([[XF, G, z], [XF - 8, G, z], [XF - 8, G + pH, z], [XF, G + pH, z]], T(7, XF - 4, G + pH * 0.5, z));
+      }
+      continue;
+    }
+    const r = hashRng(B.seed), nb = Math.max(2, Math.round(len / B.bay)), bw = len / nb, near = P(XF, G + 3, z + len / 2)[2] < 46;
+    // 3D blank side-wall return whenever this building rises higher than its neighbor or starts after an alley
+    if (!after && B.hp < H) Qd([[XF, G + B.hp, z], [XF - 9, G + B.hp, z], [XF - 9, G + H, z], [XF, G + H, z]], T(Math.max(4, B.base - 12), XF - 4, G + (B.hp + H) * 0.5, z));
+    for (let i = 0; i < nb; i++) {
+      const za = z + i * bw, zb = za + bw + 0.03, tone = B.base + (r() - 0.5) * 6, u0 = r();
+      const hv = after ? hashRng(B.seed + i * 131)() : 1, Hb = !after ? H : hv < 0.2 ? 0.5 + hv * 6 : Math.max(3.75, H * (0.16 + 0.84 * hv));
+      fq(XF, G, G + Hb, za, zb, after ? tone * 0.5 : tone);
+      if (after && hv < 0.2) {
+        const hq = hashRng(B.seed + i * 977), hs = [0, 0.5 + hq() * 1.1, 1.0 + hq() * 1.3, 0.6 + hq() * 1.2, 0.3 + hq() * 0.6, 0];
+        for (const [dx, tn] of [[0.5, 5], [1.5, 11], [2.6, 17]]) Qd(hs.map((h, j) => [XF + dx, G + h * (1 - dx * 0.22), za + (zb - za) * j / 5]), T(tn, XF + dx, G + 1, (za + zb) / 2));
+        for (let j = 0; j < 7; j++) { const X = XF + 0.4 + hq() * 3.2, Z = za + hq() * (zb - za), s = 0.2 + hq() * 0.5; Qd([[X, G + 0.02, Z], [X + s, G + 0.02, Z], [X + s * 0.8, G + 0.02, Z + s], [X, G + 0.02, Z + s * 0.7]], T(hq() < 0.5 ? 28 : 4, X, G, Z)); }
+        continue;
+      }
+      fq(XF, G, G + 0.5, za, zb, Math.max(2, tone - 14)); // damp dark plinth
+      if (u0 < 0.3) { fq(XF, G + 0.5, G + 2.75, za + 0.3, zb - 0.3, Math.max(3, tone - 8)); for (let s = G + 0.65; s < G + 2.7; s += 0.22) fq(XF, s, s + 0.05, za + 0.3, zb - 0.3, 2); } // steel shop shutter
+      else if (u0 < 0.42) { fq(XF, G + 0.1, G + 2.75, za + bw * 0.28, zb - bw * 0.28, 0); fq(XF, G, G + 0.14, za + bw * 0.24, zb - bw * 0.24, tone + 14); } // deep black doorway
+      else { fq(XF, G + 0.95, G + 2.75, za + 0.3, zb - 0.3, u0 < 0.6 ? 0 : 4); if (u0 >= 0.6) fq(XF, G + 0.95, G + 2.75, (za + zb) / 2 - 0.05, (za + zb) / 2 + 0.05, tone - 4); else if (near) for (let k2 = 0; k2 < 3; k2++) fq(XF, G + 0.95 + r() * 0.5, G + 1.3 + r() * 1.3, za + 0.4 + r() * (bw - 1), za + 0.5 + r() * (bw - 1) + 0.3, tone - 2); }
+      fq(XF, G + 2.72, G + 2.98, za, zb, "rgba(0,0,0,0.62)"); // deep awning shadow over ground floor
+      fq(XF, G + 2.98, G + 3.62, za, zb, tone + 12); fq(XF, G + 3.1, G + 3.5, za + 0.35, zb - 0.35, Math.max(3, tone - 10)); // shop fascia board
+      for (let y0 = G + 3.95; y0 + B.fh * 0.85 < G + Hb - 0.3; y0 += B.fh) {
+        const u = r(), wa = za + bw * 0.22, wb = zb - bw * 0.22, ya = y0 + 0.8, yb = ya + B.fh * 0.52;
+        if (u < 0.06) continue;
+        fq(XF, ya - 0.08, yb + 0.08, wa - 0.08, wb + 0.08, tone + 9); // stone surround
+        const dimLit = !after && u > 0.965 && z > 8 && z < 85;
+        fq(XF, ya, yb, wa, wb, after ? 0 : dimLit ? 56 : u < 0.34 ? 0 : u < 0.4 ? Math.max(3, tone - 8) : 4);
+        if (after) Qd([[XF, yb, wa], [XF, yb + 0.7 + r() * 1.1, wa + 0.15], [XF, yb + 0.6 + r(), wb - 0.15], [XF, yb, wb]], "rgba(0,0,0,0.5)");
+        if (u >= 0.4 && near && !after) { fq(XF, (ya + yb) / 2 - 0.04, (ya + yb) / 2 + 0.04, wa, wb, tone - 2); fq(XF, ya, yb, (wa + wb) / 2 - 0.04, (wa + wb) / 2 + 0.04, tone - 2); }
+        if (u > 0.84 && !dimLit && !after) Qd([[XF, ya + (yb - ya) * 0.45, wa], [XF, yb, wa], [XF, yb, wb], [XF, ya + (yb - ya) * 0.7, wb]], "rgba(255,255,255,0.12)");
+        fq(XF, ya - 0.2, ya - 0.06, wa - 0.14, wb + 0.14, dimLit ? 88 : tone + 24); // crisp wet sill catching sky/light
+        if (r() < 0.42) Qd([[XF, ya - 0.2 - 0.5 - r() * 1.8, wa + bw * 0.08], [XF, ya - 0.2, wa + bw * 0.08], [XF, ya - 0.2, wa + bw * 0.08 + 0.22], [XF, ya - 0.7 - r(), wa + bw * 0.08 + 0.22]], "rgba(0,0,0,0.38)");
+      }
+    }
+    if (!after) {
+      fq(XF, G + H - 0.85, G + H - 0.42, z, z + len, Math.max(2, B.base - 14)); // deep cornice shadow
+      fq(XF, G + H - 0.42, G + H, z, z + len, B.base + 20); // wet cornice top rim
+      // Rooftop silhouettes (penthouse bulkheads, water tank, vents/antennas) so the roofline has real 3D character
+      const ru = r();
+      if (ru < 0.45 && len > 10) {
+        const rz = z + len * 0.35, rw = Math.min(4.2, len * 0.28), rh = 2.4 + r() * 2.2;
+        Qd([[XF - 1.4, G + H, rz], [XF - 1.4, G + H + rh, rz], [XF - 1.4, G + H + rh, rz + rw], [XF - 1.4, G + H, rz + rw]], T(Math.max(4, B.base - 8), XF - 1.4, G + H + 1, rz + rw * 0.5));
+        Qd([[XF - 1.4, G + H, rz], [XF - 4.2, G + H, rz], [XF - 4.2, G + H + rh, rz], [XF - 1.4, G + H + rh, rz]], T(Math.max(2, B.base - 14), XF - 2.8, G + H + 1, rz));
+      } else if (ru < 0.72) {
+        const az = z + len * 0.5, a0 = P(XF - 0.8, G + H, az), a1 = P(XF - 0.8, G + H + 4.5, az);
+        x.strokeStyle = T(6, XF - 0.8, G + H + 2, az); x.lineWidth = 0.55; x.beginPath(); x.moveTo(a0[0], a0[1]); x.lineTo(a1[0], a1[1]); x.stroke();
+      }
+    }
+    fq(XF, G, G + (after ? 3.6 : H), z - 0.1, z + 0.1, 2); // party wall downpipe
+    if (B.esc && nb > 2 && !after) {
+      x.strokeStyle = "rgba(0,0,0,0.82)"; x.lineCap = "butt";
       for (let y0 = G + 3.95; y0 + B.fh < G + H - 1; y0 += B.fh) { const a = P(XF, y0 + 0.5, z + bw), b = P(XF, y0 + 0.5, z + 2 * bw), d = P(XF, y0 + 0.5 + B.fh, z + bw), e = P(XF, y0 + 1.5, z + bw), f2 = P(XF, y0 + 1.5, z + 2 * bw); x.lineWidth = clamp(F / a[2] * 0.14, 0.3, 1.5); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(d[0], d[1]); x.stroke(); x.lineWidth *= 0.5; x.beginPath(); x.moveTo(e[0], e[1]); x.lineTo(f2[0], f2[1]); x.stroke(); }
     }
   }
-  const post = (X, Z, lean, arm, fall) => { // a lamp post, its lamp long dead
+  const post = (X, Z, lean, arm, fall) => {
     const a = P(X, G, Z), b = fall ? P(X + 5.5, G + 0.5, Z + 4.5) : P(X + lean, G + 8.2, Z), d = fall ? b : P(X + lean + arm, G + 8.05, Z);
-    x.strokeStyle = T(5, X, G + 4, Z); x.lineCap = "round"; x.lineWidth = clamp(F / a[2] * 0.17, 0.4, 2.2); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(d[0], d[1]); x.stroke();
+    x.strokeStyle = T(3, X, G + 4, Z); x.lineCap = "round"; x.lineWidth = clamp(F / a[2] * 0.17, 0.4, 2.2); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(d[0], d[1]); x.stroke();
     if (!fall) { x.lineWidth *= 1.9; x.beginPath(); x.moveTo(d[0], d[1]); x.lineTo(d[0] + F / a[2] * 0.5, d[1] + 0.2); x.stroke(); }
     return d;
   };
-  for (const [Z, lean, fall] of [[118, 0, 0], [98, 0, 0], [78, 0, 0], [58, 0, 0], [22, 1.4, 0], [6, 0, 0]]) post(-15.9, Z, after ? lean + ((Z * 7) % 5) * 0.6 - 0.7 : lean, 1.9, after && Z === 58 ? 1 : fall); // after the bomb none of them stands straight
-  post(-15.9, 14, 0, 0, 1); // one down across the pavement
-  const lh = post(-15.9, 40, after ? 2.3 : 0, 1.9, 0), lg = P(-13.6, G, 40); if (!after) c.lamp = [lh[0], lh[1] + 0.4, lg[0], lg[1], F / P(-14, G, 40)[2]]; // and one that still tries (its light is drawn live)
-  const box = (xa, xb, za, zb, ya, yb, tp, sd, en) => { // a box seen from above: its top, and the side and the end that face the lens
+  for (const [Z, lean, fall] of [[118, 0, 0], [98, 0, 0], [78, 0, 0], [58, 0, 0], [22, 1.4, 0], [6, 0, 0]]) post(-15.9, Z, after ? lean + ((Z * 7) % 5) * 0.6 - 0.7 : lean, 1.9, after && Z === 58 ? 1 : fall);
+  post(-15.9, 14, 0, 0, 1);
+  const lh = post(-15.9, 40, after ? 2.3 : 0, 1.9, 0), lg = P(-13.6, G, 40); if (!after) c.lamp = [lh[0], lh[1] + 0.4, lg[0], lg[1], F / P(-14, G, 40)[2]];
+  const box = (xa, xb, za, zb, ya, yb, tp, sd, en) => {
     const xm = (xa + xb) / 2, zm = (za + zb) / 2, ym = (ya + yb) / 2;
     Qd([[xa, yb, za], [xb, yb, za], [xb, yb, zb], [xa, yb, zb]], T(tp, xm, yb, zm));
     if (xb < 0) Qd([[xb, ya, za], [xb, yb, za], [xb, yb, zb], [xb, ya, zb]], T(sd, xb, ym, zm));
     if (za > 0) Qd([[xa, ya, za], [xb, ya, za], [xb, yb, za], [xa, yb, za]], T(en, xm, ym, za)); else if (zb < 0) Qd([[xa, ya, zb], [xb, ya, zb], [xb, yb, zb], [xa, yb, zb]], T(en, xm, ym, zb));
   };
-  const car = (X, Z, across, door) => { // a car where it was left: body, cabin, glass that still holds a little sky, the wet under it
+  const car = (X, Z, across, door) => { // abandoned wet cars: deep ground shadow, dark metallic sides, bright wet roof/hood sheen and sloped dark glass
     const L = 4.4, Wd = 1.8, lx = across ? L : Wd, lz = across ? Wd : L, xa = X - lx / 2, xb = X + lx / 2, za = Z - lz / 2, zb = Z + lz / 2, ix = across ? 1.0 : 0.15, iz = across ? 0.15 : 1.0;
-    ell(X, Z, Math.max(lx, lz) * 0.6, after ? "rgba(0,0,0,0.3)" : "rgba(0,0,0,0.6)", across ? 0.5 : 1);
-    box(xa, xb, za, zb, G + 0.22, G + 0.95, after ? 30 : 66, 9, 5); // after the bomb they are burnt out: no shine, no glass
-    for (const [wx, wz] of across ? [[xa + 0.75, zb], [xb - 0.75, zb], [xa + 0.75, za], [xb - 0.75, za]] : [[xb, za + 0.8], [xb, zb - 0.8]]) { const p = P(wx, G + 0.32, wz); x.fillStyle = "#020202"; x.beginPath(); x.ellipse(p[0], p[1], 0.36 * F / p[2], 0.3 * F / p[2], 0, 0, 7); x.fill(); } // wheels, flat on their rims
+    ell(X, Z, Math.max(lx, lz) * 0.64, after ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.78)", across ? 0.5 : 1);
+    box(xa, xb, za, zb, G + 0.22, G + 0.95, after ? 24 : 58, 5, 3);
+    if (!after) Qd([[xa + 0.12, G + 0.96, za + 0.15], [xb - 0.12, G + 0.96, za + 0.15], [xb - 0.12, G + 0.96, zb - 0.15], [xa + 0.12, G + 0.96, zb - 0.15]], "rgba(235,240,250,0.08)"); // wet specular hood/trunk catch
+    for (const [wx, wz] of across ? [[xa + 0.75, zb], [xb - 0.75, zb], [xa + 0.75, za], [xb - 0.75, za]] : [[xb, za + 0.8], [xb, zb - 0.8]]) { const p = P(wx, G + 0.32, wz); x.fillStyle = "#010101"; x.beginPath(); x.ellipse(p[0], p[1], 0.38 * F / p[2], 0.32 * F / p[2], 0, 0, 7); x.fill(); }
     const ca = xa + ix * (across ? 1 : 1), cb = xb - ix * (across ? 0.75 : 1), cza = za + iz * (across ? 1 : 0.85), czb = zb - iz;
-    box(ca, cb, cza, czb, G + 0.95, G + 1.5, after ? 20 : 54, 3, 3);
-    if (cb < 0) Qd([[cb + 0.01, G + 1.02, cza + 0.12], [cb + 0.01, G + 1.44, cza + 0.12], [cb + 0.01, G + 1.44, czb - 0.12], [cb + 0.01, G + 1.02, czb - 0.12]], T(after ? 1 : 34, cb, G + 1.2, Z)); // the side glass
-    if (cza > 0) Qd([[ca + 0.1, G + 1.02, cza - 0.01], [cb - 0.1, G + 1.02, cza - 0.01], [cb - 0.1, G + 1.44, cza - 0.01], [ca + 0.1, G + 1.44, cza - 0.01]], T(after ? 1 : 38, X, G + 1.2, cza)); // the back glass
-    if (door) Qd([[xb, G + 0.35, za + 1.5], [xb + 0.95, G + 0.35, za + 2.0], [xb + 0.95, G + 1.42, za + 2.0], [xb, G + 1.42, za + 1.5]], T(15, xb, G + 1, za + 1.7)); // a door left open
+    box(ca, cb, cza, czb, G + 0.95, G + 1.5, after ? 16 : 68, 2, 2);
+    if (cb < 0) Qd([[cb + 0.01, G + 1.02, cza + 0.12], [cb + 0.01, G + 1.44, cza + 0.12], [cb + 0.01, G + 1.44, czb - 0.12], [cb + 0.01, G + 1.02, czb - 0.12]], T(after ? 1 : 24, cb, G + 1.2, Z));
+    if (cza > 0) Qd([[ca + 0.1, G + 1.02, cza - 0.01], [cb - 0.1, G + 1.02, cza - 0.01], [cb - 0.1, G + 1.44, cza - 0.01], [ca + 0.1, G + 1.44, cza - 0.01]], T(after ? 1 : 34, X, G + 1.2, cza));
+    if (door) Qd([[xb, G + 0.35, za + 1.5], [xb + 0.95, G + 0.35, za + 2.0], [xb + 0.95, G + 1.42, za + 2.0], [xb, G + 1.42, za + 1.5]], T(12, xb, G + 1, za + 1.7));
   };
   for (const [X, Z, ac, dr] of [[-14.2, 92, 0, 0], [-9, 70, 1, 0], [-14.3, 55, 0, 0], [-14.2, 45, 0, 0], [-6, 34, 0, 0], [-14.3, 26.5, 0, 0], [-14.2, 17, 0, 0], [-9.6, 13.5, 1, 0], [-14.3, 5.5, 0, 0], [-4.4, 8.6, 0, 1]]) car(X, Z, ac, dr);
-  { const p = P(-16.8, G, 30); for (let i = 0; i < 9; i++) softBlob(x, p[0] + (q() - 0.5) * 9, p[1] - q() * 3, 2 + q() * 3, "4,4,4", 0.6, 0.6); } // where a front came down across the pavement
-  Qd([[0.6, G, 3], [0.6, G + 12, 3], [0.6, G + 12, 90], [0.6, G, 90]], "#050505"); // the wall this camera is on
-  if (!after) { // a wire across the street with the signal that used to work (drawn live: it swings); a post at the kerb with a shop sign hanging from it
+  { const p = P(-16.8, G, 30); for (let i = 0; i < 9; i++) softBlob(x, p[0] + (q() - 0.5) * 9, p[1] - q() * 3, 2 + q() * 3, "3,3,4", 0.65, 0.6); }
+  // Near-right wall this camera is mounted on: dark foreground masonry with faint wet ledge lines for canyon framing
+  Qd([[0.6, G, 3], [0.6, G + 14, 3], [0.6, G + 14, 90], [0.6, G, 90]], "#040506");
+  for (const wy of [G + 3.4, G + 7.1]) Qd([[0.58, wy, 4], [0.58, wy + 0.18, 4], [0.58, wy + 0.18, 48], [0.58, wy, 48]], "rgba(180,190,204,0.06)");
+  if (!after) {
     const a = P(-15.9, G + 8.2, 10), b = P(0.6, G + 8.7, 10), m = P(-8, G + 7.4, 10), s = P(-9, G + 7.85, 10);
-    x.strokeStyle = "rgba(0,0,0,0.75)"; x.lineWidth = 0.55; x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo(m[0], m[1], b[0], b[1]); x.stroke();
+    x.strokeStyle = "rgba(0,0,0,0.82)"; x.lineWidth = 0.55; x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo(m[0], m[1], b[0], b[1]); x.stroke();
     c.sig = [s[0], s[1], F / s[2]];
-    const w0 = P(-2.2, G, 6.2), w1 = P(-2.2, G + 5.2, 6.2), w2 = P(-3.3, G + 5.2, 6.2), h = P(-2.75, G + 5.2, 6.2); // a post at the kerb on this side, with an arm
+    const w0 = P(-2.2, G, 6.2), w1 = P(-2.2, G + 5.2, 6.2), w2 = P(-3.3, G + 5.2, 6.2), h = P(-2.75, G + 5.2, 6.2);
     x.lineWidth = 1.5; x.lineCap = "round"; x.beginPath(); x.moveTo(w0[0], w0[1]); x.lineTo(w1[0], w1[1]); x.lineTo(w2[0], w2[1]); x.stroke();
     c.sign = [h[0], h[1], F / h[2]];
   }
-  if (after) { // after the bomb: brick and ash over everything, fires in the shops and in the road, each a low glow the smoke holds (their slow breathing is drawn live)
+  if (after) {
     const qa = hashRng(9909); c.fires = [];
-    for (let i = 0; i < 110; i++) { const Z = -2 + qa() * qa() * 80, X = -17.6 + qa() * 16, s = 0.15 + qa() * 0.55; Qd([[X, G, Z], [X + s, G, Z], [X + s * 0.7, G, Z + s * 1.4], [X - s * 0.2, G, Z + s]], qa() < 0.35 ? "rgba(170,170,170,0.3)" : "rgba(0,0,0,0.62)"); }
+    for (let i = 0; i < 110; i++) { const Z = -2 + qa() * qa() * 80, X = -17.6 + qa() * 16, s = 0.15 + qa() * 0.55; Qd([[X, G, Z], [X + s, G, Z], [X + s * 0.7, G, Z + s * 1.4], [X - s * 0.2, G, Z + s]], qa() < 0.35 ? "rgba(170,170,170,0.28)" : "rgba(0,0,0,0.68)"); }
     for (const [X, Y, Z, r] of [[-17.6, G + 1.4, 9, 2.2], [-17.6, G + 1.2, 24, 2.6], [-9.6, G + 0.9, 13.5, 1.8], [-17.6, G + 4.5, 37, 3], [-6, G + 0.8, 34, 1.6], [-17.6, G + 1.5, 62, 4], [-12, G + 1, 95, 6]]) {
       const p = P(X, Y, Z), k = F / p[2];
-      softBlob(x, p[0], p[1] - r * k * 0.5, r * k * 2.0, "235,235,235", 0.13, 1.5); // its light in the smoke: taller than wide
-      for (let j = 0; j < 5; j++) { const dx = (qa() - 0.5) * r * k * 1.3, hgt = r * k * (0.5 + qa() * 1.1); softBlob(x, p[0] + dx, p[1] - hgt * 0.45, r * k * (0.2 + qa() * 0.16), "252,252,252", 0.5 + qa() * 0.25, 1.9 + qa()); } // tongues of it, each its own height
-      softBlob(x, p[0], p[1] + r * k * 0.25, r * k * 0.9, "245,245,245", 0.2, 0.3); // and on the wet ground under it
+      softBlob(x, p[0], p[1] - r * k * 0.5, r * k * 2.0, "235,235,235", 0.13, 1.5);
+      for (let j = 0; j < 5; j++) { const dx = (qa() - 0.5) * r * k * 1.3, hgt = r * k * (0.5 + qa() * 1.1); softBlob(x, p[0] + dx, p[1] - hgt * 0.45, r * k * (0.2 + qa() * 0.16), "252,252,252", 0.5 + qa() * 0.25, 1.9 + qa()); }
+      softBlob(x, p[0], p[1] + r * k * 0.25, r * k * 0.9, "245,245,245", 0.2, 0.3);
       c.fires.push([p[0], p[1], r * k]);
     }
-    softBlob(x, vp[0], vp[1], 44, "230,230,230", 0.26, 0.8); // the far end of the street is all of it burning
-    for (let i = 0; i < 5; i++) softBlob(x, qa() * 150, qa() * 30, 16 + qa() * 22, "8,8,8", 0.22, 0.8); // smoke going over, high up
+    softBlob(x, vp[0], vp[1], 44, "230,230,230", 0.26, 0.8);
+    for (let i = 0; i < 5; i++) softBlob(x, qa() * 150, qa() * 30, 16 + qa() * 22, "8,8,8", 0.22, 0.8);
   }
   c.vp = [vp[0], vp[1]];
   const rfB = P(-9.2, G, 34), rfT = P(-9.2, G + 1.85, 34);
-  c.roadFig = [rfB[0], rfB[1], rfT[1], Math.max(2.5, rfB[1] - rfT[1])]; // open wet road center, clear of the shop sign
-  softBlob(x, 0, 0, 40, "0,0,0", 0.8, 1); // the lens hood's own shadow in the corner
-  camFinish(c, x, 44, 0.48);
+  c.roadFig = [rfB[0], rfB[1], rfT[1], Math.max(2.5, rfB[1] - rfT[1])];
+  softBlob(x, 0, 0, 38, "0,0,0", 0.78, 1);
+  camFinish(c, x, 44, 0.54, 0.045, 0.08);
   return c;
 }
 function camOwn(after) {
@@ -8108,13 +8193,13 @@ function camOwn(after) {
   x.fillStyle = camGrey(x, 0, 0, 0, 110, "#474747", "#1a1a1a"); x.fillRect(0, 0, 150, 110); // the sky, what shows of it past the corner
   for (let i = 0; i < 4; i++) { const X = -64 + i * 13 + q() * 6, Z = 70 + q() * 60, w = 9 + q() * 8, h = 40 + q() * 50; Qd([[X, -30, Z], [X + w, -30, Z], [X + w, -30 + h, Z], [X, -30 + h, Z]], camTone(18, Z * 1.6, FOG, FK)); } // other blocks beyond it
   for (let i = -9; i < 13; i++) { const y0 = -1.9 + 3.7 * i, p = P(-14, y0 + 1.8, 45); Qd([[-14, y0, ZF], [-14, y0 + 3.75, ZF], [-14, y0 + 3.75, 62], [-14, y0, 62]], T(13 + (i & 1), p)); Qd([[-14, y0 + 1.5, 36], [-14, y0 + 2.7, 36], [-14, y0 + 2.7, 41], [-14, y0 + 1.5, 41]], T(4, p)); } // its end wall, going away
-  const hk = Y => clamp(0.6 + Y / 40, 0.36, 1.2); // darker toward the street, paler toward the cloud
+  const hk = Y => clamp(0.54 + Y / 40, 0.30, 1.12); // darker toward the street, paler toward the cloud
   for (let i = -3; i < 8; i++) for (let j = 1; j < 10; j++) { // the face of it: a slab to each bay of each floor, a rib between bays
-    const X0 = -14 + 6 * j, Y0 = -1.9 + 3.7 * i, pc = P(X0 + 3, Y0 + 1.85, ZF), tone = (40 + (q() - 0.5) * 9) * hk(Y0) * (after ? 0.64 : 1);
+    const X0 = -14 + 6 * j, Y0 = -1.9 + 3.7 * i, pc = P(X0 + 3, Y0 + 1.85, ZF), tone = (32 + (q() - 0.5) * 9) * hk(Y0) * (after ? 0.64 : 1);
     Qd([[X0, Y0, ZF], [X0 + 6.02, Y0, ZF], [X0 + 6.02, Y0 + 3.72, ZF], [X0, Y0 + 3.72, ZF]], T(tone, pc));
-    Qd([[X0, Y0, ZF], [X0 + 6.02, Y0, ZF], [X0 + 6.02, Y0 + 0.1, ZF], [X0, Y0 + 0.1, ZF]], T(tone - 12, pc));
-    Qd([[X0, Y0, ZF - 0.3], [X0 + 0.55, Y0, ZF - 0.3], [X0 + 0.55, Y0 + 3.72, ZF - 0.3], [X0, Y0 + 3.72, ZF - 0.3]], T(tone + 8, pc));
-    Qd([[X0 + 0.55, Y0, ZF], [X0 + 0.95, Y0, ZF], [X0 + 0.95, Y0 + 3.72, ZF], [X0 + 0.55, Y0 + 3.72, ZF]], T(tone - 11, pc)); // the rib's shadow on the slab beside it
+    Qd([[X0, Y0, ZF], [X0 + 6.02, Y0, ZF], [X0 + 6.02, Y0 + 0.14, ZF], [X0, Y0 + 0.14, ZF]], T(Math.max(2, tone - 16), pc));
+    Qd([[X0, Y0, ZF - 0.34], [X0 + 0.58, Y0, ZF - 0.34], [X0 + 0.58, Y0 + 3.72, ZF - 0.34], [X0, Y0 + 3.72, ZF - 0.34]], T(tone + 12, pc));
+    Qd([[X0 + 0.58, Y0, ZF], [X0 + 1.05, Y0, ZF], [X0 + 1.05, Y0 + 3.72, ZF], [X0 + 0.58, Y0 + 3.72, ZF]], T(Math.max(2, tone - 16), pc)); // deep rib shadow on the concrete slab
   }
   for (let i = 0; i < 26; i++) { const X = -14 + q() * 70, Y = -30 + q() * 70, w = 0.2 + q() * 0.7, len = 3 + q() * 12; Qd([[X, Y, ZF - 0.02], [X + w, Y, ZF - 0.02], [X + w * 0.6, Y - len, ZF - 0.02], [X + w * 0.2, Y - len, ZF - 0.02]], i % 3 ? "rgba(0,0,0," + (0.12 + q() * 0.16).toFixed(2) + ")" : "rgba(255,255,255,0.035)"); } // where the rain runs: dark for years, pale where it is running now
   const MI = 1, MJ = 4; // which one is yours
@@ -8151,7 +8236,7 @@ function camOwn(after) {
   { const a = P(-14, -40, ZF), b = P(-14, 60, ZF); x.strokeStyle = "rgba(0,0,0,0.55)"; x.lineWidth = 1.2; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); } // the corner
   { const a = P(10.3, -40, ZF - 0.5), b = P(10.3, 60, ZF - 0.5); x.strokeStyle = "rgba(0,0,0,0.7)"; x.lineWidth = 1; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); } // a downpipe
   x.strokeStyle = "rgba(0,0,0,0.6)"; x.lineWidth = 2.6; x.beginPath(); x.moveTo(-4, 21); x.quadraticCurveTo(70, 30, 154, 6); x.stroke(); // a cable on this side of the street, close to the lens and out of focus
-  camFinish(c, x, 55, 0.48, 0.055);
+  camFinish(c, x, 55, 0.52, 0.05, 0.08);
   return c;
 }
 function camPlate(ch) { // each camera's picture, painted the first time it is wanted: one from before the bomb, another from after it
@@ -8281,13 +8366,67 @@ function drawFeed(c, t, flick) {
       g.save(); g.translate(75, 110); g.rotate(0.07); g.translate(-75, -110);
     }
     g.drawImage(camPlate(3).tower, 0, 0, 150, 110);
-    const ya = hornAngle, hx = 75 + Math.sin(ya) * 18, hy = 12 - Math.cos(ya) * 5.6, nx = Math.cos(ya), ny = Math.sin(ya) * 0.32, mw = 6.8; // the horn goes round overhead: seen from under it, a short flaring arm sweeping an oval
-    g.fillStyle = "#040404"; g.beginPath(); g.moveTo(75 - nx * 1.6, 12 - ny * 1.6); g.lineTo(75 + nx * 1.6, 12 + ny * 1.6); g.lineTo(hx + nx * mw, hy + ny * mw); g.lineTo(hx - nx * mw, hy - ny * mw); g.closePath(); g.fill();
-    g.strokeStyle = "rgba(255,255,255,0.14)"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(hx + nx * mw, hy + ny * mw); g.lineTo(hx - nx * mw, hy - ny * mw); g.stroke(); // the lip of its mouth, wet
-    g.fillRect(71.6, 9.2, 6.8, 5.6);
+    // 3D-projected rotating siren horn + ribbed cylindrical rotor housing, depth-sorted as it turns 360 degrees overhead
+    {
+      const ya = hornAngle, sy = Math.sin(ya), cy2 = Math.cos(ya), cx = 75, cy = 12.2;
+      const len = 16.5, hx = cx + sy * len, hy = cy + cy2 * 4.4;
+      const dx = hx - cx, dy = hy - cy, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, px = -uy, py = ux;
+      const tr = 2.0, mr = 5.4 * (1 + 0.14 * cy2), mrMin = Math.max(1.05, mr * Math.abs(cy2) * 0.80);
+      const mouthRot = Math.atan2(py, px), litH = 0.72 + 0.28 * Math.max(0, cy2);
+      const paintHousing = () => {
+        const hg = g.createLinearGradient(cx - 4.2, cy, cx + 4.2, cy);
+        hg.addColorStop(0, "rgb(" + Math.round(52 * litH) + "," + Math.round(54 * litH) + "," + Math.round(58 * litH) + ")");
+        hg.addColorStop(0.45, "rgb(" + Math.round(22 * litH) + "," + Math.round(23 * litH) + "," + Math.round(26 * litH) + ")");
+        hg.addColorStop(1, "#060708");
+        g.fillStyle = hg; g.strokeStyle = "#020203"; g.lineWidth = 0.6;
+        roundRect(g, cx - 3.8, cy - 3.2, 7.6, 6.4, 1.4); g.fill(); g.stroke();
+        g.strokeStyle = "rgba(0,0,0,0.65)"; g.lineWidth = 0.5;
+        for (let ri = -1; ri <= 1; ri++) { g.beginPath(); g.moveTo(cx - 2.9, cy + ri * 1.45); g.lineTo(cx + 2.9, cy + ri * 1.45); g.stroke(); }
+        g.strokeStyle = "rgba(225,232,242,0.18)"; g.lineWidth = 0.45;
+        g.beginPath(); g.moveTo(cx - 3.0, cy - 2.6); g.lineTo(cx - 3.0, cy + 2.4); g.stroke();
+      };
+      const paintBell = () => {
+        // Curved exponential horn body with dark wet cast-steel cylindrical shading
+        const bg = g.createLinearGradient(hx - px * mr, hy - py * mr, hx + px * mr, hy + py * mr);
+        bg.addColorStop(0, "rgb(" + Math.round(14 * litH) + "," + Math.round(15 * litH) + "," + Math.round(18 * litH) + ")");
+        bg.addColorStop(0.28, "rgb(" + Math.round(46 * litH) + "," + Math.round(49 * litH) + "," + Math.round(54 * litH) + ")");
+        bg.addColorStop(0.62, "rgb(" + Math.round(9 * litH) + "," + Math.round(10 * litH) + "," + Math.round(12 * litH) + ")");
+        bg.addColorStop(1, "rgb(" + Math.round(24 * litH) + "," + Math.round(26 * litH) + "," + Math.round(29 * litH) + ")");
+        const mx = cx + dx * 0.56, my = cy + dy * 0.56, midR = tr + (mr - tr) * 0.34;
+        g.fillStyle = bg; g.strokeStyle = "#020203"; g.lineWidth = 0.5;
+        g.beginPath();
+        g.moveTo(cx + px * tr, cy + py * tr);
+        g.quadraticCurveTo(mx + px * midR, my + py * midR, hx + px * mr, hy + py * mr);
+        g.lineTo(hx - px * mr, hy - py * mr);
+        g.quadraticCurveTo(mx - px * midR, my - py * midR, cx - px * tr, cy - py * tr);
+        g.closePath(); g.fill(); g.stroke();
+        // Subtle throat mounting flange collar
+        g.strokeStyle = "rgba(210,218,228,0.14)"; g.lineWidth = 0.45;
+        g.beginPath(); g.moveTo(cx + dx * 0.18 + px * (tr + 0.45), cy + dy * 0.18 + py * (tr + 0.45)); g.lineTo(cx + dx * 0.18 - px * (tr + 0.45), cy + dy * 0.18 - py * (tr + 0.45)); g.stroke();
+        // True 3D foreshortened elliptical horn mouth (deep hollow black throat toward us; shaded curved steel back away from us)
+        g.beginPath(); g.ellipse(hx, hy, mr, mrMin, mouthRot, 0, 7);
+        if (cy2 > 0.08) {
+          g.fillStyle = "#020203"; g.fill();
+          const inR = Math.max(0.8, mr * 0.42), inMin = Math.max(0.45, mrMin * 0.42);
+          g.fillStyle = "rgba(225,222,216," + ((powered ? 0.07 + 0.14 * clamp(simRpsNow() / 22, 0, 1) : 0.025) * cy2).toFixed(3) + ")";
+          g.beginPath(); g.ellipse(hx - ux * mrMin * 0.28, hy - uy * mrMin * 0.28, inR, inMin, mouthRot, 0, 7); g.fill();
+        } else {
+          g.fillStyle = bg; g.fill();
+          g.fillStyle = "rgba(2,3,5,0.48)"; g.fill();
+        }
+        // Dark steel lip edge + subtle directional wet-sky catch on one rim half (never a bright wire ring!)
+        g.strokeStyle = "#020203"; g.lineWidth = 0.55;
+        g.beginPath(); g.ellipse(hx, hy, mr, mrMin, mouthRot, 0, 7); g.stroke();
+        g.strokeStyle = "rgba(212,220,232," + (0.12 + 0.12 * Math.abs(sy)).toFixed(2) + ")"; g.lineWidth = 0.45;
+        g.beginPath(); g.ellipse(hx, hy, mr, mrMin, mouthRot, -1.3, 1.1); g.stroke();
+      };
+      if (cy2 > 0) { paintHousing(); paintBell(); }
+      else { paintBell(); paintHousing(); }
+    }
     const pl = powered ? 0.5 + 0.5 * Math.sin(t * 5) : 0; // its beacon: red like the one out the window, and on the same beat
-    if (powered) softBlob(g, 75, 7, 7, "255,64,42", 0.55 * pl, 1);
-    g.fillStyle = powered ? "rgba(255,64,42," + (0.35 + 0.6 * pl).toFixed(2) + ")" : "rgba(255,64,42,0.14)"; g.beginPath(); g.arc(75, 7, 1.5, 0, 7); g.fill();
+    g.strokeStyle = "#040405"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(75, 9.0); g.lineTo(75, 6.2); g.stroke();
+    if (powered) softBlob(g, 75, 6.0, 7, "255,64,42", 0.55 * pl, 1);
+    g.fillStyle = powered ? "rgba(255,64,42," + (0.35 + 0.6 * pl).toFixed(2) + ")" : "rgba(255,64,42,0.14)"; g.beginPath(); g.arc(75, 6.0, 1.5, 0, 7); g.fill();
     { const on = Math.sin(t * 4.19 + 2.1) > 0.55; // and the light part way up the mast, blinking in step with the one outside
       if (on) softBlob(g, 75, 41.3, 4.5, "255,70,46", 0.4, 1);
       g.fillStyle = "rgba(255,70,46," + (on ? 0.8 : 0.06) + ")"; g.beginPath(); g.arc(75, 41.3, 1.1, 0, 7); g.fill(); }
@@ -8326,7 +8465,7 @@ function drawFeed(c, t, flick) {
       }
     }
     if (pl.fires) for (const [fx, fy, fr] of pl.fires) { const fk = RM ? 0.5 : 0.5 + 0.5 * Math.sin(t * (1.6 + fx * 0.02) + fx) * Math.sin(t * 0.7 + fy); softBlob(g, fx, fy - fr * 0.55, fr * 1.7, "245,245,245", 0.04 + 0.1 * fk, 1.6); } // after the bomb: the fires breathe, slowly
-    if (pl.lamp) { const [hx, hy, gx2, gy2, k] = pl.lamp, bz = RM ? 0.7 : Math.sin(t * 13 + Math.sin(t * 3.7) * 4) > -0.3 ? 1 : 0.1; softBlob(g, gx2, gy2, 4.6 * k, "235,235,230", 0.3 * bz, 0.42); softBlob(g, hx, hy, 1.6 * k, "250,250,245", 0.8 * bz, 1); } // one lamp down the street is losing its fight: a pool of light on the road that comes and goes
+    if (pl.lamp) { const [hx, hy, gx2, gy2, k] = pl.lamp, bz = RM ? 0.85 : Math.sin(t * 13 + Math.sin(t * 3.7) * 4) > -0.78 ? 1 : 0.18; softBlob(g, gx2, gy2, 5.4 * k, "238,242,248", 0.38 * bz, 0.42); softBlob(g, gx2 + 1.8, gy2 + 5.8 * k, 3.4 * k, "228,236,248", 0.20 * bz, 2.3); softBlob(g, hx, hy, 4.6 * k, "225,234,246", 0.18 * bz, 1); softBlob(g, hx, hy, 1.7 * k, "252,252,248", 0.9 * bz, 1); } // flickering streetlamp with misty halo and wet-asphalt reflection streak
     const gu = RM ? 0 : 0.5 * WX.gust + 0.3 * WX.k, sw = RM ? 0.06 : (0.1 + 0.22 * gu) * Math.sin(t * 1.35) + 0.04 * Math.sin(t * 3.1 + 1), s2 = RM ? 0 : (0.06 + 0.12 * gu) * Math.sin(t * 0.9 + 2);
     if (pl.sign) { const [sx, sy, k] = pl.sign; g.save(); g.translate(sx, sy); g.rotate(sw); g.strokeStyle = "#040404"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-0.3 * k, 0); g.lineTo(-0.3 * k, 0.22 * k); g.moveTo(0.3 * k, 0); g.lineTo(0.3 * k, 0.22 * k); g.stroke(); g.fillStyle = "#070707"; g.fillRect(-0.5 * k, 0.22 * k, k, 0.62 * k); g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(-0.5 * k, 0.22 * k, k, 0.06 * k); g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(-0.36 * k, 0.4 * k, 0.72 * k, 0.07 * k); g.fillRect(-0.36 * k, 0.56 * k, 0.5 * k, 0.07 * k); g.restore(); } // a shop sign on its two chains: whatever it said is gone
     if (pl.sig) { const [sx, sy, k] = pl.sig; g.save(); g.translate(sx, sy); g.rotate(s2); g.fillStyle = "#050505"; g.fillRect(-0.03 * k, 0, 0.06 * k, 0.3 * k); g.fillRect(-0.17 * k, 0.3 * k, 0.34 * k, 0.95 * k); g.fillStyle = "rgba(255,255,255,0.07)"; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, (0.46 + 0.3 * i) * k, 0.09 * k, 0, 7); g.fill(); } g.restore(); } // the signal: three dead lenses
@@ -8553,9 +8692,10 @@ function drawCRT(t) {
   else { drawFeed(c, t, flick); osd = 1; } // one of the six cameras
   if (osd) camOSD(c, t);
   if (grainC) {
-    g.globalAlpha = inCard ? 0.12 : 0.13; g.drawImage(grainC, Math.random() * 120, Math.random() * 120, 300, 220, c.x, c.y, c.w, c.h);
-    g.globalAlpha = 0.07; g.drawImage(grainC, Math.random() * 300, Math.random() * 300, 150, 110, c.x, c.y, c.w, c.h);
-    g.globalAlpha = 1;
+    g.save(); g.globalCompositeOperation = "overlay";
+    g.globalAlpha = inCard ? 0.16 : 0.18; g.drawImage(grainC, Math.random() * 120, Math.random() * 120, 300, 220, c.x, c.y, c.w, c.h);
+    g.globalAlpha = 0.09; g.drawImage(grainC, Math.random() * 300, Math.random() * 300, 150, 110, c.x, c.y, c.w, c.h);
+    g.restore();
   }
   const sl = 3 * (1 + (s - 1) * 0.3), rb = 16 * (1 + (s - 1) * 0.6); // close up the lines open out a little, never into bars
   g.fillStyle = "rgba(0,0,0," + (0.24 - 0.06 * e).toFixed(3) + ")"; // scanlines
