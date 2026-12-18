@@ -2411,8 +2411,8 @@ function blimpHull(c, lit) { // the hull from below, dark, flat panels under a f
     if (ph === 0) { if (blPath(c, 4, bqx, bqy, bqz)) { c.fillStyle = blPal[5]; c.fill(); } continue; } // turned away: dark, under the rest, so the outline has no gaps
     const fc = clamp(-dp, 0, 1), tone = blTone[i * NG + j], dn = Math.max(0, -ny * nl);
     // flat shading by the angle of each panel to the wet streets below: almost black, a little cold light on the panels that face down and on the flanks. A ground light is carried by a soft glow, not by the panels (so it never shows as tiles)
-    let gl = 0; if (B.gk > 0.01) for (let q = 0; q < 22; q += 11) if (B.gl[q + 3] > 0.01) { const ex = mx - B.gl[q], ey = my - B.gl[q + 1], ez = mz - B.gl[q + 2]; gl += B.gl[q + 3] * Math.exp(-(ex * ex + ey * ey + ez * ez) / 2600); }
-    const lum = 1.6 + 4.6 * fc * fc * fc + 3.4 * dn * dn + 1.0 * tone + lit * (1.5 + 5 * dn * dn) + gl * (4 + 8 * dn * dn)
+    let gl = 0; if (B.gk > 0.01) for (let q = 0; q < 22; q += 11) if (B.gl[q + 3] > 0.01) { const ex = mx - B.gl[q], ey = my - B.gl[q + 1], ez = mz - B.gl[q + 2]; gl += B.gl[q + 3] * Math.exp(-(ex * ex + ey * ey + ez * ez) / 950); }
+    const lum = 1.6 + 4.6 * fc * fc * fc + 3.4 * dn * dn + 1.0 * tone + lit * (1.5 + 5 * dn * dn) + gl * (0.9 + 1.8 * dn * dn)
       + (MOON.room > 0.01 ? MOON.room * 10 * Math.pow(Math.max(0, ny * nl), 3) : 0); // the city's glow from below on the middle of the belly; the flanks fall off to black; in a clear spell the moon catches the top of the hull, a thin cold edge
     if (blPath(c, 4, bqx, bqy, bqz)) { c.fillStyle = blPal[clamp(Math.round(lum / 0.6), 0, 149)]; c.fill(); }
   }
@@ -2444,13 +2444,13 @@ function blimpHull(c, lit) { // the hull from below, dark, flat panels under a f
   if (B.dd >= 320) blFin(c, 0, lit); // the fin that hangs down is not seen while it is overhead (no tail while it is close)
   blFin(c, 1, lit); blFin(c, 3, lit);
 }
-function blimpGlow(c) { // a ground light on the belly: a wide soft glow stretched along the hull, falling off smoothly
+function blimpGlow(c) { // a ground light on the belly: faint localized mist-softened catch on the massive dark hull
   const B = BLIMP;
   for (let q = 0; q < 22; q += 11) {
     const k = B.gl[q + 3], px = B.gl[q], py = B.gl[q + 1], pz = B.gl[q + 2]; if (k < 0.02 || pz < BL_ZN) continue;
     const sx = bCX + bFF * px / pz, sy = bHZ - bFF * py / pz, e = bdZ >= 0 ? 30 : -30, qx = px + bdX * e, qy = py + bdY * e, qz = pz + bdZ * e;
-    const ang = Math.atan2(bHZ - bFF * qy / qz - sy, bCX + bFF * qx / qz - sx), r = clamp(bFF * 100 / pz, 36, 340);
-    c.save(); c.globalCompositeOperation = "source-atop"; c.globalAlpha = 0.85 * k; c.translate(sx, sy); c.rotate(ang); c.scale(r * 1.8, r * 0.8); c.fillStyle = BLG.sp; c.fillRect(-1, -1, 2, 2); c.restore();
+    const ang = Math.atan2(bHZ - bFF * qy / qz - sy, bCX + bFF * qx / qz - sx), r = clamp(bFF * 46 / pz, 18, 130);
+    c.save(); c.globalCompositeOperation = "source-atop"; c.globalAlpha = 0.24 * k; c.translate(sx, sy); c.rotate(ang); c.scale(r * 1.25, r * 0.52); c.fillStyle = BLG.sp; c.fillRect(-1, -1, 2, 2); c.restore();
   }
 }
 const BL_FINP = [[0.84, 0], [0.89, 0.42], [0.985, 0.36], [0.975, 0]]; // a fin's corners: how far back along the hull (0 nose, 1 tail), how far out in hull radii: short and stubby, as on a real rigid ship
@@ -2519,8 +2519,8 @@ function blimpBeam(t) { // the searchlight: a shaft lit by the rain inside it, a
   b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = "source-over"; b.globalAlpha = 1; b.clearRect(0, 0, bc.width, bc.height); b.setTransform(sc, 0, 0, sc, 0, 0);
   s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = "source-over"; s.globalAlpha = 1; s.clearRect(0, 0, bc.width, bc.height); s.setTransform(sc, 0, 0, sc, 0, 0);
   // the lamp and where the beam lands, as points in space
-  // the shaft does not stop where it lands: lit rain and haze carry it on past the ground, thinner and thinner, until it is gone
-  const EX = 0.9 * clamp((B.rho - 70) / 90, 0, 1); // close to the shelter the shaft ends at the pool and only the haze goes on
+  // the shaft always extends smoothly past the aim point down through the rain and skyline, fading naturally without terminating in a focused spot
+  const EX = 1.6;
   let x0 = B.lx, y0 = B.ly, z0 = B.lz, x1 = B.tx + (B.tx - B.lx) * EX, y1 = B.ty + (B.ty - B.ly) * EX, z1 = B.tz + (B.tz - B.lz) * EX;
   const dist = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)), r0 = 2.5;
   let s0 = 0, s1 = dist;
@@ -2530,50 +2530,30 @@ function blimpBeam(t) { // the searchlight: a shaft lit by the rain inside it, a
   const lx = bCX + bFF * x0 / z0, ly = bHZ - bFF * y0 / z0, ex = bCX + bFF * x1 / z1, ey = bHZ - bFF * y1 / z1;
   let ax = ex - lx, ay = ey - ly; const al = Math.hypot(ax, ay) + 1e-3; ax /= al; ay /= al;
   const nx = -ay, ny = ax, NS = 10, G = BLG;
-  const px0 = bCX + bFF * B.tx / Math.max(B.tz, BL_ZN), py0 = bHZ - bFF * B.ty / Math.max(B.tz, BL_ZN); // where it lands
-  const ft = B.tz > BL_ZN * 2 ? clamp(((px0 - lx) * ax + (py0 - ly) * ay) / al, 0.2, 0.92) : 0.55; // how far along the shaft the ground is
-  // the ruins the pool falls on: their own picture, lit, only where the city stands
-  const rp = bFF * (r0 + dist / (1 + EX) * BL_TA * 1.1) / Math.max(B.tz, BL_ZN), ry = rp * clamp(1.7 * -BL_GY / Math.max(B.tz, BL_ZN), BL_PF, 0.9), hx = rp * 3.2 + 12, hy = 3.2 * Math.max(0.3 * rp, ry) + 12;
-  const pool = B.tz > BL_ZN * 2 && px0 + hx > 0 && px0 - hx < apW && py0 + hy > 0 && py0 - hy < apH; // the pool and its haze reach this far: when none of it is on the glass, none of it is drawn
+  const px0 = bCX + bFF * B.tx / Math.max(B.tz, BL_ZN), py0 = bHZ - bFF * B.ty / Math.max(B.tz, BL_ZN); // where the aim passes through the city
+  // subtle wet-facade catch on the towers the beam sweeps across (no focused round pool or glowing eyeball)
+  const rp = bFF * (r0 + dist / (1 + EX) * BL_TA * 1.1) / Math.max(B.tz, BL_ZN), ry = rp * clamp(1.7 * -BL_GY / Math.max(B.tz, BL_ZN), BL_PF, 0.9), hx = rp * 2.4 + 12, hy = 2.4 * Math.max(0.3 * rp, ry) + 12;
+  const pool = B.tz > BL_ZN * 2 && px0 + hx > 0 && px0 - hx < apW && py0 + hy > 0 && py0 - hy < apH;
   const sil = B.sil;
-  if (pool) {
-    const rpe = Math.max(rp, 12), rye = ry * rpe / rp, pk = k * (0.55 + 0.45 * clamp(150 / B.rho, 0, 1)) * Math.pow(rp / rpe, 1.25); // far off the pool would be a few pixels across: there it is drawn as a wider patch and that much fainter (packed small it was a white dot at the end of the beam)
-    const sm = B.silB || B.silS, F2 = (c, a, m) => { c.save(); c.translate(px0, py0); c.scale(rpe * m, rye * m); c.globalAlpha = a; c.fillStyle = G.soft; c.fillRect(-1, -1, 2, 2); c.restore(); }; // the light's own fall-off, brightest where the beam stands, gone at its edge
-    F2(b, pk, 1);
-    b.globalCompositeOperation = "source-in"; blimpDS(b, B.cityB, sc); b.globalCompositeOperation = "lighter"; // the city's own picture inside the pool, hazed by the rain (and twice as bright, both made once): its tones and windows stay, so a wall is lit, not painted
-    F2(b, pk * 0.4, 1); // a light wet wash (not a flat fill: the picture carries the walls)
-    if (sil) { b.globalCompositeOperation = "destination-in"; blimpDS(b, sm, sc); }
-    // the faces toward the lamp catch the light: a thin rim on the edges that look at it (the near side of each tower, its roof), then a lit wall that is darker deeper in
-    if (sil && B.mc && BL_RIM > 0) {
-      let vx = lx - px0, vy = ly - py0; const vl = Math.hypot(vx, vy); if (vl < 1) { vx = 0.5; vy = -0.85; } else { vx /= vl; vy /= vl; }
-      const m = B.mc.getContext("2d"), w = B.mc.width, h = B.mc.height, dr = 2.3;
-      if (Math.abs(vx - B.rvx) + Math.abs(vy - B.rvy) > 0.05) { // the strip only turns with the direction of the lamp: made again once that has moved a little
-        const q = B.rs.getContext("2d"); B.rvx = vx; B.rvy = vy;
-        q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.globalAlpha = 1; q.clearRect(0, 0, w, h); q.drawImage(sm, 0, 0);
-        q.globalCompositeOperation = "destination-out"; q.drawImage(sm, -vx * dr * 1.3, -vy * dr * 1.3); // what is left: the strip of each shape that has open air on the lamp side
-        q.globalCompositeOperation = "source-in"; q.fillStyle = "rgb(226,236,255)"; q.fillRect(0, 0, w, h); q.globalCompositeOperation = "source-over";
-        const mm = B.mc.getContext("2d"); mm.setTransform(1, 0, 0, 1, 0, 0); mm.globalCompositeOperation = "source-over"; mm.globalAlpha = 1; mm.clearRect(0, 0, w, h); if (BL_FI) mm.filter = "blur(" + (1.8 * sc).toFixed(2) + "px)"; mm.drawImage(B.rs, 0, 0); mm.filter = "none"; // the rim is feathered, once: a hard roof edge in the pool would read as a thin white line
-        q.clearRect(0, 0, w, h); q.drawImage(B.mc, 0, 0);
-      }
-      m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-over"; m.globalAlpha = 1; m.clearRect(0, 0, w, h); m.drawImage(B.rs, 0, 0);
-      m.globalCompositeOperation = "destination-in"; m.setTransform(sc, 0, 0, sc, 0, 0); F2(m, 1, 0.8); m.setTransform(1, 0, 0, 1, 0, 0);
-      b.globalCompositeOperation = "lighter"; b.globalAlpha = BL_RIM * pk; b.setTransform(1, 0, 0, 1, 0, 0); b.drawImage(B.mc, 0, 0); b.setTransform(sc, 0, 0, sc, 0, 0); b.globalAlpha = 1;
-    }
-    b.globalCompositeOperation = "lighter"; // and a wide haze round the pool: the light dies out slowly in the wet air, not at an edge
-    b.save(); b.translate(px0, py0); b.scale(rpe * 3.2, rpe * 3.2 * Math.max(0.3, ry / rp)); b.globalAlpha = pk; b.fillStyle = G.haze; b.fillRect(-1, -1, 2, 2); b.restore();
-    b.save(); b.strokeStyle = "rgba(220,232,255," + (0.3 * pk).toFixed(3) + ")"; b.lineWidth = 1; b.lineCap = "round"; b.beginPath(); // the rain falling through it, in front of the walls
-    const nS = Math.round(70 * clamp(rp / 34, 0.08, 1) * clamp(rp / 34, 0.3, 1)); // as many streaks as there is pool for them: seventy in a patch a few pixels wide is solid white
-    for (let i = 0; i < nS; i++) { const ph = ((t * blSv[i] * 0.7 + blSp[i]) % 1), X = px0 + blSb[i] * rpe * 1.3 - 0.16 * ph * rye * 3, Y = py0 + (blSa[i] * 2 - 1) * rye * 1.6 - rye * 0.8 + ph * rye * 1.6, ln = clamp(bFF * 3.2 * blSl[i] / B.tz, 2, 16) * 0.8; b.moveTo(X, Y); b.lineTo(X - 0.16 * ln, Y - ln); }
-    b.stroke(); b.restore();
+  if (pool && sil) {
+    const rpe = Math.max(rp * 1.35, 20), rye = Math.max(ry * 1.35, rpe * 0.55), pk = k * 0.34 * (0.55 + 0.45 * clamp(150 / B.rho, 0, 1)) * Math.pow(rp / rpe, 0.85);
+    const sm = B.silB || B.silS;
+    b.save(); b.translate(px0, py0); b.scale(rpe, rye); b.globalAlpha = pk; b.fillStyle = G.soft; b.fillRect(-1, -1, 2, 2); b.restore();
+    b.globalCompositeOperation = "source-in"; blimpDS(b, B.cityB, sc);
+    b.globalCompositeOperation = "destination-in"; blimpDS(b, sm, sc);
+    b.globalCompositeOperation = "source-over";
   }
-  // the shaft, in its own layer so the city can stand in front of it: wider as it goes (the beam spreads), brightest at the lamp, thinning toward the ground
+  // the shaft, in its own layer so the city can stand in front of it: widens naturally all the way through the rain and fades smoothly out
   s.globalCompositeOperation = "lighter";
-  const gr = s.createLinearGradient(lx, ly, ex, ey), sh = k * (0.92 + 0.08 * Math.sin(t * 7.1)), nf = smooth01((B.rho - 45) / 15), hmx = 0.09 * apW; // close to the glass the far third of the shaft dies out (nf) and it never gets wider than a tenth of the window
-  const f3 = Math.min(1, ft + (1 - ft) * 0.5);
-  gr.addColorStop(0, "rgba(206,220,250," + (0.34 * sh).toFixed(3) + ")"); gr.addColorStop(ft * 0.5, "rgba(200,214,246," + (0.18 * sh * blMu(ft * 0.5, nf)).toFixed(3) + ")"); gr.addColorStop(ft, "rgba(196,210,240," + (0.1 * sh * blMu(ft, nf)).toFixed(3) + ")"); gr.addColorStop(f3, "rgba(190,204,236," + (0.045 * sh * blMu(f3, nf)).toFixed(3) + ")"); gr.addColorStop(1, "rgba(186,200,232,0)");
+  const gr = s.createLinearGradient(lx, ly, ex, ey), sh = k * (0.92 + 0.08 * Math.sin(t * 7.1)), hmx = 0.24 * apW;
+  gr.addColorStop(0, "rgba(206,220,250," + (0.28 * sh).toFixed(3) + ")");
+  gr.addColorStop(0.28, "rgba(200,214,246," + (0.16 * sh).toFixed(3) + ")");
+  gr.addColorStop(0.62, "rgba(194,208,240," + (0.075 * sh).toFixed(3) + ")");
+  gr.addColorStop(0.86, "rgba(188,202,234," + (0.025 * sh).toFixed(3) + ")");
+  gr.addColorStop(1, "rgba(186,200,232,0)");
   s.fillStyle = gr;
-  const KM = [1.6, 1.28, 0.74, 0.46, 1], KA = [0.12, 0.19, 0.31, 0.36, 0.42];
-  for (let pk = 0; pk < 5; pk++) { // five passes, wide and faint down to a narrow bright core, so the beam has no edge: it thins out to nothing at its sides (the last path is the shaft itself, the one the rain is clipped to)
+  const KM = [1.75, 1.48, 1.24, 0.80, 0.62, 0.45, 0.28, 1.0], KA = [0.055, 0.075, 0.10, 0.15, 0.17, 0.18, 0.19, 0.14];
+  for (let pk = 0; pk < KM.length; pk++) { // eight feathered passes (last is unit cone for rain clip) so wide near-window beams stay silky with zero banding
     const km = KM[pk];
     s.beginPath();
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < NS; i++) {
@@ -2584,30 +2564,30 @@ function blimpBeam(t) { // the searchlight: a shaft lit by the rain inside it, a
     s.closePath(); s.globalAlpha = KA[pk]; s.fill();
   }
   s.globalAlpha = 1;
-  // rain in the beam: every streak caught in it shows, falling through; a few hundred drops that are nowhere else
+  // rain in the beam: evenly distributed along the full shaft, thinning gently with distance
   s.save(); s.clip();
   s.lineCap = "round"; s.lineWidth = 1;
-  const dxr = -0.16, sK = clamp(al / 240, 0.25, 1), N = Math.round(blSa.length * sK), span = al * 0.55; // (a short shaft far off gets fewer streaks, and fainter: all of them in a few pixels made it a solid white line)
-  for (let pass = 0; pass < 2; pass++) { // streaks up to the ground, then fewer and fainter beyond it
-    s.strokeStyle = "rgba(236,244,255," + ((pass ? 0.26 : 0.62) * sh * (0.45 + 0.55 * sK)).toFixed(3) + ")"; s.beginPath();
+  const dxr = -0.16, sK = clamp(al / 260, 0.25, 1), N = Math.round(blSa.length * sK), span = al * 0.52;
+  for (let pass = 0; pass < 2; pass++) {
+    s.strokeStyle = "rgba(236,244,255," + ((pass ? 0.18 : 0.44) * sh * (0.45 + 0.55 * sK)).toFixed(3) + ")"; s.beginPath();
     for (let i = 0; i < N; i++) {
-      const f = blSa[i]; if ((f > ft) !== (pass === 1) || (pass && f > 0.93)) continue;
-      const qz = z0 + (z1 - z0) * f, hw = bFF * (r0 + (s0 + (s1 - s0) * f) * BL_TA) / qz, cx = lx + (ex - lx) * f + nx * hw * blSb[i] * 1.1, cy = ly + (ey - ly) * f + ny * hw * blSb[i] * 1.1;
-      const ph = ((t * blSv[i] * 0.55 + blSp[i]) % 1) - 0.5, ln = clamp(bFF * 3.2 * blSl[i] / qz, 2, 26), px = cx + dxr * ph * span, py = cy + ph * span;
+      const f = blSa[i]; if ((f > 0.55) !== (pass === 1) || f > 0.94) continue;
+      const qz = z0 + (z1 - z0) * f, hw = Math.min(hmx, bFF * (r0 + (s0 + (s1 - s0) * f) * BL_TA) / qz), cx = lx + (ex - lx) * f + nx * hw * blSb[i] * 1.05, cy = ly + (ey - ly) * f + ny * hw * blSb[i] * 1.05;
+      const ph = ((t * blSv[i] * 0.55 + blSp[i]) % 1) - 0.5, ln = clamp(bFF * 3.0 * blSl[i] / qz, 2, 22), px = cx + dxr * ph * span, py = cy + ph * span;
       s.moveTo(px, py); s.lineTo(px + dxr * ln, py - ln);
     }
     s.stroke();
   }
   s.restore();
-  // the city stands in front of the shaft where a tower rises beside it: its black cuts the shaft part of the way (the beam is still there in the rain, dimmer). Not when the beam is at the glass
+  // the city stands in front of the shaft where a tower rises beside it
   const cut = sil ? BL_CUT * 0.75 * clamp((B.rho - 40) / 70, 0, 1) : 0;
   if (cut > 0.01) { s.globalCompositeOperation = "destination-out"; s.globalAlpha = cut; blimpDS(s, B.silW || B.silB || B.silS, sc); s.globalAlpha = 1; s.globalCompositeOperation = "source-over"; }
   b.globalCompositeOperation = "lighter"; b.setTransform(1, 0, 0, 1, 0, 0); b.drawImage(B.tc, 0, 0); b.setTransform(sc, 0, 0, sc, 0, 0);
   // the lamp's own glow in the rain around it
   if (lx > -90 && lx < apW + 90 && ly > -90 && ly < apH + 60) {
-    const dxl = B.tx - B.lx, dyl = B.ty - B.ly, dzl = B.tz - B.lz, fc = smooth01((-(dxl * B.lx + dyl * B.ly + dzl * B.lz) / ((Math.hypot(dxl, dyl, dzl) || 1) * (Math.hypot(B.lx, B.ly, B.lz) || 1)) + 0.15) / 0.9); // how much the lamp looks at us: turned away, we see the lit rain round it, not the glare of its face
-    const gl = clamp(bFF * 34 / z0, 6, 140) * (0.34 + 0.46 * fc);
-    b.save(); b.translate(lx, ly); b.scale(gl, gl); b.globalAlpha = sh * (0.3 + 0.7 * fc); b.fillStyle = G.lamp; b.fillRect(-1, -1, 2, 2); b.restore();
+    const dxl = B.tx - B.lx, dyl = B.ty - B.ly, dzl = B.tz - B.lz, fc = smooth01((-(dxl * B.lx + dyl * B.ly + dzl * B.lz) / ((Math.hypot(dxl, dyl, dzl) || 1) * (Math.hypot(B.lx, B.ly, B.lz) || 1)) + 0.15) / 0.9);
+    const gl = clamp(bFF * 22 / z0, 5, 88) * (0.3 + 0.52 * fc);
+    b.save(); b.translate(lx, ly); b.scale(gl, gl); b.globalAlpha = sh * (0.24 + 0.54 * fc); b.fillStyle = G.lamp; b.fillRect(-1, -1, 2, 2); b.restore();
   }
 }
 // two lights on the ground far off in the city: each swings up through the rain from behind the skyline, finds the belly for a few seconds (the beam ends ON the hull, which shows its panels lit from below), loses it and goes out.
@@ -2627,8 +2607,8 @@ function blimpAim(q, u) { // ground light q: how bright it is, where it touches 
 }
 const BL_RIM = 0; // the lit edges of the towers in the pool: off (a bright edge is a bright line); the pool is only the beam's light dissolving into the haze and the walls
 const BL_PF = 0.4; // the least the pool is flattened to (a pool squashed thinner than this reads as a white line)
-const BL_KW = [1.8, 1, 0.45], BL_KA = [0.5, 0.7, 0.9];
-function blimpGround(t) { // the ground lights' shafts: climb out from behind the skyline through the rain to the belly. Drawn small, soft, into the beam layer
+const BL_KW = [1.8, 1, 0.45], BL_KA = [0.35, 0.50, 0.65];
+function blimpGround(t) { // the ground lights' shafts: climb out from behind the skyline through the rain, thinning as they reach the distant hull
   const B = BLIMP, { apW, apH } = L, bc = B.bc, sc = bc.sc, s = B.tc.getContext("2d"), a = B.gl;
   s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = "source-over"; s.globalAlpha = 1; s.clearRect(0, 0, bc.width, bc.height); s.setTransform(sc, 0, 0, sc, 0, 0);
   s.globalCompositeOperation = "lighter";
@@ -2638,18 +2618,18 @@ function blimpGround(t) { // the ground lights' shafts: climb out from behind th
     if (z1 < BL_ZN) { const k = (z0 - BL_ZN) / (z0 - z1); x1 = x0 + (x1 - x0) * k; y1 = y0 + (y1 - y0) * k; z1 = BL_ZN; }
     const lx = bCX + bFF * x0 / z0, ly = bHZ - bFF * y0 / z0, ex = bCX + bFF * x1 / z1, ey = bHZ - bFF * y1 / z1;
     let ax = ex - lx, ay = ey - ly; const al = Math.hypot(ax, ay) + 1e-3; ax /= al; ay /= al;
-    const nx = -ay, ny = ax, w0 = Math.max(0.5, bFF * 1.4 / z0), w1 = Math.min(0.035 * apW, Math.max(1.5, bFF * (1.4 + Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) * 0.006) / z1)); // never wider than a thirtieth of the window, even where it ends close to the glass
+    const nx = -ay, ny = ax, w0 = Math.max(0.5, bFF * 1.4 / z0), w1 = Math.min(0.035 * apW, Math.max(1.5, bFF * (1.4 + Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) * 0.006) / z1));
     const sh = on * (0.92 + 0.08 * Math.sin(t * 6.3 + q * 2.1)), hit = a[o + 3];
     const gr = s.createLinearGradient(lx, ly, ex, ey);
-    gr.addColorStop(0, "rgba(200,214,244," + (0.3 * sh).toFixed(3) + ")"); gr.addColorStop(0.6, "rgba(200,214,244," + (0.26 * sh).toFixed(3) + ")"); gr.addColorStop(0.85, "rgba(206,220,250," + ((0.14 + 0.2 * hit) * sh).toFixed(3) + ")"); gr.addColorStop(1, "rgba(206,220,250," + ((0.04 + 0.08 * hit) * sh).toFixed(3) + ")"); // the last of it fades into the hull's glow, no hard end
+    gr.addColorStop(0, "rgba(196,210,242," + (0.14 * sh).toFixed(3) + ")"); gr.addColorStop(0.55, "rgba(196,210,242," + (0.10 * sh).toFixed(3) + ")"); gr.addColorStop(0.86, "rgba(202,216,246," + ((0.05 + 0.045 * hit) * sh).toFixed(3) + ")"); gr.addColorStop(1, "rgba(202,216,246," + ((0.015 + 0.025 * hit) * sh).toFixed(3) + ")"); // thin and misty by the time it reaches the massive hull
     s.fillStyle = gr;
-    for (let q2 = 0; q2 < 3; q2++) { // stacked, each narrower: feathered sides, a brighter core
+    for (let q2 = 0; q2 < 3; q2++) { // stacked, each narrower: feathered sides, a softer core
       const kw = BL_KW[q2]; s.globalAlpha = BL_KA[q2];
       s.beginPath(); s.moveTo(lx + nx * w0 * kw, ly + ny * w0 * kw); s.lineTo(ex + nx * w1 * kw, ey + ny * w1 * kw); s.lineTo(ex - nx * w1 * kw, ey - ny * w1 * kw); s.lineTo(lx - nx * w0 * kw, ly - ny * w0 * kw); s.closePath(); s.fill();
     }
     s.globalAlpha = 1;
     s.save(); s.beginPath(); s.moveTo(lx + nx * w0, ly + ny * w0); s.lineTo(ex + nx * w1, ey + ny * w1); s.lineTo(ex - nx * w1, ey - ny * w1); s.lineTo(lx - nx * w0, ly - ny * w0); s.closePath(); s.clip();
-    s.strokeStyle = "rgba(236,244,255," + (0.5 * sh).toFixed(3) + ")"; s.lineWidth = 1; s.lineCap = "round"; s.beginPath(); // the rain it lights
+    s.strokeStyle = "rgba(232,240,255," + (0.24 * sh).toFixed(3) + ")"; s.lineWidth = 1; s.lineCap = "round"; s.beginPath(); // faint rain caught in the distant ground shaft
     for (let i = 0; i < 44; i++) {
       const f = blSa[i], hw = w0 + (w1 - w0) * f, cx = lx + (ex - lx) * f + nx * hw * blSb[i] * 0.9, cy = ly + (ey - ly) * f + ny * hw * blSb[i] * 0.9;
       const ph = ((t * blSv[i] * 0.55 + blSp[i]) % 1) - 0.5, ln = clamp(bFF * 3 * blSl[i] / (z0 + (z1 - z0) * f), 1.5, 14), px = cx - 0.16 * ph * al * 0.3, py = cy + ph * al * 0.3;
@@ -2695,9 +2675,9 @@ function drawBlimp(t, flashA) { // under the cloud, in front of the sky, behind 
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.clearRect(0, 0, w, h); c.setTransform(sc, 0, 0, sc, 0, 0);
     if (!BLG) blimpGrads(c);
     blimpHull(c, lit); blimpCables(c, t, lit); blimpCars(c, lit);
-    if (B.beamI > 0.02 && B.lz > BL_ZN) { // the searchlight's spill: it lights the belly near the lamp, soft, only where there is hull
-      const lx = bCX + bFF * B.lx / B.lz, ly = bHZ - bFF * B.ly / B.lz, r = clamp(bFF * 46 / B.lz, 20, 170);
-      c.save(); c.globalCompositeOperation = "source-atop"; c.globalAlpha = B.beamI; c.translate(lx, ly); c.scale(r, r); c.fillStyle = BLG.sp; c.fillRect(-1, -1, 2, 2); c.restore();
+    if (B.beamI > 0.02 && B.lz > BL_ZN) { // the searchlight's spill: soft faint catch right around the keel lamp
+      const lx = bCX + bFF * B.lx / B.lz, ly = bHZ - bFF * B.ly / B.lz, r = clamp(bFF * 28 / B.lz, 14, 90);
+      c.save(); c.globalCompositeOperation = "source-atop"; c.globalAlpha = 0.35 * B.beamI; c.translate(lx, ly); c.scale(r, r); c.fillStyle = BLG.sp; c.fillRect(-1, -1, 2, 2); c.restore();
     }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "destination-over"; c.globalAlpha = 0.3; // a soft fringe round the outline: copies of it laid behind, a pixel or two out
     c.drawImage(B.c, 0, 1.4); c.drawImage(B.c, 0, -1.4); c.drawImage(B.c, 1.4, 0.7); c.drawImage(B.c, -1.4, 0.7); c.globalAlpha = 0.16; c.drawImage(B.c, 0, 3); c.drawImage(B.c, 2.6, -1.5); c.drawImage(B.c, -2.6, -1.5); c.restore();
@@ -2792,8 +2772,8 @@ function blimpInRoom(t) { // the searchlight through the glass: the window's sha
     g.restore();
   }
 }
-// the light coming in: [when, how long, how strong, which way it swings, how low its edge passes]: a graze across the panel as it feels toward the shelter, the full pass across you, a last graze as it goes
-const BL_IN = [[70.8, 0.95, 0.62, 1, 0.3], [BL_UC, 2.1, 1, -1, 0], [86.4, 1.0, 0.5, -1, 0.4]];
+// the light coming in: only the genuine sweep straight across the shelter window at BL_UC (no early spoiler graze before it reaches you)
+const BL_IN = [[BL_UC, 2.1, 1, -1, 0]];
 function blimpDark(flashA) { return BLIMP.u < 0 ? 0 : 0.3 * BLIMP.dk * (1 - Math.min(1, (flashA || 0) * 2)); } // how much darker the room is as the hull blocks the sky (not in a lightning flash)
 function blimpShake(t) { // a 1-pixel tremble at the beat of the propellers, only while it is close
   const B = BLIMP, k = RM || B.u < 0 ? 0 : B.rumble * 0.9;
