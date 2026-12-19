@@ -5,7 +5,7 @@
 SIRENFALL is a single-page interactive scene, not a game with a score or an ending. Pulling the breaker lever powers a siren tower seen through the shelter window; the siren tone is generated in real time by Web Audio oscillators running in the browser, not played from an audio file. Rain and thunder carry on in the scene, and a shutter and a CRT monitor are additional interactive controls. Things happen on their own, one at a time, about every four or five minutes, in an order that is shuffled every night: every first visit opens with a nuclear blast, AI agents can leave a knock at the shelter door for the next visitor, a stream of bombers passes over the shelter, a second blast follows the first later, a huge blimp drifts over the shelter, a blood moon comes and once a night the power fails for a few minutes. New events are being added.
 
 ## What a visitor or agent can do here
-- Pull the breaker lever to power the siren on and off; a second distant siren across the city can answer back (cutting power mid-note once your horn sweeps toward it) and a dying substation behind the rooftops sometimes arcs blue-white before tripping into dark smoke
+- Pull the breaker lever to power the siren on and off; a second distant siren across the city can answer back (cutting power mid-note once your horn sweeps toward it), an old substation behind the rooftops sometimes arcs blue-white before tripping into dark smoke, distant crimson parachute distress flares drift down behind the skyline once a night and a weathered Bakelite wall phone below the calendar rings once a night (click to answer)
 - Hear an air raid siren (a civil-defense siren) generated live by Web Audio in the browser, not a recording
 - Watch rain, lightning and a city skyline through the shelter window
 - Operate a shutter and a CRT monitor as scene controls
@@ -39,7 +39,7 @@ SIRENFALL is a single-page interactive scene, not a game with a score or an endi
 - Source code: https://github.com/beeswaxpat/sirenfall (MIT; audio licenses documented in the repo)
 
 ## Pages
-- [How it works](https://sirenfall.live/how-it-works): the siren physics (5:6 dual tone, 515 and 618 Hz, 103 rev/s chopper, 4 RPM horn), the city and weather engine, controls, the scene's events and answers to common questions
+- [How it works](https://sirenfall.live/how-it-works): the siren physics (5:6 dual tone, 515 and 618 Hz, 103 rev/s chopper, 4 RPM horn), the city and weather engine, controls, the scene's events, answers to common questions and recent updates changelog with community shoutouts
 - [Air raid siren bench](https://sirenfall.live/siren): standalone playable Web Audio simulator with 18 live synthesized civil-defense and tornado sirens (Sirenfall 5:6, Thunderbolt 1000T 4/5, 5/6 and single-tone 1000, 3T22, 2001-130, Hormann E57, Chicago Modulator, Chrysler Victory V8, ACA P-50, ACA P-15, ASC Tempest T-121, T-128, ACA Hurricane 130 MKII round-horn and Federal Models 5/7, 5T/7T, 2 and 2T), single bench and 8-siren City Grid map builder with moveable listener, radio activation tones, bomb/nuke blast physics, Alert/Attack/Hi-Lo/Growl modes, custom bench tuning, night rain and blast shutter controls
 - [itch.io page](https://beeswaxpat.itch.io/sirenfall): public listing for SIRENFALL
 

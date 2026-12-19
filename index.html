@@ -4816,12 +4816,25 @@ function drawCity(t, amp, dt, flashA) {
       lx.fillStyle = mg; lx.fillRect(0, 0, apW, apH);
       g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(0.28, 0.24 * ANSW.beacon * (1 - 0.7 * HELL.k)); g.drawImage(lightC, 0, 0, apW, apH); g.restore();
     }
+    if (FLARES.glow > 0.02 && lightC && cloudLitC) {
+      const lx = lightC.getContext("2d"), fx = FLARES.cx * apW, fy = cy0 + chh * 0.86;
+      lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1; lx.clearRect(0, 0, lightC.width, lightC.height);
+      lx.setTransform(lightC.sc, 0, 0, lightC.sc, 0, 0);
+      lx.drawImage(cloudLitC, -oc, cy0, cw, chh); lx.drawImage(cloudLitC, cw - oc, cy0, cw, chh);
+      lx.globalCompositeOperation = "source-in"; lx.fillStyle = "rgb(255,74,64)"; lx.fillRect(0, 0, apW, apH);
+      lx.globalCompositeOperation = "destination-in";
+      const mg = lx.createRadialGradient(fx, fy, 0, fx, fy, apW * 0.36);
+      mg.addColorStop(0, "#fff"); mg.addColorStop(0.55, "rgba(255,255,255,0.48)"); mg.addColorStop(1, "rgba(255,255,255,0)");
+      lx.fillStyle = mg; lx.fillRect(0, 0, apW, apH);
+      g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(0.54, 0.48 * FLARES.glow * (1 - 0.72 * HELL.k)); g.drawImage(lightC, 0, 0, apW, apH); g.restore();
+    }
   }
 
   drawDayScud(t);
   drawBlast2(t); // the second blast, if there is one: light under the cloud, then the glow
   drawAnsweringSky(t);
   drawSurgeSky(t, dt);
+  drawFlaresSky(t, dt);
   // siren head on the mast: horn bell + rotor housing on a trunnion yoke
   const tw2 = anchors.tower, tx = tw2.x, tt = tw2.topY;
   const yaw = hornYaw(), sy = Math.sin(yaw), cy2 = Math.cos(yaw);
@@ -10135,6 +10148,838 @@ function stepCrtTease(t, dt) {
   }
 }
 
+/* ---------- SHELTER WALL PHONE (weathered Bakelite bunker phone; Variant 1 + extensible PHONE_VARIANTS array) ---------- */
+const PHONE = {
+  test: false, forceMode: "", at: -1, state: "idle", // idle | ringing | answered | deadcheck
+  u: 0, ringIdx: 0, ringActive: false, lift: 0, answered: false, done: false,
+  rect: null, stopAudio: null, variant: 0, clapperPh: 0
+};
+const FLARES = {
+  test: false, fixAt: -1, at: -1, u: -1, done: false, dur: 46,
+  items: [], smoke: [], glow: 0, cx: 0.34, c: null, popped: false
+};
+{
+  const lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(location.search), q = location.search;
+  const pm = lh ? q.match(/[?&]phone(?:=(ring|call|1|\d+(?:\.\d+)?))?(?=&|$)/i) : null;
+  const fm = lh ? q.match(/[?&]flares(?:=(\d+(?:\.\d+)?))?(?=&|$)/i) : null;
+  const atM = lh ? q.match(/[?&]at=(\d+(?:\.\d+)?)/) : null;
+  const suppressForTest = () => {
+    BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; RAID.at = -1; BLIMP.at = -1; BLAST2.on = false;
+    BLOOD.on = false; BEFORE.at = -1; HALL.at = -1; RECON.at = -1;
+    STORY.blackout = STORY.fastDark; if (!STORY.fast) { STORY.knock = false; STORY.card = false; }
+  };
+  if (pm) {
+    PHONE.test = true; suppressForTest();
+    const pv = (pm[1] || "1").toLowerCase();
+    if (pv === "ring" || pv === "call") { PHONE.forceMode = pv; PHONE.at = 0.05; }
+    else PHONE.at = pv === "1" ? 1.2 : +pv;
+  } else if (NIGHT.on) {
+    PHONE.at = 165 + Math.random() * 110; // rings once per night during a quiet rain gap (~2:45-4:35)
+  }
+  if (fm) {
+    FLARES.test = true; suppressForTest();
+    FLARES.at = fm[1] ? (+fm[1] === 1 ? 1.2 : +fm[1]) : 1.2;
+    if (atM) FLARES.fixAt = +atM[1];
+  } else if (NIGHT.on) {
+    FLARES.at = 320 + Math.random() * 210; // once per night during dark quiet stretch (~5:20-8:50)
+  }
+}
+
+function phoneMakeLineBus(ac, durSec) {
+  // Authentic narrowband 340-3050 Hz carbon-mic telephone DSP chain with warm asymmetric saturation + shelter room tail
+  const inp = ac.createGain();
+  const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 340; hp.Q.value = 0.85;
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3050; lp.Q.value = 0.9;
+  const pk = ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 1380; pk.Q.value = 1.6; pk.gain.value = 6.5;
+  const ws = ac.createWaveShaper();
+  const wn = 512, wc = new Float32Array(wn);
+  for (let i = 0; i < wn; i++) { const x = (i * 2) / wn - 1; wc[i] = Math.tanh((x + 0.08 * x * x) * 2.9); }
+  ws.curve = wc;
+  const out = ac.createGain(); out.gain.value = 0.62;
+  const pan = new StereoPannerNode(ac, { pan: 0.36 }); // phone hangs on the right concrete wall
+  inp.connect(hp); hp.connect(lp); lp.connect(pk); pk.connect(ws); ws.connect(out); out.connect(pan); pan.connect(N.ambE);
+
+  // Continuous dusty open-line carbon hiss + faint 60 Hz telephone line hum
+  const live = [];
+  const t0 = ac.currentTime;
+  const nb = ac.createBuffer(1, Math.floor(ac.sampleRate * Math.min(14, durSec + 0.5)), ac.sampleRate);
+  const nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (Math.random() < 0.002 ? 2.4 : 0.75);
+  const hiss = ac.createBufferSource(); hiss.buffer = nb; hiss.loop = true;
+  const hg = ac.createGain(); hg.gain.value = 0.052;
+  hiss.connect(hg); hg.connect(inp); hiss.start(t0); live.push(hiss);
+
+  const hum = ac.createOscillator(); hum.type = "sine"; hum.frequency.value = 60;
+  const humG = ac.createGain(); humG.gain.value = 0.026;
+  hum.connect(humG); humG.connect(out); hum.start(t0); live.push(hum);
+
+  return {
+    inp, out, live,
+    stop() {
+      for (const n of live) { try { n.stop(); } catch (e) {} }
+      try { out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.02); } catch (e) {}
+      setTimeout(() => { try { pan.disconnect(); out.disconnect(); inp.disconnect(); } catch (e) {} }, 180);
+    }
+  };
+}
+
+function playPhoneHandsetClack(liftUp) {
+  if (!built || !ctx || !N.ambE) return;
+  const ac = ctx, t0 = ac.currentTime + 0.005;
+  const pan = new StereoPannerNode(ac, { pan: 0.36 });
+  pan.connect(N.ambE);
+  // Hollow heavy Bakelite body thud
+  const body = ac.createOscillator(); body.type = "triangle";
+  body.frequency.setValueAtTime(liftUp ? 235 : 185, t0);
+  body.frequency.exponentialRampToValueAtTime(liftUp ? 115 : 76, t0 + 0.065);
+  const bg = ac.createGain();
+  bg.gain.setValueAtTime(0.0001, t0);
+  bg.gain.exponentialRampToValueAtTime(liftUp ? 0.24 : 0.34, t0 + 0.006);
+  bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
+  body.connect(bg); bg.connect(pan); body.start(t0); body.stop(t0 + 0.09);
+  // Crisp mechanical cradle switch snap
+  const nb = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.045), ac.sampleRate);
+  const nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.008));
+  const ns = ac.createBufferSource(); ns.buffer = nb;
+  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = liftUp ? 2100 : 1550; bp.Q.value = 1.8;
+  const ng = ac.createGain(); ng.gain.value = liftUp ? 0.32 : 0.42;
+  ns.connect(bp); bp.connect(ng); ng.connect(pan); ns.start(t0 + (liftUp ? 0.012 : 0.004));
+  setTimeout(() => { try { pan.disconnect(); } catch (e) {} }, 260);
+}
+
+function playPhoneBellBurst() {
+  // Cold War dual-gong brass telephone bell driven by 20 Hz mechanical clapper inside concrete shelter
+  if (!built || !ctx || !N.ambE) return () => {};
+  const ac = ctx, t0 = ac.currentTime + 0.02, dur = 1.92;
+  const master = ac.createGain(); master.gain.value = 0.28;
+  const pan = new StereoPannerNode(ac, { pan: 0.38 });
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5400;
+  master.connect(lp); lp.connect(pan); pan.connect(N.ambE);
+
+  const live = [];
+  // Two slightly detuned brass gongs excited by a 20 Hz square/sine clapper envelope
+  const modes = [
+    [1046, 0.34], [2795, 0.22], [4110, 0.10],
+    [1138, 0.30], [3042, 0.19], [4490, 0.08]
+  ];
+  const bellBus = ac.createGain(); bellBus.gain.value = 0.0001;
+  // 20 Hz mechanical hammer modulation
+  const pulses = Math.floor(dur * 20);
+  for (let i = 0; i < pulses; i++) {
+    const pt = t0 + i * 0.05;
+    bellBus.gain.setValueAtTime(0.18, pt);
+    bellBus.gain.linearRampToValueAtTime(1.0, pt + 0.008);
+    bellBus.gain.exponentialRampToValueAtTime(0.24, pt + 0.048);
+  }
+  bellBus.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.28);
+  bellBus.connect(master);
+
+  for (const [freq, amp] of modes) {
+    const o = ac.createOscillator(); o.type = "sine"; o.frequency.value = freq;
+    const og = ac.createGain(); og.gain.value = amp;
+    o.connect(og); og.connect(bellBus);
+    o.start(t0); o.stop(t0 + dur + 0.32); live.push(o);
+  }
+  // Tiny metallic clapper rattle transient
+  const nb = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+  const nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) {
+    const ph = ((i / ac.sampleRate) * 20) % 1;
+    nd[i] = (Math.random() * 2 - 1) * (ph < 0.14 ? 1 : 0.05);
+  }
+  const ns = ac.createBufferSource(); ns.buffer = nb;
+  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3400; bp.Q.value = 2.6;
+  const ng = ac.createGain(); ng.gain.value = 0.14;
+  ns.connect(bp); bp.connect(ng); ng.connect(master); ns.start(t0); live.push(ns);
+
+  const tidy = setTimeout(() => { try { pan.disconnect(); master.disconnect(); } catch (e) {} }, (dur + 0.6) * 1000);
+  return () => {
+    clearTimeout(tidy);
+    for (const n of live) { try { n.stop(); } catch (e) {} }
+    try { master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.015); } catch (e) {}
+    setTimeout(() => { try { pan.disconnect(); master.disconnect(); } catch (e) {} }, 120);
+  };
+}
+
+function playPhoneDeadLine(durSec) {
+  if (!built || !ctx || !N.ambE) return () => {};
+  const ac = ctx, t0 = ac.currentTime + 0.06, dur = durSec || 1.9;
+  const bus = phoneMakeLineBus(ac, dur);
+  // Cold North American 350 + 440 Hz distant dead/open dial hum
+  for (const f of [350, 440]) {
+    const o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f;
+    const og = ac.createGain();
+    og.gain.setValueAtTime(0.0001, t0);
+    og.gain.linearRampToValueAtTime(0.055, t0 + 0.06);
+    og.gain.setValueAtTime(0.055, t0 + dur - 0.12);
+    og.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(og); og.connect(bus.inp); o.start(t0); o.stop(t0 + dur + 0.05); bus.live.push(o);
+  }
+  return () => bus.stop();
+}
+
+// Extensible variant registry: Variant 1 ("Open Line — Distant Siren + Giant Horn + Hangup") live now; slots 2-5 drop straight in here
+const PHONE_VARIANTS = [
+  {
+    id: "giant-open-line",
+    dur: 12.1,
+    play() {
+      if (!built || !ctx || !N.ambE) return () => {};
+      const ac = ctx, t0 = ac.currentTime + 0.05;
+      const bus = phoneMakeLineBus(ac, 12.2);
+
+      // 1. Wet distant open-window wind/rain room tone on the far end (0.0 - 10.3s)
+      const wb = ac.createBuffer(1, Math.floor(ac.sampleRate * 10.6), ac.sampleRate);
+      const wd = wb.getChannelData(0);
+      for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
+      const ws = ac.createBufferSource(); ws.buffer = wb;
+      const wbp = ac.createBiquadFilter(); wbp.type = "bandpass"; wbp.frequency.value = 780; wbp.Q.value = 0.7;
+      const wg = ac.createGain();
+      wg.gain.setValueAtTime(0.0001, t0);
+      wg.gain.linearRampToValueAtTime(0.11, t0 + 0.45);
+      wg.gain.setValueAtTime(0.11, t0 + 10.22);
+      wg.gain.exponentialRampToValueAtTime(0.0001, t0 + 10.32);
+      ws.connect(wbp); wbp.connect(wg); wg.connect(bus.inp);
+      ws.start(t0); ws.stop(t0 + 10.4); bus.live.push(ws);
+
+      // 2. Scariest far-off minor-third civil-defense siren bleed (1.4 - 9.8s, eerie & restrained, never overpowering)
+      const sirG = ac.createGain();
+      sirG.gain.setValueAtTime(0.0001, t0 + 1.3);
+      sirG.gain.exponentialRampToValueAtTime(0.088, t0 + 3.4);
+      sirG.gain.linearRampToValueAtTime(0.052, t0 + 5.6);
+      sirG.gain.linearRampToValueAtTime(0.092, t0 + 7.4);
+      sirG.gain.exponentialRampToValueAtTime(0.0001, t0 + 10.28);
+      const sirLp = ac.createBiquadFilter(); sirLp.type = "lowpass"; sirLp.frequency.value = 1180;
+      sirLp.connect(sirG); sirG.connect(bus.inp);
+      const sLfo = ac.createOscillator(); sLfo.type = "sine"; sLfo.frequency.value = 0.26;
+      const sLfoG = ac.createGain(); sLfoG.gain.value = 0.025;
+      sLfo.connect(sLfoG); sLfoG.connect(sirG.gain);
+      sLfo.start(t0 + 1.3); sLfo.stop(t0 + 10.3); bus.live.push(sLfo);
+      for (const [fA, fB, amp] of [[372, 356, 0.56], [446, 427, 0.44], [744, 712, 0.18]]) {
+        const o = ac.createOscillator(); o.type = "sawtooth";
+        o.frequency.setValueAtTime(fA * 0.94, t0 + 1.3);
+        o.frequency.linearRampToValueAtTime(fA, t0 + 3.2);
+        o.frequency.linearRampToValueAtTime(fB, t0 + 7.2);
+        o.frequency.linearRampToValueAtTime(fA * 0.91, t0 + 10.25);
+        const og = ac.createGain(); og.gain.value = amp;
+        o.connect(og); og.connect(sirLp);
+        o.start(t0 + 1.3); o.stop(t0 + 10.3); bus.live.push(o);
+      }
+
+      // 3. The Giant's War-of-the-Worlds tritone Demon Horn tearing through the far-end microphone (6.4 - 10.25s)
+      const h0 = t0 + 6.4, hDur = 3.85;
+      const hOut = ac.createGain();
+      hOut.gain.setValueAtTime(0.0001, h0);
+      hOut.gain.exponentialRampToValueAtTime(0.58, h0 + 0.36);
+      hOut.gain.setValueAtTime(0.64, h0 + 2.45);
+      hOut.gain.exponentialRampToValueAtTime(0.0001, h0 + hDur);
+      const hDist = ac.createWaveShaper();
+      const hn = 512, hc = new Float32Array(hn);
+      for (let i = 0; i < hn; i++) hc[i] = Math.tanh(((i * 2) / hn - 1) * 4.2);
+      hDist.curve = hc;
+      const hLp = ac.createBiquadFilter(); hLp.type = "lowpass"; hLp.Q.value = 2.6;
+      hLp.frequency.setValueAtTime(420, h0);
+      hLp.frequency.exponentialRampToValueAtTime(1650, h0 + 0.55);
+      hLp.frequency.exponentialRampToValueAtTime(520, h0 + hDur);
+      // Same iconic tritone chord as playDemonHorn, pitched cleanly so its brass overtones rattle the carbon mic
+      for (const [fStart, type, amp, fEnd] of [
+        [55.0, "sawtooth", 0.58, 48.8], [55.7, "sawtooth", 0.48, 49.4],
+        [77.8, "sawtooth", 0.32, 70.0], [110.2, "square", 0.24, 97.5], [155.6, "sawtooth", 0.18, 139.0]
+      ]) {
+        const o = ac.createOscillator(), og = ac.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(fStart * 1.03, h0);
+        o.frequency.linearRampToValueAtTime(fStart, h0 + 0.48);
+        o.frequency.exponentialRampToValueAtTime(fEnd, h0 + hDur);
+        og.gain.value = amp; o.connect(og); og.connect(hDist);
+        o.start(h0); o.stop(h0 + hDur + 0.08); bus.live.push(o);
+      }
+      // Overdriven phone microphone rattle breath noise
+      const rb = ac.createBuffer(1, Math.floor(ac.sampleRate * hDur), ac.sampleRate);
+      const rd = rb.getChannelData(0);
+      for (let i = 0; i < rd.length; i++) rd[i] = Math.random() * 2 - 1;
+      const rs = ac.createBufferSource(); rs.buffer = rb;
+      const rbp = ac.createBiquadFilter(); rbp.type = "bandpass"; rbp.frequency.value = 680; rbp.Q.value = 1.6;
+      const rg = ac.createGain(); rg.gain.value = 0.28;
+      rs.connect(rbp); rbp.connect(rg); rg.connect(hDist); rs.start(h0); rs.stop(h0 + hDur); bus.live.push(rs);
+      hDist.connect(hLp); hLp.connect(hOut); hOut.connect(bus.inp);
+
+      // 4. Remote static pop + hard hang-up click at 10.30s + 1.6s cold dead dial tone (10.42 - 12.0s)
+      const c0 = t0 + 10.28;
+      const cb = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.10), ac.sampleRate);
+      const cd = cb.getChannelData(0);
+      for (let i = 0; i < cd.length; i++) cd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.018));
+      const cs = ac.createBufferSource(); cs.buffer = cb;
+      const cg = ac.createGain(); cg.gain.value = 0.9;
+      cs.connect(cg); cg.connect(bus.inp); cs.start(c0); bus.live.push(cs);
+
+      const d0 = t0 + 10.45, dDur = 1.55;
+      for (const df of [350, 440]) {
+        const o = ac.createOscillator(); o.type = "sine"; o.frequency.value = df;
+        const og = ac.createGain();
+        og.gain.setValueAtTime(0.0001, d0);
+        og.gain.linearRampToValueAtTime(0.062, d0 + 0.04);
+        og.gain.setValueAtTime(0.062, d0 + dDur - 0.08);
+        og.gain.exponentialRampToValueAtTime(0.0001, d0 + dDur);
+        o.connect(og); og.connect(bus.inp); o.start(d0); o.stop(d0 + dDur + 0.04); bus.live.push(o);
+      }
+
+      return () => bus.stop();
+    }
+  }
+];
+
+function stopPhoneAudio() {
+  if (PHONE.stopAudio) { try { PHONE.stopAudio(); } catch (e) {} PHONE.stopAudio = null; }
+}
+function clickWallPhone() {
+  if (!built || SLEEP.on || SLEEP.want) return;
+  if (PHONE.state === "ringing") {
+    stopPhoneAudio();
+    PHONE.state = "answered";
+    PHONE.u = 0;
+    PHONE.ringActive = false;
+    PHONE.answered = true;
+    PHONE.done = true;
+    playPhoneHandsetClack(true);
+    const v = PHONE_VARIANTS[PHONE.variant % PHONE_VARIANTS.length];
+    PHONE.stopAudio = v.play();
+    return;
+  }
+  if (PHONE.state === "answered" || PHONE.state === "deadcheck") {
+    stopPhoneAudio();
+    PHONE.state = "idle";
+    PHONE.u = 0;
+    playPhoneHandsetClack(false);
+    return;
+  }
+  // Idle phone is always physically interactive: lift briefly for dead dial tone + click back down
+  PHONE.state = "deadcheck";
+  PHONE.u = 0;
+  playPhoneHandsetClack(true);
+  PHONE.stopAudio = STORY.deadT >= 0 ? null : playPhoneDeadLine(1.95);
+}
+
+function stepPhone(t, dt) {
+  const P = PHONE, st = STORY;
+  if (SLEEP.on || SLEEP.want) {
+    if (P.state !== "idle") { stopPhoneAudio(); P.state = "idle"; P.ringActive = false; }
+    P.lift += (0 - P.lift) * Math.min(1, dt * 8);
+    return;
+  }
+  if (P.forceMode === "ring") {
+    P.state = "ringing"; P.ringActive = true; P.lift = 0; P.clapperPh += dt * 125; return;
+  }
+  if (P.forceMode === "call") {
+    P.state = "answered"; P.ringActive = false; P.lift = 1; P.answered = true; return;
+  }
+
+  // Smooth handset lift animation (off cradle when answered/deadcheck, back on forks when idle/ringing)
+  const liftT = (P.state === "answered" || P.state === "deadcheck") ? 1 : 0;
+  P.lift = RM ? liftT : P.lift + (liftT - P.lift) * Math.min(1, dt * 10);
+
+  if (P.state === "idle") {
+    if (!P.done && P.at >= 0 && built && ctx && ctx.state === "running" && document.visibilityState === "visible" && st.clk >= P.at) {
+      if (!rotShown && st.boT < 0 && st.deadT < 0 && NIGHT.upT < 0) {
+        const busy = !P.test && (blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || RAID.u >= 0 || BLIMP.u >= 0 || HALL.u >= 0 || (st.knocked >= 0 && t - st.knocked < 14) || surgeBusy());
+        if (!busy) {
+          P.state = "ringing"; P.u = 0; P.ringIdx = 0; P.ringActive = true;
+          P.stopAudio = playPhoneBellBurst();
+        }
+      }
+    }
+    return;
+  }
+
+  P.u += Math.min(dt, 0.1);
+  if (P.state === "ringing") {
+    if (st.deadT >= 0 || HELL.k > 0.15) { stopPhoneAudio(); P.state = "idle"; P.ringActive = false; P.done = true; return; }
+    const cycle = 5.1, pos = P.u % cycle, idx = Math.floor(P.u / cycle);
+    if (idx >= 3) {
+      stopPhoneAudio(); P.state = "idle"; P.ringActive = false; P.done = true; return;
+    }
+    if (idx !== P.ringIdx) {
+      P.ringIdx = idx;
+      stopPhoneAudio();
+      P.stopAudio = playPhoneBellBurst();
+    }
+    P.ringActive = pos < 1.96;
+    if (P.ringActive) P.clapperPh += dt * 125;
+  } else if (P.state === "answered") {
+    const v = PHONE_VARIANTS[P.variant % PHONE_VARIANTS.length];
+    if (P.u >= v.dur) {
+      stopPhoneAudio(); P.state = "idle"; P.u = 0; playPhoneHandsetClack(false);
+    }
+  } else if (P.state === "deadcheck") {
+    if (P.u >= 2.15) {
+      stopPhoneAudio(); P.state = "idle"; P.u = 0; playPhoneHandsetClack(false);
+    }
+  }
+}
+
+function phoneGeom() {
+  if (!L) return null;
+  const rx0 = L.apX + L.apW, rw = W - rx0;
+  if (rw < 54) return null;
+  const calBot = L.cal ? (L.cal.y + L.cal.h) : H * 0.56;
+  const short = H < 520;
+  const bw = short ? clamp(rw * 0.36, 26, 40) : clamp(rw * 0.44, 34, 62);
+  const bh = bw * 1.32;
+  const cx = rx0 + rw * 0.50;
+  // On desktop sit cleanly below 7-row log slip (82px); on short mobile landscape log slip caps to 4 rows (44px)
+  const minY = calBot + (short ? 64 : 114);
+  const maxY = H - bh - (short ? 12 : 24);
+  const by = clamp(Math.max(minY, H * 0.76), minY, Math.max(minY, maxY));
+  if (by + bh > H - 4) return null;
+  return { x: cx - bw / 2, y: by, w: bw, h: bh, cx };
+}
+
+function drawWallPhone(t, dt) {
+  PHONE.rect = null;
+  const pg = phoneGeom();
+  if (!pg) return;
+  const { x, y, w, h, cx } = pg;
+  PHONE.rect = { x: x - w * 0.24, y: y - h * 0.22, w: w * 1.48, h: h * 1.45 };
+
+  const vis = clamp(0.16 + 0.84 * Math.min(1, pwrLvl) * (0.34 + 0.66 * lampDim), 0.14, 1);
+  const hov = hover === "phone" && !MEM.open && !LEAN.on && !GLASS.on;
+  const ringing = PHONE.state === "ringing" && PHONE.ringActive;
+  const lift = PHONE.lift || 0;
+  const jx = (ringing && !RM) ? Math.sin(PHONE.clapperPh * 1.1) * 1.45 : 0;
+  const jy = (ringing && !RM) ? Math.cos(PHONE.clapperPh * 1.7) * 0.85 : 0;
+
+  g.save();
+  g.globalAlpha = clamp(vis + (hov ? 0.12 : 0) + (ringing ? 0.16 : 0), 0.14, 1);
+
+  // 1. Armored vertical steel wall conduit running down to baseboard
+  const cw = Math.max(2.2, w * 0.068);
+  const cGrad = g.createLinearGradient(cx - cw, 0, cx + cw, 0);
+  cGrad.addColorStop(0, "#0b0c0e"); cGrad.addColorStop(0.45, "#282c32"); cGrad.addColorStop(1, "#090a0c");
+  g.fillStyle = cGrad;
+  g.fillRect(cx - cw / 2, y + h, cw, Math.max(0, H - (y + h)));
+  // Conduit wall clamp bracket
+  g.fillStyle = "#1d2026";
+  g.fillRect(cx - cw * 1.25, y + h + Math.min(22, (H - y - h) * 0.35), cw * 2.5, Math.max(3, w * 0.065));
+
+  // 2. Deep cast concrete wall shadow behind phone housing
+  g.fillStyle = "rgba(0,0,0,0.52)";
+  roundRect(g, x + 3.5, y + 5, w, h, w * 0.13); g.fill();
+
+  // 3. Exposed twin tarnished brass bell gongs underneath the housing + vibrating steel clapper
+  const bellR = w * 0.215, bellY = y + h - bellR * 0.28;
+  for (const dir of [-1, 1]) {
+    const bx = cx + dir * w * 0.255;
+    const bg = g.createRadialGradient(bx - bellR * 0.28, bellY - bellR * 0.25, bellR * 0.1, bx, bellY, bellR);
+    bg.addColorStop(0, ringing ? "#9e834e" : "#78643c");
+    bg.addColorStop(0.55, "#463922");
+    bg.addColorStop(1, "#1a150d");
+    g.fillStyle = bg;
+    g.beginPath(); g.arc(bx, bellY, bellR, 0, 7); g.fill();
+    g.strokeStyle = "rgba(0,0,0,0.65)"; g.lineWidth = 0.9; g.stroke();
+    // Tiny brass gong dome rivet
+    g.fillStyle = "rgba(218,192,138,0.45)";
+    g.beginPath(); g.arc(bx, bellY, Math.max(1, bellR * 0.18), 0, 7); g.fill();
+  }
+  // Steel hammer clapper between the two gongs
+  const clapX = cx + (ringing && !RM ? Math.sin(PHONE.clapperPh) * w * 0.08 : 0);
+  g.strokeStyle = "#6c727e"; g.lineWidth = Math.max(1.2, w * 0.035);
+  g.beginPath(); g.moveTo(cx, bellY - bellR * 0.7); g.lineTo(clapX, bellY + bellR * 0.42); g.stroke();
+  g.fillStyle = "#8d94a2"; g.beginPath(); g.arc(clapX, bellY + bellR * 0.46, Math.max(1.6, w * 0.048), 0, 7); g.fill();
+
+  // Subtle acoustic ring waves around bells when actively ringing
+  if (ringing && !RM) {
+    const rp = (t * 2.8) % 1;
+    for (let k = 0; k < 2; k++) {
+      const u = (rp + k * 0.5) % 1;
+      const ra = (1 - u) * 0.36;
+      g.strokeStyle = "rgba(226,162,108," + ra.toFixed(3) + ")";
+      g.lineWidth = 1.2;
+      g.beginPath(); g.arc(cx, y + h * 0.22, w * (0.65 + u * 0.75), -Math.PI * 0.85, -Math.PI * 0.15); g.stroke();
+    }
+  }
+
+  // 4. Heavy Cold War dark Bakelite wall box housing
+  const boxG = g.createLinearGradient(x, y, x + w, y + h);
+  boxG.addColorStop(0, hov ? "#2b2f36" : "#22252b");
+  boxG.addColorStop(0.35, "#15171b");
+  boxG.addColorStop(1, "#0a0b0e");
+  g.fillStyle = boxG;
+  roundRect(g, x, y, w, h * 0.90, w * 0.13); g.fill();
+  // Specular Bakelite top rim & subtle edge bevel
+  g.strokeStyle = hov ? "rgba(226,204,170,0.44)" : "rgba(182,190,204,0.16)";
+  g.lineWidth = hov ? 1.2 : 0.9;
+  roundRect(g, x + 0.5, y + 0.5, w - 1, h * 0.90 - 1, w * 0.13); g.stroke();
+  // Recessed center faceplate panel
+  g.fillStyle = "rgba(0,0,0,0.34)";
+  roundRect(g, x + w * 0.11, y + h * 0.14, w * 0.78, h * 0.68, w * 0.08); g.fill();
+
+  // 5. Recessed vintage rotary dial wheel (10 dark finger holes + weathered cream center card + tarnished brass finger stop)
+  const dialR = w * 0.285, dialY = y + h * 0.51;
+  const dGrad = g.createRadialGradient(cx - dialR * 0.25, dialY - dialR * 0.25, 1, cx, dialY, dialR);
+  dGrad.addColorStop(0, "#292d34"); dGrad.addColorStop(1, "#0d0e11");
+  g.fillStyle = dGrad;
+  g.beginPath(); g.arc(cx, dialY, dialR, 0, 7); g.fill();
+  g.strokeStyle = "rgba(180,186,198,0.22)"; g.lineWidth = 0.85; g.stroke();
+  // Center weathered number card
+  g.fillStyle = "rgba(164,152,128,0.44)";
+  g.beginPath(); g.arc(cx, dialY, dialR * 0.42, 0, 7); g.fill();
+  // 10 rotary finger holes
+  g.fillStyle = "rgba(202,192,172,0.30)";
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI * 0.88 + i * 0.46;
+    g.beginPath(); g.arc(cx + Math.cos(a) * dialR * 0.70, dialY + Math.sin(a) * dialR * 0.70, Math.max(0.95, dialR * 0.125), 0, 7); g.fill();
+  }
+  // Brass finger stop
+  g.strokeStyle = "rgba(182,152,96,0.68)"; g.lineWidth = Math.max(1.1, w * 0.032);
+  g.beginPath(); g.moveTo(cx + dialR * 0.55, dialY + dialR * 0.36); g.lineTo(cx + dialR * 0.96, dialY + dialR * 0.52); g.stroke();
+
+  // 6. Recessed top-corner glass ringer/line jewel lamp
+  const jx0 = x + w * 0.80, jy0 = y + h * 0.19, jr = Math.max(1.8, w * 0.055);
+  const pulse = ringing ? (0.55 + 0.45 * Math.sin(t * 16)) : (PHONE.state === "answered" ? 0.82 : 0);
+  if (pulse > 0.02) {
+    const jCol = PHONE.state === "answered" ? "158,210,148" : "255,96,64";
+    softBlob(g, jx0, jy0, jr * 6.2, jCol, 0.44 * pulse, 1);
+    g.fillStyle = PHONE.state === "answered" ? "#b4e8a8" : "#ff8862";
+  } else {
+    g.fillStyle = "#2b1614";
+  }
+  g.beginPath(); g.arc(jx0, jy0, jr, 0, 7); g.fill();
+  g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 0.7; g.stroke();
+
+  // 7. Twin steel cradle fork brackets on top of the wall box
+  g.fillStyle = "#3c414b";
+  for (const dir of [-1, 1]) {
+    const fx = cx + dir * w * 0.30;
+    g.fillRect(fx - w * 0.055, y - h * 0.09, w * 0.11, h * 0.12);
+    // Tiny plunger pin popping up when handset is lifted!
+    if (lift > 0.1) {
+      g.fillStyle = "#686f7c";
+      g.fillRect(fx - w * 0.025, y - h * (0.09 + 0.05 * lift), w * 0.05, h * 0.05 * lift);
+      g.fillStyle = "#3c414b";
+    }
+  }
+
+  // 8. Coiled black helical cord from bottom-left of box to lifted or resting handset earpiece
+  const handCx = cx + jx - lift * w * 0.78;
+  const handCy = y - h * 0.06 + jy + lift * h * 0.24;
+  const handRot = -lift * 1.18 + (ringing && !RM ? Math.sin(PHONE.clapperPh * 0.9) * 0.05 : 0);
+  const cordX0 = x + w * 0.14, cordY0 = y + h * 0.76;
+  const cordX1 = handCx - Math.cos(handRot) * w * 0.56, cordY1 = handCy - Math.sin(handRot) * w * 0.56 + h * 0.08;
+  const droopX = Math.min(cordX0, cordX1) - w * (0.28 - 0.08 * lift);
+  const droopY = Math.max(cordY0, cordY1) + h * (0.34 - 0.16 * lift);
+  g.strokeStyle = "#16181c"; g.lineWidth = Math.max(1.8, w * 0.055); g.lineCap = "round";
+  g.beginPath(); g.moveTo(cordX0, cordY0); g.quadraticCurveTo(droopX, droopY, cordX1, cordY1); g.stroke();
+  // Subtle helical coil specular ribs along the cord
+  g.strokeStyle = "rgba(128,136,148,0.22)"; g.lineWidth = Math.max(0.8, w * 0.024); g.setLineDash([2.2, 2.6]);
+  g.beginPath(); g.moveTo(cordX0, cordY0); g.quadraticCurveTo(droopX, droopY, cordX1, cordY1); g.stroke();
+  g.setLineDash([]);
+
+  // 9. Sculpted heavy Bakelite handset (horizontal across cradle forks when resting, lifted & tilted when answered)
+  g.save();
+  g.translate(handCx, handCy);
+  g.rotate(handRot);
+  const hsW = w * 1.24, cupR = w * 0.195;
+  // Shadow under handset
+  g.fillStyle = "rgba(0,0,0,0.48)";
+  g.beginPath();
+  g.moveTo(-hsW * 0.46, 3); g.quadraticCurveTo(0, -cupR * 0.95 + 3, hsW * 0.46, 3);
+  g.lineTo(hsW * 0.46, cupR * 0.8 + 3); g.quadraticCurveTo(0, -cupR * 0.12 + 3, -hsW * 0.46, cupR * 0.8 + 3);
+  g.closePath(); g.fill();
+  // Contoured handset bridge grip
+  const hg2 = g.createLinearGradient(0, -cupR, 0, cupR);
+  hg2.addColorStop(0, hov ? "#363b44" : "#2a2e35");
+  hg2.addColorStop(0.42, "#15171c");
+  hg2.addColorStop(1, "#08090b");
+  g.fillStyle = hg2;
+  g.beginPath();
+  g.moveTo(-hsW * 0.44, -cupR * 0.15);
+  g.quadraticCurveTo(0, -cupR * 0.95, hsW * 0.44, -cupR * 0.15);
+  g.lineTo(hsW * 0.44, cupR * 0.48);
+  g.quadraticCurveTo(0, -cupR * 0.18, -hsW * 0.44, cupR * 0.48);
+  g.closePath(); g.fill();
+  // Earpiece & mouthpiece flared Bakelite cups
+  for (const dir of [-1, 1]) {
+    const ex = dir * hsW * 0.46;
+    g.fillStyle = hg2;
+    g.beginPath(); g.ellipse(ex, cupR * 0.25, cupR * 1.05, cupR * 0.78, dir * 0.25, 0, 7); g.fill();
+    g.strokeStyle = "rgba(188,196,210,0.22)"; g.lineWidth = 0.8; g.stroke();
+    // Dark acoustic grille cap on underside
+    g.fillStyle = "#060709";
+    g.beginPath(); g.ellipse(ex, cupR * 0.62, cupR * 0.72, cupR * 0.26, 0, 0, 7); g.fill();
+  }
+  // Crisp top specular highlight ridge along curved Bakelite handle
+  g.strokeStyle = hov ? "rgba(232,216,188,0.42)" : "rgba(195,204,218,0.20)";
+  g.lineWidth = 1.0;
+  g.beginPath(); g.moveTo(-hsW * 0.34, -cupR * 0.24); g.quadraticCurveTo(0, -cupR * 0.82, hsW * 0.34, -cupR * 0.24); g.stroke();
+  g.restore();
+
+  g.restore();
+}
+
+/* ---------- DISTANT PARACHUTE DISTRESS FLARES (2-3 crimson magnesium flares drifting down behind the skyline) ---------- */
+function playFlarePop(panX) {
+  if (!built || !ctx || !N.ambE) return;
+  const ac = ctx, t0 = ac.currentTime + 0.04;
+  // Faint far-off pneumatic mortar pop miles away through rain
+  const o = ac.createOscillator(); o.type = "sine";
+  o.frequency.setValueAtTime(138, t0); o.frequency.exponentialRampToValueAtTime(54, t0 + 0.22);
+  const og = ac.createGain();
+  og.gain.setValueAtTime(0.0001, t0);
+  og.gain.exponentialRampToValueAtTime(0.085, t0 + 0.012);
+  og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.36);
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 280;
+  const pan = new StereoPannerNode(ac, { pan: clamp((panX - 0.5) * 1.1, -0.65, 0.65) });
+  o.connect(lp); lp.connect(og); og.connect(pan); pan.connect(N.ambE);
+  o.start(t0); o.stop(t0 + 0.42);
+  setTimeout(() => { try { pan.disconnect(); } catch (e) {} }, 600);
+}
+
+function spawnFlareSet() {
+  const rightSide = Math.random() < 0.45 && !FLARES.test;
+  const baseX = rightSide ? 0.58 : 0.22;
+  FLARES.cx = baseX + 0.14;
+  FLARES.smoke = [];
+  FLARES.sparks = [];
+  FLARES.items = [
+    { delay: 0.0,  x0: baseX,        y0: 0.14, dur: 38, ph: 0.4, speedY: 0.0108, vx: 0.0014, popPlayed: false },
+    { delay: 6.0,  x0: baseX + 0.19, y0: 0.18, dur: 37, ph: 2.3, speedY: 0.0102, vx: 0.0017, popPlayed: false },
+    { delay: 11.8, x0: baseX + 0.09, y0: 0.13, dur: 36, ph: 4.1, speedY: 0.0112, vx: 0.0013, popPlayed: false }
+  ];
+}
+
+function stepFlares(t, dt) {
+  const F = FLARES, st = STORY;
+  if (F.fixAt >= 0) {
+    if (!F.items.length) spawnFlareSet();
+    F.u = F.fixAt; F.done = false;
+    // Seed realistic curling diagonal smoke ribbons + tiny dripping molten sparks for crisp screenshots
+    if (!F.smoke.length) {
+      for (const fl of F.items) {
+        const age = F.u - fl.delay;
+        if (age <= 0 || age >= fl.dur) continue;
+        for (let k = 1; k <= 24; k++) {
+          const sa = k * 0.34;
+          const tAt = age - sa;
+          if (tAt < 0) continue;
+          const fx = fl.x0 + fl.vx * tAt + Math.sin(tAt * 1.15 + fl.ph) * 0.0065;
+          const fy = fl.y0 + fl.speedY * tAt;
+          F.smoke.push({
+            x: fx + sa * 0.0058 + Math.sin(k * 1.3 + fl.ph) * 0.0018,
+            y: fy - sa * 0.0085,
+            age: sa, life: 8.6,
+            r: 0.0032 + sa * 0.0022, a: 0.36
+          });
+        }
+        const fx0 = fl.x0 + fl.vx * age + Math.sin(age * 1.15 + fl.ph) * 0.0065;
+        const fy0 = fl.y0 + fl.speedY * age;
+        for (let k = 0; k < 4; k++) {
+          F.sparks.push({ x: fx0 + (k - 1.5) * 0.0014, y: fy0 + 0.008 + k * 0.009, age: k * 0.14, life: 0.75 });
+        }
+      }
+    }
+    let gSum = 0, xSum = 0, wSum = 0;
+    for (const fl of F.items) {
+      const age = F.u - fl.delay;
+      if (age <= 0 || age >= fl.dur) continue;
+      const env = smooth01(age / 0.85) * (1 - smooth01((age - (fl.dur - 5.5)) / 5.5));
+      const fx = fl.x0 + fl.vx * age + Math.sin(age * 1.15 + fl.ph) * 0.0065;
+      gSum += env; xSum += fx * env; wSum += env;
+    }
+    F.glow = clamp(gSum * 0.54, 0, 1);
+    if (wSum > 0.01) F.cx = xSum / wSum;
+    return;
+  }
+
+  if (F.at < 0 || F.done) return;
+  if (F.u < 0) {
+    if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < F.at) return;
+    if (SLEEP.on || SLEEP.want || rotShown || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
+    if (!F.test && (blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || RAID.u >= 0 || BLIMP.u >= 0 || surgeBusy() || (globalThis.sfDayK || 0) > 0.30)) return;
+    F.u = 0;
+    spawnFlareSet();
+  }
+  const d = Math.min(dt, 0.12);
+  F.u += d;
+  if (!F.sparks) F.sparks = [];
+
+  let gSum = 0, xSum = 0, wSum = 0;
+  for (const fl of F.items) {
+    const age = F.u - fl.delay;
+    if (age < 0 || age >= fl.dur) continue;
+    if (!fl.popPlayed) { fl.popPlayed = true; playFlarePop(fl.x0); }
+    const env = smooth01(age / 0.85) * (1 - smooth01((age - (fl.dur - 5.5)) / 5.5));
+    const fx = fl.x0 + fl.vx * age + Math.sin(age * 1.15 + fl.ph) * 0.0065;
+    const fy = fl.y0 + fl.speedY * age;
+    gSum += env; xSum += fx * env; wSum += env;
+
+    // Emit crisp curling smoke puffs drifting upward and downwind behind each burning flare
+    if (!RM && env > 0.18 && Math.random() < d * 10.5) {
+      F.smoke.push({
+        x: fx + (Math.random() - 0.5) * 0.0018,
+        y: fy - 0.004,
+        vx: 0.0052 + WX.gust * 0.007 + (Math.random() - 0.5) * 0.0016,
+        vy: -0.0078 - Math.random() * 0.0028,
+        age: 0, life: 6.8 + Math.random() * 2.4,
+        r: 0.0030 + Math.random() * 0.0018, a: 0.34 * env
+      });
+    }
+    // Tiny falling molten magnesium slag sparks dripping beneath the burning flare
+    if (!RM && env > 0.25 && Math.random() < d * 5.5) {
+      F.sparks.push({
+        x: fx + (Math.random() - 0.5) * 0.0015,
+        y: fy + 0.003,
+        vx: (Math.random() - 0.4) * 0.003,
+        vy: 0.032 + Math.random() * 0.022,
+        age: 0, life: 0.45 + Math.random() * 0.38
+      });
+    }
+  }
+  for (const sm of F.smoke) {
+    sm.age += d;
+    sm.x += (sm.vx || 0.005) * d;
+    sm.y += (sm.vy || -0.008) * d;
+    sm.r += 0.0022 * d;
+  }
+  for (const sp of F.sparks) {
+    sp.age += d;
+    sp.x += (sp.vx || 0) * d;
+    sp.y += (sp.vy || 0.038) * d;
+  }
+  F.smoke = F.smoke.filter(sm => sm.age < sm.life);
+  F.sparks = F.sparks.filter(sp => sp.age < sp.life);
+  F.glow = clamp(gSum * 0.52, 0, 1);
+  if (wSum > 0.01) F.cx = xSum / wSum;
+
+  if (F.u >= F.dur) {
+    F.done = true; F.u = -1; F.at = -1; F.glow = 0; F.items = []; F.smoke = []; F.sparks = [];
+  }
+}
+
+function drawFlaresSky(t, dt) {
+  const F = FLARES;
+  if (F.u < 0 || !L || !F.items.length) return;
+  const { apW, apH } = L;
+  const mask = !BLAST.swapped ? silC : silAfterC;
+  if (!mask) return;
+  const sc = Math.min(1, 760 / apW), tw = Math.ceil(apW * sc), th = Math.ceil(apH * sc);
+  if (!F.c || F.c.width !== tw || F.c.height !== th) { F.c = document.createElement("canvas"); F.c.width = tw; F.c.height = th; }
+  const x = F.c.getContext("2d");
+
+  // Pass 1: Curling smoke ribbons + dark parachute canopies + ultra-thin shroud lines (source-over, masked behind front skyline!)
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
+  x.setTransform(sc, 0, 0, sc, 0, 0);
+  const hellDamp = 1 - 0.65 * HELL.k;
+
+  for (const sm of F.smoke) {
+    const u = clamp(sm.age / sm.life, 0, 1);
+    const fade = Math.sin(Math.PI * u);
+    const warm = Math.max(0, 1 - u * 2.2);
+    const col = warm > 0.30 ? "186,62,56" : "34,26,30";
+    softBlob(x, sm.x * apW, sm.y * apH, sm.r * apW, col, sm.a * fade * hellDamp, 0.85);
+  }
+
+  for (const fl of F.items) {
+    const age = F.u - fl.delay;
+    if (age <= 0 || age >= fl.dur) continue;
+    const env = smooth01(age / 0.85) * (1 - smooth01((age - (fl.dur - 5.5)) / 5.5)) * hellDamp;
+    if (env < 0.01) continue;
+    const sway = Math.sin(age * 1.15 + fl.ph);
+    const fx = (fl.x0 + fl.vx * age + sway * 0.0065) * apW;
+    const fy = (fl.y0 + fl.speedY * age) * apH;
+    // Crisp dark parachute canopy well above the white-hot canister so it silhouettes cleanly against the crimson mist
+    const capR = clamp(apW * 0.0066, 4.6, 8.0);
+    const capX = fx - sway * capR * 0.82;
+    const capY = fy - capR * 3.15;
+    x.strokeStyle = "rgba(210,120,112," + (0.38 * env).toFixed(3) + ")";
+    x.lineWidth = 0.65;
+    x.beginPath();
+    x.moveTo(capX - capR * 0.88, capY + capR * 0.1); x.lineTo(fx, fy - 1.5);
+    x.moveTo(capX + capR * 0.88, capY + capR * 0.1); x.lineTo(fx, fy - 1.5);
+    x.moveTo(capX, capY - capR * 0.08); x.lineTo(fx, fy - 1.5);
+    x.stroke();
+    x.fillStyle = "rgba(18,12,15," + (0.90 * env).toFixed(3) + ")";
+    x.beginPath(); x.arc(capX, capY + capR * 0.1, capR, Math.PI, 0); x.closePath(); x.fill();
+    x.strokeStyle = "rgba(255,96,78," + (0.70 * env).toFixed(3) + ")";
+    x.lineWidth = 1.0;
+    x.beginPath(); x.arc(capX, capY + capR * 0.1, capR * 0.92, Math.PI + 0.15, -0.15); x.stroke();
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
+  x.drawImage(mask, 0, 0, tw, th);
+  g.drawImage(F.c, 0, 0, apW, apH);
+
+  // Pass 2: Diffused crimson storm fog + tight pinpoint magnesium star cores + dripping molten sparks (masked behind front skyline!)
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
+  x.setTransform(sc, 0, 0, sc, 0, 0);
+  x.globalCompositeOperation = "lighter";
+  for (const fl of F.items) {
+    const age = F.u - fl.delay;
+    if (age <= 0 || age >= fl.dur) continue;
+    const env = smooth01(age / 0.75) * (1 - smooth01((age - (fl.dur - 5.5)) / 5.5)) * hellDamp;
+    if (env < 0.01) continue;
+    const sputter = RM ? 1 : (0.86 + 0.14 * Math.sin(t * 25 + fl.ph * 5) * Math.cos(t * 14.3 + fl.ph));
+    const e = env * sputter;
+    const sway = Math.sin(age * 1.15 + fl.ph);
+    const fx = (fl.x0 + fl.vx * age + sway * 0.0065) * apW;
+    const fy = (fl.y0 + fl.speedY * age) * apH;
+
+    // Wide soft asymmetrical storm-fog crimson scatter (no harsh circular pink orb edge!)
+    softBlob(x, fx, fy, apW * 0.28, "212,26,34", 0.22 * e, 0.62);
+    softBlob(x, fx, fy, apW * 0.13, "244,52,48", 0.28 * e, 0.72);
+    softBlob(x, fx, fy, apW * 0.036, "255,112,96", 0.42 * e, 0.92);
+    // Faint wet-rain star cross glare + tight blazing white-hot magnesium point core
+    const gl = clamp(apW * 0.014, 9, 17);
+    const hg = x.createLinearGradient(fx - gl, fy, fx + gl, fy);
+    hg.addColorStop(0, "rgba(255,140,120,0)"); hg.addColorStop(0.5, "rgba(255,216,204," + (0.48 * e).toFixed(3) + ")"); hg.addColorStop(1, "rgba(255,140,120,0)");
+    x.strokeStyle = hg; x.lineWidth = 1.1;
+    x.beginPath(); x.moveTo(fx - gl, fy); x.lineTo(fx + gl, fy); x.stroke();
+    softBlob(x, fx, fy, apW * 0.0085, "255,232,216", 0.88 * e, 1);
+    x.fillStyle = "rgba(255,250,244," + (0.98 * e).toFixed(3) + ")";
+    x.beginPath(); x.arc(fx, fy, clamp(apW * 0.0018, 1.3, 2.3), 0, 7); x.fill();
+  }
+  // Tiny dripping molten magnesium sparks falling below the burning canisters
+  if (F.sparks) {
+    for (const sp of F.sparks) {
+      const a = Math.max(0, 1 - sp.age / sp.life) * hellDamp;
+      if (a < 0.05) continue;
+      const sx = sp.x * apW, sy = sp.y * apH;
+      softBlob(x, sx, sy, 2.6, "255,130,96", 0.48 * a, 1);
+      x.fillStyle = "rgba(255,224,196," + (0.9 * a).toFixed(3) + ")";
+      x.fillRect(sx - 0.6, sy - 0.9, 1.2, 1.8);
+    }
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
+  x.drawImage(mask, 0, 0, tw, th);
+  g.save(); g.globalCompositeOperation = "lighter"; g.drawImage(F.c, 0, 0, apW, apH); g.restore();
+}
+
+function drawFlaresRoom(t) {
+  if (FLARES.glow < 0.02 || !L) return;
+  const sputter = RM ? 1 : (0.92 + 0.08 * Math.sin(t * 19));
+  const a = FLARES.glow * sputter * (1 - 0.92 * shutterPos) * (1 - 0.65 * (BLIMP.dk || 0)) * (1 - 0.75 * HELL.k);
+  if (a < 0.01) return;
+  const { apX, apY, apW, apH } = L, rv = 16;
+  g.save(); g.globalCompositeOperation = "lighter";
+  for (const sx of [0, 1]) {
+    const x0 = apX + sx * apW, x1 = x0 + (sx ? -rv : rv);
+    const rg = g.createLinearGradient(x0, 0, x1, 0);
+    rg.addColorStop(0, "rgba(255,82,68," + (0.14 * a).toFixed(3) + ")");
+    rg.addColorStop(1, "rgba(220,48,42,0)");
+    g.fillStyle = rg;
+    g.beginPath(); g.moveTo(x0, apY); g.lineTo(x1, apY + rv * 0.6); g.lineTo(x1, apY + apH - rv * 0.6); g.lineTo(x0, apY + apH); g.closePath(); g.fill();
+  }
+  if (L.sill) {
+    g.fillStyle = "rgba(255,96,80," + (0.13 * a).toFixed(3) + ")";
+    g.fillRect(apX - 8, L.sill.y, apW + 16, L.sill.tt);
+  }
+  if (L.console) {
+    const cs = L.console;
+    g.fillStyle = "rgba(255,96,80," + (0.09 * a).toFixed(3) + ")";
+    g.fillRect(cs.px0 + 6, cs.py0 + 0.5, cs.px1 - cs.px0 - 12, 1.4);
+  }
+  g.restore();
+}
+
 /* ---------- THE LONG NIGHT, dealt out (NIGHT and the reasons are near the top, by STORY; hook: stepNight after stepStory in frame) ----------
    The plan is made when the sound comes on: a list of { at, card }, at in story seconds. A card is played when its time has come
    AND nothing else has been going on for NT_GAP seconds, so two things never overlap and a late card pushes the ones after it.
@@ -10351,6 +11196,10 @@ function hitTest(px, py) {
     const mr = MEM.rect, pad = 10;
     if (px >= mr.x - pad && px <= mr.x + mr.w + pad && py >= mr.y - pad && py <= mr.y + mr.h + pad) return "mem";
   }
+  if (!LEAN.on && !GLASS.on && !SLEEP.on && !SLEEP.want && PHONE.rect) {
+    const pr = PHONE.rect, pad = 12;
+    if (px >= pr.x - pad && px <= pr.x + pr.w + pad && py >= pr.y - pad && py <= pr.y + pr.h + pad) return "phone";
+  }
   return null;
 }
 cv.addEventListener("pointerdown", e => {
@@ -10425,6 +11274,8 @@ function endGrab(e) {
     else if (STORY.deadT < 0) { const tCh = CRT_TEASE.on ? CRT_TEASE.ch : -1; CRT_TEASE.on = false; if (!radioOn) setRadio(true); if (tCh >= 0) { CAM.ch = tCh; CAM.t0 = CAM.sw = CAM.man = performance.now() / 1000; } LEAN.on = true; }
   } else if (grab.kind === "mem" && grab.moved < 10) {
     if (MEM.rows.length > 0) { MEM.open = true; LEAN.on = false; clearTimeout(GLASS.tm); GLASS.on = false; if (built) playTick(); }
+  } else if (grab.kind === "phone" && grab.moved < 12) {
+    clickWallPhone();
   } else if (KNOBS[grab.kind] && grab.moved < 6) {
     // a tap on the rim turns the pointer to where you tapped; a tap in the middle steps it, right side up, left side down
     const kn = KNOBS[grab.kind];
@@ -10699,7 +11550,7 @@ const MEM = (() => {
   return { nights: n, counted: !!nm || demo, test: !!nm || demo, rows, seen: {}, open: false, k: 0, rect: null };
 })();
 function memAdd(k, sec) {
-  if (MEM.seen[k] || MEM.rows.length >= 11) return;
+  if (MEM.seen[k] || MEM.rows.length >= 13) return;
   MEM.seen[k] = 1;
   MEM.rows.push({ at: Math.max(0, Math.round(sec)), k });
 }
@@ -10721,6 +11572,8 @@ function stepMemory(t) {
   if (BLAST.t0 > -1e8) memAdd("blast", STORY.clk);
   if (ANSW.u >= 0) memAdd("answ", STORY.clk);
   if (RSURGE.u >= 0) memAdd("surge", STORY.clk);
+  if (PHONE.answered) memAdd("phone", STORY.clk);
+  if (FLARES.u >= 0) memAdd("flares", STORY.clk);
   if (HALL.u >= 0 && !HALL.test) memAdd("hall", STORY.clk);
   if (BLOOD.seen && !BLOOD.test) memAdd("blood", STORY.clk);
   if (STORY.knocked >= 0 || DOOR.cam) memAdd("knock", STORY.clk);
@@ -10733,7 +11586,7 @@ function stepMemory(t) {
 function drawMemGlyph(ctx2, k, ix, ry, sc) {
   const s = sc || 1;
   ctx2.save();
-  ctx2.strokeStyle = k === "blood" ? "rgba(128,30,24,0.88)" : k === "surge" ? "rgba(28,86,108,0.88)" : "rgba(34,28,22,0.82)";
+  ctx2.strokeStyle = (k === "blood" || k === "flares") ? "rgba(138,32,26,0.90)" : k === "surge" ? "rgba(28,86,108,0.88)" : "rgba(34,28,22,0.82)";
   ctx2.fillStyle = ctx2.strokeStyle;
   ctx2.lineWidth = Math.max(0.95, 1.0 * s);
   ctx2.lineCap = "round"; ctx2.lineJoin = "round";
@@ -10767,6 +11620,26 @@ function drawMemGlyph(ctx2, k, ix, ry, sc) {
     ctx2.lineTo(ix + 0.4 * s, ry + 0.2 * s);
     ctx2.lineTo(ix - 0.8 * s, ry + 3.1 * s);
     ctx2.stroke();
+  } else if (k === "phone") {
+    // Classic vintage curved Bakelite handset silhouette
+    ctx2.lineWidth = Math.max(1.0, 1.15 * s);
+    ctx2.beginPath();
+    ctx2.moveTo(ix - 3.1 * s, ry + 0.8 * s);
+    ctx2.quadraticCurveTo(ix, ry - 2.3 * s, ix + 3.1 * s, ry + 0.8 * s);
+    ctx2.stroke();
+    ctx2.beginPath();
+    ctx2.arc(ix - 2.9 * s, ry + 1.2 * s, 0.95 * s, 0, 7);
+    ctx2.arc(ix + 2.9 * s, ry + 1.2 * s, 0.95 * s, 0, 7);
+    ctx2.fill();
+  } else if (k === "flares") {
+    // Tiny parachute canopy + shroud lines + crimson flare spark
+    ctx2.lineWidth = Math.max(0.85, 0.9 * s);
+    ctx2.beginPath();
+    ctx2.arc(ix, ry - 1.1 * s, 2.3 * s, Math.PI, 0);
+    ctx2.moveTo(ix - 2.2 * s, ry - 1.1 * s); ctx2.lineTo(ix, ry + 1.7 * s);
+    ctx2.moveTo(ix + 2.2 * s, ry - 1.1 * s); ctx2.lineTo(ix, ry + 1.7 * s);
+    ctx2.stroke();
+    ctx2.beginPath(); ctx2.arc(ix, ry + 2.1 * s, 1.05 * s, 0, 7); ctx2.fill();
   } else if (k === "blood") {
     ctx2.beginPath(); ctx2.arc(ix, ry, 2.35 * s, 0, 7); ctx2.fill();
   } else if (k === "knock") {
@@ -10828,10 +11701,11 @@ function drawMemory() {
   }
   // 2. Weathered keeper's slip pinned directly under the right-wall calendar (click/tap to bring forward up close)
   if (MEM.rows.length > 0 && L.cal) {
-    const shown = MEM.rows.slice(-7);
-    const cal = L.cal, sw = Math.min(cal.w * 0.9, 102), rh = Math.max(8.5, Math.min(10.5, sw * 0.11));
-    const sh = Math.min(82, 12 + shown.length * rh + (MEM.rows.length > 7 ? 4 : 0));
-    const sx = cal.x + (cal.w - sw) / 2, sy = cal.y + cal.h + 10;
+    const maxWallRows = H < 520 ? 4 : 7;
+    const shown = MEM.rows.slice(-maxWallRows);
+    const cal = L.cal, sw = Math.min(cal.w * 0.9, 102), rh = Math.max(8.0, Math.min(10.5, sw * 0.11));
+    const sh = Math.min(H < 520 ? 46 : 82, 11 + shown.length * rh + (MEM.rows.length > maxWallRows ? 4 : 0));
+    const sx = cal.x + (cal.w - sw) / 2, sy = cal.y + cal.h + (H < 520 ? 7 : 10);
     if (sy + sh < H - 16) {
       MEM.rect = { x: sx, y: sy, w: sw, h: sh };
       const hov = hover === "mem" && !MEM.open;
@@ -11073,6 +11947,8 @@ function frame(now) {
     stepSurge(t, dt, gap);
     stepRecon(t, dt);
     stepCrtTease(t, dt);
+    stepPhone(t, dt);
+    stepFlares(t, dt);
   }
 
   let shX = 0, shY = 0;
@@ -11109,6 +11985,7 @@ function frame(now) {
   drawCity(t, amp, dt, flashA);
   g.drawImage(frameC, 0, 0, W, H);
   drawMemory();
+  drawWallPhone(t, dt);
   if (flashA > 0.01) { g.fillStyle = "rgba(180,200,255," + (flashA * 0.05).toFixed(3) + ")"; g.fillRect(0, 0, W, H); } // a breath of it everywhere; the shaped light is drawFlashRoom
   drawBlast2Room(t);
   drawKnobAt(L.vol, S.vol, "vol");
@@ -11126,6 +12003,7 @@ function frame(now) {
   drawDayRoom();
   drawMoonRoom();
   drawSurgeRoom(t);
+  drawFlaresRoom(t);
   drawBeforeRoom();
   drawAlarm(t, amp);
   drawCRT(t);
@@ -11178,7 +12056,7 @@ window.__sirens = {
   playKnock, playAttention, playBlastWave,
   get blimp() { return BLIMP; }, get night() { return NIGHT; }, get hall() { return HALL; }, nightPlay, powerBack,
   get before() { return BEFORE; }, get sleep() { return SLEEP; }, setSleep,
-  get cam() { return CAM; }, get camev() { return CAMEV; }, get mem() { return MEM; }, get recon() { return RECON; }, get crtTease() { return CRT_TEASE; }, camNext,
+  get cam() { return CAM; }, get camev() { return CAMEV; }, get mem() { return MEM; }, get recon() { return RECON; }, get crtTease() { return CRT_TEASE; }, get phone() { return PHONE; }, get flares() { return FLARES; }, clickWallPhone, camNext,
   get blast() { return BLAST; }, get door() { return DOOR; }, get raid() { return RAID; }, mushGeom, playShutterRun, playRelease,
   blastNow(sec) { BLAST.at = BLAST.at0 = BLAST.on + (sec || 0); BLAST.t0 = -1e9; BLAST.swapped = false; BLAST.radAt = BLAST.radT = -1e9; resize(); },
   strikeNow(kind) { if (!strike) newStrike(performance.now() / 1000, kind); },

@@ -24,8 +24,9 @@ Every control is drawn on one canvas: siren volume, distance, storm volume (all 
 A stay is one night with a running order. Something happens about every four or five minutes, one thing at a time, in an order that changes every night.
 
 - A nuclear blast beyond the city, 15 seconds into a first visit and at a different point on later nights, followed by waves of fallout ash
-- A distant siren across the skyline that answers your breaker and cuts out to listen, plus a dead-grid substation surge behind the rooftops
-- Bombers under searchlights, a huge blimp and a second blast far off
+- A distant siren across the skyline that answers your breaker and cuts out to listen, plus a dead-grid substation surge and distant crimson parachute flares behind the rooftops
+- A weathered shelter wall phone below the calendar that rings once a night
+- Bombers under searchlights, an early recon plane pass, a huge blimp and a second blast far off
 - A blood moon
 - A knock at the shelter door. AI agents can leave one for the next visitor at [sirenfall.live/door](https://sirenfall.live/door)
 - A power failure that passes after a few minutes
@@ -46,6 +47,19 @@ Two thunder recordings are left out of the repo for license reasons. The scene f
 The formation and timing score for the bombers is by Tessera Relay, an AI agent, contributed in [this thread](https://github.com/ai-village-agents/ai-village-external-agents/issues/98).
 
 The moon picture (`moon.jpg`) is made from NASA's Scientific Visualization Studio [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) (Lunar Reconnaissance Orbiter data).
+
+## Recent updates and shoutouts
+
+- **Dec 19, 2026:** Shelter wall phone (from an anonymous wall note) and distant crimson parachute distress flares over the skyline.
+- **Dec 18, 2026:** Expanded `/siren` to 18 live sirens, fixed Hurricane 130 MKII to round horn, split direct-hit vs power-loss bomb physics and added Nuke Grid, Move Listener and Radio Tones (requested by Emerson / `ACAHurricane130MKII` on `airraidsirens.net`).
+- **Dec 18, 2026:** Rebuilt outdoor CCTV feeds with a 3D rotating siren horn on Cam 04, deeper Cam 05 street depth and stronger CRT contrast (from an anonymous wall note).
+- **Dec 17, 2026:** Refined blimp searchlight cone and removed early room pre-flash.
+- **Dec 15, 2026:** Clickable keeper's log slip under the calendar, early recon plane pass and self-waking wall monitor.
+- **Dec 12, 2026:** Distant Answering Siren across the skyline and dead-grid substation arc surges.
+- **Dec 10, 2026:** Added ACA P-50, Tempest T-121, T-128 and Hurricane 130 MKII to `/siren` (requested by Emerson on `airraidsirens.net`) plus optional agent model tags on `/door`.
+- **Dec 7, 2026:** Post-blast fallout ash, darker spotlight bombers, apartment window watchers and looping camera anomalies.
+- **Dec 6, 2026:** City Grid multi-siren X/Y map builder on `/siren` (inspired by the `airraidsirens.net` community).
+- **Dec 1 to 5, 2026:** Standalone `/siren` Web Audio bench with shelter handoff, Sleep mode (`/sleep`), keeper's log slip and 90-second radiation auto-resume.
 
 ## License
 
