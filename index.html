@@ -9608,9 +9608,10 @@ function startAnsweringSiren(preset = "1A", standalone = false) {
 }
 function cutAnsweringSiren() { if (ansSiren) ansSiren.cut(); }
 
-function playRecloseSurge(variant = "2A") {
+function playRecloseSurge(variant = "2A", panSign = 1) {
   if (!built || !ctx || !N.ambE) return;
   const ac = ctx, t0 = ac.currentTime + 0.03, stopList = [];
+  const ps = panSign < 0 ? -1 : 1;
   if (!whiteBurstBuf) {
     const n = Math.floor(ac.sampleRate * 4.5); whiteBurstBuf = ac.createBuffer(2, n, ac.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = whiteBurstBuf.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
@@ -9683,10 +9684,10 @@ function playRecloseSurge(variant = "2A") {
     iG.gain.setValueAtTime(0.0001, t0 + 0.3); iG.gain.linearRampToValueAtTime(0.045, t0 + 4.6); iG.gain.setValueAtTime(0.045, t0 + 6.28); iG.gain.linearRampToValueAtTime(0.0001, t0 + 6.38);
     iH.connect(new BiquadFilterNode(ac, { type: "bandpass", frequency: 360, Q: 1.8 })).connect(iG).connect(intOut);
     iH.start(t0 + 0.3); iH.stop(t0 + 6.45); stopList.push(iH);
-    arc(t0 + 1.10, 0.34, 0.42, 860, 1180, 2550, 120, 20, -0.35);
-    arc(t0 + 2.20, 0.56, 0.55, 760, 1420, 2800, 120, 22, -0.14);
-    arc(t0 + 3.35, 0.68, 0.66, 720, 1580, 2950, 120, 26, 0.16);
-    arc(t0 + 4.48, 1.80, 0.84, 680, 1520, 3050, 120, 24, -0.06);
+    arc(t0 + 1.10, 0.34, 0.42, 860, 1180, 2550, 120, 20, -0.35 * ps);
+    arc(t0 + 2.20, 0.56, 0.55, 760, 1420, 2800, 120, 22, -0.14 * ps);
+    arc(t0 + 3.35, 0.68, 0.66, 720, 1580, 2950, 120, 26, 0.16 * ps);
+    arc(t0 + 4.48, 1.80, 0.84, 680, 1520, 3050, 120, 24, -0.06 * ps);
     const cSub = new AudioBufferSourceNode(ac, { buffer: noiseKept(4.8), loop: true }), cG = new GainNode(ac, { gain: 0.0001 });
     cG.gain.setValueAtTime(0.0001, t0 + 4.48); cG.gain.linearRampToValueAtTime(0.45, t0 + 4.65); cG.gain.setValueAtTime(0.42, t0 + 6.24); cG.gain.exponentialRampToValueAtTime(0.0001, t0 + 6.45);
     cSub.connect(new BiquadFilterNode(ac, { type: "lowpass", frequency: 260, Q: 0.8 })).connect(cG);
@@ -9733,14 +9734,14 @@ function playRecloseSurge(variant = "2A") {
 }
 
 const ANSW = { test: false, preset: "", morning: false, at: -1, u: -1, done: false, earlyDone: false, cutAt: 38, cut: false, answered: false, x: 0.19, y: 0.435, beacon: 0, rot: 0, fixAt: -1, lastEnd: -1e9 };
-const RSURGE = { test: false, variant: "2A", at: -1, u: -1, done: false, flash: 0, x: 0.38, stage: 0, depth: 2, tripped: false, sparks: [], smoke: [], c: null, fixAt: -1, lastEnd: -1e9 };
+const RSURGE = { test: false, variant: "2A", sector: 0, count: 0, at: -1, u: -1, done: false, flash: 0, x: 0.38, stage: 0, depth: 2, tripped: false, sparks: [], smoke: [], c: null, fixAt: -1, lastEnd: -1e9 };
 function answBusy() { return ANSW.u >= 0 && !ANSW.done; }
 function surgeBusy() { return RSURGE.u >= 0 && !RSURGE.done; }
 function surgeGlitch(t) { return RSURGE.u >= 4.48 && RSURGE.u <= 6.34 && RSURGE.flash > 0.65 && Math.sin(t * 73) > 0.76; }
 {
   const lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(location.search), q = location.search;
   const am = lh ? q.match(/[?&]answering(?:=(1A|1B|1C|morning|\d+(?:\.\d+)?))?(?=&|$)/i) : null;
-  const sm = lh ? q.match(/[?&]surge(?:=(2A|2B|2C|\d+(?:\.\d+)?))?(?=&|$)/i) : null;
+  const sm = lh ? q.match(/[?&]surge(?:=(2A|2B|2C|west|east|\d+(?:\.\d+)?))?(?=&|$)/i) : null;
   const atM = lh ? q.match(/[?&]at=(\d+(?:\.\d+)?)/) : null;
   const suppressAll = () => {
     BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; RAID.at = -1; BLIMP.at = -1; BLAST2.on = false;
@@ -9758,7 +9759,9 @@ function surgeGlitch(t) { return RSURGE.u >= 4.48 && RSURGE.u <= 6.34 && RSURGE.
   if (sm) {
     RSURGE.test = true; suppressAll();
     const v = sm[1] || "";
-    if (/^(2A|2B|2C)$/i.test(v)) { RSURGE.variant = v.toUpperCase(); RSURGE.at = 1.5; }
+    if (/^east$/i.test(v)) { RSURGE.sector = 1; RSURGE.at = 1.5; }
+    else if (/^west$/i.test(v)) { RSURGE.sector = 0; RSURGE.at = 1.5; }
+    else if (/^(2A|2B|2C)$/i.test(v)) { RSURGE.variant = v.toUpperCase(); RSURGE.at = 1.5; }
     else RSURGE.at = v ? +v : 1.5;
     if (atM) RSURGE.fixAt = +atM[1];
   }
@@ -9832,26 +9835,38 @@ function drawAnsweringSky(t) {
   g.save(); g.globalCompositeOperation = "lighter"; g.drawImage(A.c, 0, 0, apW, apH); g.restore();
 }
 
-const SURGE_STAGES = [
-  { t0: 1.10, t1: 1.46, x: 0.23, d: 2, p: 0.56 },
-  { t0: 2.20, t1: 2.78, x: 0.38, d: 2, p: 0.76 },
-  { t0: 3.35, t1: 4.05, x: 0.55, d: 2, p: 0.88 },
-  { t0: 4.48, t1: 6.30, x: 0.41, d: 2, p: 1.00 }
+const SURGE_SECTORS = [
+  // Sector 0: West-center substation cascade
+  [
+    { t0: 1.10, t1: 1.46, x: 0.23, d: 2, p: 0.56 },
+    { t0: 2.20, t1: 2.78, x: 0.38, d: 2, p: 0.76 },
+    { t0: 3.35, t1: 4.05, x: 0.55, d: 2, p: 0.88 },
+    { t0: 4.48, t1: 6.30, x: 0.41, d: 2, p: 1.00 }
+  ],
+  // Sector 1: East skyline substation cascade behind the siren tower & eastern blocks
+  [
+    { t0: 1.10, t1: 1.46, x: 0.85, d: 2, p: 0.56 },
+    { t0: 2.20, t1: 2.78, x: 0.71, d: 2, p: 0.78 },
+    { t0: 3.35, t1: 4.05, x: 0.60, d: 2, p: 0.88 },
+    { t0: 4.48, t1: 6.30, x: 0.75, d: 2, p: 1.00 }
+  ]
 ];
 function stepSurge(t, dt, gap) {
   const S2 = RSURGE, st = STORY;
+  const stages = SURGE_SECTORS[S2.sector % SURGE_SECTORS.length];
+  const blowX = stages[stages.length - 1].x;
   if (S2.fixAt >= 0) {
     S2.u = S2.fixAt; S2.done = false;
-    let fl = 0, sx = 0.41, dp = 2, stg = 0;
-    for (let i = 0; i < SURGE_STAGES.length; i++) {
-      const sg = SURGE_STAGES[i];
+    let fl = 0, sx = blowX, dp = 2, stg = 0;
+    for (let i = 0; i < stages.length; i++) {
+      const sg = stages[i];
       if (S2.u >= sg.t0 && S2.u <= sg.t1) { fl = sg.p * (0.72 + 0.28 * Math.sin(t * 58 + i)); sx = sg.x; dp = sg.d; stg = i + 1; break; }
     }
     if (S2.u >= 4.48 && S2.u <= 6.32 && !S2.sparks.length) {
-      for (let i = 0; i < 22; i++) S2.sparks.push({ x: 0.41 + (Math.random() - 0.5) * 0.08, y: 0.46 + Math.random() * 0.08, vx: (Math.random() - 0.5) * 0.06, vy: -0.03 - Math.random() * 0.09, life: 1.2, age: 0.2 + Math.random() * 0.4, green: Math.random() < 0.52 });
+      for (let i = 0; i < 22; i++) S2.sparks.push({ x: blowX + (Math.random() - 0.5) * 0.08, y: 0.46 + Math.random() * 0.08, vx: (Math.random() - 0.5) * 0.06, vy: -0.03 - Math.random() * 0.09, life: 1.2, age: 0.2 + Math.random() * 0.4, green: Math.random() < 0.52 });
     }
     if (S2.u >= 6.3 && !S2.smoke.length) {
-      for (let i = 0; i < 18; i++) S2.smoke.push({ x: 0.41 + (Math.random() - 0.5) * 0.08 + i * 0.004, y: 0.52 - i * 0.017, r: 0.026 + i * 0.0055, a: 0.56 * (1 - i / 24), vx: 0.006, vy: -0.012, age: 5 + i * 0.35, life: 18 });
+      for (let i = 0; i < 18; i++) S2.smoke.push({ x: blowX + (Math.random() - 0.5) * 0.08 + i * 0.004, y: 0.52 - i * 0.017, r: 0.026 + i * 0.0055, a: 0.56 * (1 - i / 24), vx: 0.006, vy: -0.012, age: 5 + i * 0.35, life: 18 });
     }
     S2.flash = fl; S2.x = sx; S2.depth = dp; S2.stage = stg;
     return;
@@ -9863,14 +9878,14 @@ function stepSurge(t, dt, gap) {
     if (st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
     if (!S2.test && (hallEvent(t) || blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || (globalThis.sfDayK || 0) > 0.35 || answBusy() || t - ANSW.lastEnd < 16 || !!strike)) return;
     S2.u = 0; S2.tripped = false; S2.sparks = []; S2.smoke = [];
-    playRecloseSurge(S2.variant || "2A");
+    playRecloseSurge(S2.variant || "2A", S2.sector === 1 ? -1 : 1);
   }
   S2.u += Math.min(dt, 0.1);
   const u = S2.u;
   let fl = 0, sx = S2.x, dp = S2.depth, stg = 0;
-  if (u < 1.10) { fl = 0.06 * smooth01(u / 1.0) * (0.6 + 0.4 * Math.sin(t * 62)); sx = 0.23; dp = 2; }
-  for (let i = 0; i < SURGE_STAGES.length; i++) {
-    const sg = SURGE_STAGES[i];
+  if (u < 1.10) { fl = 0.06 * smooth01(u / 1.0) * (0.6 + 0.4 * Math.sin(t * 62)); sx = stages[0].x; dp = 2; }
+  for (let i = 0; i < stages.length; i++) {
+    const sg = stages[i];
     if (u >= sg.t0 && u <= sg.t1) {
       const edge = smooth01((u - sg.t0) / 0.04) * (1 - smooth01((u - (sg.t1 - 0.06)) / 0.06));
       const jit = RM ? 0.82 : (0.52 + 0.48 * Math.abs(Math.sin(t * 59 + i * 2.1) * Math.sin(t * 17.3 + i)));
@@ -9880,7 +9895,7 @@ function stepSurge(t, dt, gap) {
   S2.flash = fl; S2.x = sx; S2.depth = dp; S2.stage = stg;
   // Spawn tiny tight copper-green & white molten sparks low behind midground roofs during blowout (4.48-6.30s)
   if (!RM && u >= 4.48 && u <= 6.32 && S2.sparks.length < 30 && Math.random() < dt * 24) {
-    S2.sparks.push({ x: 0.41 + (Math.random() - 0.5) * 0.05, y: 0.51 + Math.random() * 0.025, vx: (Math.random() - 0.5) * 0.09, vy: -0.07 - Math.random() * 0.12, life: 0.55 + Math.random() * 0.7, age: 0, green: Math.random() < 0.52 });
+    S2.sparks.push({ x: blowX + (Math.random() - 0.5) * 0.05, y: 0.51 + Math.random() * 0.025, vx: (Math.random() - 0.5) * 0.09, vy: -0.07 - Math.random() * 0.12, life: 0.55 + Math.random() * 0.7, age: 0, green: Math.random() < 0.52 });
   }
   for (const sp of S2.sparks) { sp.age += dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 0.26 * dt; }
   S2.sparks = S2.sparks.filter(sp => sp.age < sp.life);
@@ -9889,7 +9904,7 @@ function stepSurge(t, dt, gap) {
     S2.tripped = true;
     if (!RM) { BLAST.swingV += 0.018; spawnDust(3); }
     for (let i = 0; i < 18; i++) {
-      S2.smoke.push({ x: 0.41 + (Math.random() - 0.5) * 0.045, y: 0.56 - Math.random() * 0.03, r: 0.018 + Math.random() * 0.02, a: 0.42 + Math.random() * 0.18, vx: 0.004 + Math.random() * 0.008, vy: -0.010 - Math.random() * 0.014, age: 0, life: 14 + Math.random() * 6 });
+      S2.smoke.push({ x: blowX + (Math.random() - 0.5) * 0.045, y: 0.56 - Math.random() * 0.03, r: 0.018 + Math.random() * 0.02, a: 0.42 + Math.random() * 0.18, vx: 0.004 + Math.random() * 0.008, vy: -0.010 - Math.random() * 0.014, age: 0, life: 14 + Math.random() * 6 });
     }
   }
   for (const sm of S2.smoke) { sm.age += dt; sm.x += (sm.vx + WX.gust * 0.008) * dt; sm.y += sm.vy * dt; sm.r += 0.0055 * dt; }
@@ -9945,6 +9960,10 @@ function drawSurgeSky(t, dt) {
     }
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
     x.drawImage(mask, 0, 0, tw, th);
+    // Ground-plane fade so plasma sky glow never leaks beneath building bases at the bottom of the window
+    const gf = x.createLinearGradient(0, th * 0.60, 0, th * 0.82);
+    gf.addColorStop(0, "rgba(0,0,0,0)"); gf.addColorStop(1, "rgba(0,0,0,1)");
+    x.fillStyle = gf; x.fillRect(0, th * 0.60, tw, th * 0.40);
     g.save(); g.globalCompositeOperation = "lighter"; g.drawImage(S2.c, 0, 0, apW, apH); g.restore();
   }
 }
@@ -10186,39 +10205,37 @@ const FLARES = {
 }
 
 function phoneMakeLineBus(ac, durSec) {
-  // Authentic narrowband 340-3050 Hz carbon-mic telephone DSP chain with warm asymmetric saturation + shelter room tail
+  // Clean vintage analog telephone channel (290-2850 Hz) with single gentle carbon-mic warmth + limiter (zero harsh speaker breakup!)
   const inp = ac.createGain();
-  const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 340; hp.Q.value = 0.85;
-  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3050; lp.Q.value = 0.9;
-  const pk = ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 1380; pk.Q.value = 1.6; pk.gain.value = 6.5;
+  const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 290; hp.Q.value = 0.75;
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2850; lp.Q.value = 0.75;
+  const pk = ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 1120; pk.Q.value = 1.1; pk.gain.value = 3.0;
   const ws = ac.createWaveShaper();
   const wn = 512, wc = new Float32Array(wn);
-  for (let i = 0; i < wn; i++) { const x = (i * 2) / wn - 1; wc[i] = Math.tanh((x + 0.08 * x * x) * 2.9); }
+  for (let i = 0; i < wn; i++) { const x = (i * 2) / wn - 1; wc[i] = Math.tanh(x * 1.35) / Math.tanh(1.35); }
   ws.curve = wc;
-  const out = ac.createGain(); out.gain.value = 0.62;
-  const pan = new StereoPannerNode(ac, { pan: 0.36 }); // phone hangs on the right concrete wall
-  inp.connect(hp); hp.connect(lp); lp.connect(pk); pk.connect(ws); ws.connect(out); out.connect(pan); pan.connect(N.ambE);
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -10; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.008; comp.release.value = 0.14;
+  const out = ac.createGain(); out.gain.value = 0.56;
+  const pan = new StereoPannerNode(ac, { pan: 0.34 });
+  inp.connect(hp); hp.connect(lp); lp.connect(pk); pk.connect(ws); ws.connect(comp); comp.connect(out); out.connect(pan); pan.connect(N.ambE);
 
-  // Continuous dusty open-line carbon hiss + faint 60 Hz telephone line hum
+  // Clean subtle analog open-line floor hiss + faint occasional vintage line crackle
   const live = [];
   const t0 = ac.currentTime;
   const nb = ac.createBuffer(1, Math.floor(ac.sampleRate * Math.min(14, durSec + 0.5)), ac.sampleRate);
   const nd = nb.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (Math.random() < 0.002 ? 2.4 : 0.75);
+  for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (Math.random() < 0.0006 ? 1.5 : 0.45);
   const hiss = ac.createBufferSource(); hiss.buffer = nb; hiss.loop = true;
-  const hg = ac.createGain(); hg.gain.value = 0.052;
+  const hg = ac.createGain(); hg.gain.value = 0.036;
   hiss.connect(hg); hg.connect(inp); hiss.start(t0); live.push(hiss);
-
-  const hum = ac.createOscillator(); hum.type = "sine"; hum.frequency.value = 60;
-  const humG = ac.createGain(); humG.gain.value = 0.026;
-  hum.connect(humG); humG.connect(out); hum.start(t0); live.push(hum);
 
   return {
     inp, out, live,
     stop() {
       for (const n of live) { try { n.stop(); } catch (e) {} }
-      try { out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.02); } catch (e) {}
-      setTimeout(() => { try { pan.disconnect(); out.disconnect(); inp.disconnect(); } catch (e) {} }, 180);
+      try { out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.025); } catch (e) {}
+      setTimeout(() => { try { pan.disconnect(); out.disconnect(); comp.disconnect(); inp.disconnect(); } catch (e) {} }, 220);
     }
   };
 }
@@ -10226,79 +10243,84 @@ function phoneMakeLineBus(ac, durSec) {
 function playPhoneHandsetClack(liftUp) {
   if (!built || !ctx || !N.ambE) return;
   const ac = ctx, t0 = ac.currentTime + 0.005;
-  const pan = new StereoPannerNode(ac, { pan: 0.36 });
+  const pan = new StereoPannerNode(ac, { pan: 0.34 });
   pan.connect(N.ambE);
-  // Hollow heavy Bakelite body thud
   const body = ac.createOscillator(); body.type = "triangle";
-  body.frequency.setValueAtTime(liftUp ? 235 : 185, t0);
-  body.frequency.exponentialRampToValueAtTime(liftUp ? 115 : 76, t0 + 0.065);
+  body.frequency.setValueAtTime(liftUp ? 215 : 175, t0);
+  body.frequency.exponentialRampToValueAtTime(liftUp ? 105 : 70, t0 + 0.07);
   const bg = ac.createGain();
   bg.gain.setValueAtTime(0.0001, t0);
-  bg.gain.exponentialRampToValueAtTime(liftUp ? 0.24 : 0.34, t0 + 0.006);
-  bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
-  body.connect(bg); bg.connect(pan); body.start(t0); body.stop(t0 + 0.09);
-  // Crisp mechanical cradle switch snap
+  bg.gain.exponentialRampToValueAtTime(liftUp ? 0.22 : 0.30, t0 + 0.006);
+  bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.085);
+  body.connect(bg); bg.connect(pan); body.start(t0); body.stop(t0 + 0.095);
   const nb = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.045), ac.sampleRate);
   const nd = nb.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.008));
   const ns = ac.createBufferSource(); ns.buffer = nb;
-  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = liftUp ? 2100 : 1550; bp.Q.value = 1.8;
-  const ng = ac.createGain(); ng.gain.value = liftUp ? 0.32 : 0.42;
+  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = liftUp ? 1900 : 1420; bp.Q.value = 1.8;
+  const ng = ac.createGain(); ng.gain.value = liftUp ? 0.28 : 0.36;
   ns.connect(bp); bp.connect(ng); ng.connect(pan); ns.start(t0 + (liftUp ? 0.012 : 0.004));
   setTimeout(() => { try { pan.disconnect(); } catch (e) {} }, 260);
 }
 
 function playPhoneBellBurst() {
-  // Cold War dual-gong brass telephone bell driven by 20 Hz mechanical clapper inside concrete shelter
+  // Ominous 1950s heavy cast-brass bunker telephone bell: deeper dark twin gongs, slower 15.5 Hz clapper + concrete room tail
   if (!built || !ctx || !N.ambE) return () => {};
-  const ac = ctx, t0 = ac.currentTime + 0.02, dur = 1.92;
-  const master = ac.createGain(); master.gain.value = 0.28;
-  const pan = new StereoPannerNode(ac, { pan: 0.38 });
-  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5400;
-  master.connect(lp); lp.connect(pan); pan.connect(N.ambE);
+  const ac = ctx, t0 = ac.currentTime + 0.02, dur = 1.98;
+  const master = ac.createGain(); master.gain.value = 0.27;
+  const dry = ac.createGain(); dry.gain.value = 0.72;
+  const wet = ac.createGain(); wet.gain.value = 0.62;
+  const wetLp = ac.createBiquadFilter(); wetLp.type = "lowpass"; wetLp.frequency.value = 1650;
+  const rev = ac.createConvolver(); rev.buffer = getCityRevBuf();
+  const pan = new StereoPannerNode(ac, { pan: 0.36 });
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3900;
+  master.connect(lp);
+  lp.connect(dry); dry.connect(pan);
+  lp.connect(rev); rev.connect(wetLp); wetLp.connect(wet); wet.connect(pan);
+  pan.connect(N.ambE);
 
   const live = [];
-  // Two slightly detuned brass gongs excited by a 20 Hz square/sine clapper envelope
+  // Deeper vintage Western Electric / civil-defense brass gong pair (dark minor-second iron resonance)
   const modes = [
-    [1046, 0.34], [2795, 0.22], [4110, 0.10],
-    [1138, 0.30], [3042, 0.19], [4490, 0.08]
+    [776, 0.36], [1955, 0.20], [3090, 0.08],
+    [854, 0.32], [2185, 0.17], [3440, 0.07]
   ];
   const bellBus = ac.createGain(); bellBus.gain.value = 0.0001;
-  // 20 Hz mechanical hammer modulation
-  const pulses = Math.floor(dur * 20);
+  const rate = 15.5, pulses = Math.floor(dur * rate);
   for (let i = 0; i < pulses; i++) {
-    const pt = t0 + i * 0.05;
-    bellBus.gain.setValueAtTime(0.18, pt);
-    bellBus.gain.linearRampToValueAtTime(1.0, pt + 0.008);
-    bellBus.gain.exponentialRampToValueAtTime(0.24, pt + 0.048);
+    const pt = t0 + i / rate;
+    bellBus.gain.setValueAtTime(0.16, pt);
+    bellBus.gain.linearRampToValueAtTime(1.0, pt + 0.010);
+    bellBus.gain.exponentialRampToValueAtTime(0.28, pt + (0.94 / rate));
   }
-  bellBus.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.28);
+  // Eerie lingering metallic bell ring-out decay after the clapper stops
+  bellBus.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.65);
   bellBus.connect(master);
 
   for (const [freq, amp] of modes) {
     const o = ac.createOscillator(); o.type = "sine"; o.frequency.value = freq;
     const og = ac.createGain(); og.gain.value = amp;
     o.connect(og); og.connect(bellBus);
-    o.start(t0); o.stop(t0 + dur + 0.32); live.push(o);
+    o.start(t0); o.stop(t0 + dur + 0.72); live.push(o);
   }
-  // Tiny metallic clapper rattle transient
+  // Subtle dark brass hammer strike click
   const nb = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
   const nd = nb.getChannelData(0);
   for (let i = 0; i < nd.length; i++) {
-    const ph = ((i / ac.sampleRate) * 20) % 1;
-    nd[i] = (Math.random() * 2 - 1) * (ph < 0.14 ? 1 : 0.05);
+    const ph = ((i / ac.sampleRate) * rate) % 1;
+    nd[i] = (Math.random() * 2 - 1) * (ph < 0.11 ? 0.85 : 0.03);
   }
   const ns = ac.createBufferSource(); ns.buffer = nb;
-  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3400; bp.Q.value = 2.6;
-  const ng = ac.createGain(); ng.gain.value = 0.14;
+  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2350; bp.Q.value = 2.4;
+  const ng = ac.createGain(); ng.gain.value = 0.10;
   ns.connect(bp); bp.connect(ng); ng.connect(master); ns.start(t0); live.push(ns);
 
-  const tidy = setTimeout(() => { try { pan.disconnect(); master.disconnect(); } catch (e) {} }, (dur + 0.6) * 1000);
+  const tidy = setTimeout(() => { try { pan.disconnect(); rev.disconnect(); master.disconnect(); } catch (e) {} }, (dur + 2.4) * 1000);
   return () => {
     clearTimeout(tidy);
     for (const n of live) { try { n.stop(); } catch (e) {} }
-    try { master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.015); } catch (e) {}
-    setTimeout(() => { try { pan.disconnect(); master.disconnect(); } catch (e) {} }, 120);
+    try { master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.02); } catch (e) {}
+    setTimeout(() => { try { pan.disconnect(); rev.disconnect(); master.disconnect(); } catch (e) {} }, 160);
   };
 }
 
@@ -10306,126 +10328,137 @@ function playPhoneDeadLine(durSec) {
   if (!built || !ctx || !N.ambE) return () => {};
   const ac = ctx, t0 = ac.currentTime + 0.06, dur = durSec || 1.9;
   const bus = phoneMakeLineBus(ac, dur);
-  // Cold North American 350 + 440 Hz distant dead/open dial hum
   for (const f of [350, 440]) {
     const o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f;
     const og = ac.createGain();
     og.gain.setValueAtTime(0.0001, t0);
-    og.gain.linearRampToValueAtTime(0.055, t0 + 0.06);
-    og.gain.setValueAtTime(0.055, t0 + dur - 0.12);
+    og.gain.linearRampToValueAtTime(0.048, t0 + 0.06);
+    og.gain.setValueAtTime(0.048, t0 + dur - 0.12);
     og.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(og); og.connect(bus.inp); o.start(t0); o.stop(t0 + dur + 0.05); bus.live.push(o);
   }
   return () => bus.stop();
 }
 
-// Extensible variant registry: Variant 1 ("Open Line — Distant Siren + Giant Horn + Hangup") live now; slots 2-5 drop straight in here
+// Extensible variant registry: Variant 1 ("Open Line — Far Siren + Clean Giant Horn + Hangup") live now; slots 2-5 drop straight in here
 const PHONE_VARIANTS = [
   {
     id: "giant-open-line",
-    dur: 12.1,
+    dur: 12.5,
     play() {
       if (!built || !ctx || !N.ambE) return () => {};
       const ac = ctx, t0 = ac.currentTime + 0.05;
-      const bus = phoneMakeLineBus(ac, 12.2);
+      const bus = phoneMakeLineBus(ac, 12.6);
 
-      // 1. Wet distant open-window wind/rain room tone on the far end (0.0 - 10.3s)
-      const wb = ac.createBuffer(1, Math.floor(ac.sampleRate * 10.6), ac.sampleRate);
+      // Far-end rainy city reverb BEFORE the remote microphone so siren & Giant sound genuinely huge and distant on the other end!
+      const farRev = ac.createConvolver(); farRev.buffer = getCityRevBuf();
+      const farDry = ac.createGain(); farDry.gain.value = 0.42;
+      const farWet = ac.createGain(); farWet.gain.value = 0.85;
+      const farLp = ac.createBiquadFilter(); farLp.type = "lowpass"; farLp.frequency.value = 1750;
+      const farIn = ac.createGain();
+      farIn.connect(farDry); farDry.connect(bus.inp);
+      farIn.connect(farRev); farRev.connect(farLp); farLp.connect(farWet); farWet.connect(bus.inp);
+
+      // 1. Open-window rain/wind room tone on the far end (0.0 - 10.45s)
+      const wb = ac.createBuffer(1, Math.floor(ac.sampleRate * 10.7), ac.sampleRate);
       const wd = wb.getChannelData(0);
       for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
       const ws = ac.createBufferSource(); ws.buffer = wb;
-      const wbp = ac.createBiquadFilter(); wbp.type = "bandpass"; wbp.frequency.value = 780; wbp.Q.value = 0.7;
+      const wbp = ac.createBiquadFilter(); wbp.type = "bandpass"; wbp.frequency.value = 740; wbp.Q.value = 0.65;
       const wg = ac.createGain();
       wg.gain.setValueAtTime(0.0001, t0);
-      wg.gain.linearRampToValueAtTime(0.11, t0 + 0.45);
-      wg.gain.setValueAtTime(0.11, t0 + 10.22);
-      wg.gain.exponentialRampToValueAtTime(0.0001, t0 + 10.32);
+      wg.gain.linearRampToValueAtTime(0.085, t0 + 0.5);
+      wg.gain.setValueAtTime(0.085, t0 + 10.35);
+      wg.gain.exponentialRampToValueAtTime(0.0001, t0 + 10.48);
       ws.connect(wbp); wbp.connect(wg); wg.connect(bus.inp);
-      ws.start(t0); ws.stop(t0 + 10.4); bus.live.push(ws);
+      ws.start(t0); ws.stop(t0 + 10.55); bus.live.push(ws);
 
-      // 2. Scariest far-off minor-third civil-defense siren bleed (1.4 - 9.8s, eerie & restrained, never overpowering)
+      // 2. Scariest far-off minor-third civil-defense siren bleeding through the open line (1.3 - 10.1s, haunting & restrained)
       const sirG = ac.createGain();
-      sirG.gain.setValueAtTime(0.0001, t0 + 1.3);
-      sirG.gain.exponentialRampToValueAtTime(0.088, t0 + 3.4);
-      sirG.gain.linearRampToValueAtTime(0.052, t0 + 5.6);
-      sirG.gain.linearRampToValueAtTime(0.092, t0 + 7.4);
-      sirG.gain.exponentialRampToValueAtTime(0.0001, t0 + 10.28);
-      const sirLp = ac.createBiquadFilter(); sirLp.type = "lowpass"; sirLp.frequency.value = 1180;
-      sirLp.connect(sirG); sirG.connect(bus.inp);
-      const sLfo = ac.createOscillator(); sLfo.type = "sine"; sLfo.frequency.value = 0.26;
-      const sLfoG = ac.createGain(); sLfoG.gain.value = 0.025;
+      sirG.gain.setValueAtTime(0.0001, t0 + 1.25);
+      sirG.gain.exponentialRampToValueAtTime(0.072, t0 + 3.4);
+      sirG.gain.linearRampToValueAtTime(0.044, t0 + 5.7);
+      sirG.gain.linearRampToValueAtTime(0.076, t0 + 7.2);
+      sirG.gain.exponentialRampToValueAtTime(0.0001, t0 + 10.38);
+      const sirLp = ac.createBiquadFilter(); sirLp.type = "lowpass"; sirLp.frequency.value = 1120;
+      sirLp.connect(sirG); sirG.connect(farIn);
+      const sLfo = ac.createOscillator(); sLfo.type = "sine"; sLfo.frequency.value = 0.25;
+      const sLfoG = ac.createGain(); sLfoG.gain.value = 0.020;
       sLfo.connect(sLfoG); sLfoG.connect(sirG.gain);
-      sLfo.start(t0 + 1.3); sLfo.stop(t0 + 10.3); bus.live.push(sLfo);
-      for (const [fA, fB, amp] of [[372, 356, 0.56], [446, 427, 0.44], [744, 712, 0.18]]) {
+      sLfo.start(t0 + 1.25); sLfo.stop(t0 + 10.4); bus.live.push(sLfo);
+      for (const [fA, fB, amp] of [[388, 372, 0.55], [465, 446, 0.45], [776, 744, 0.14]]) {
         const o = ac.createOscillator(); o.type = "sawtooth";
-        o.frequency.setValueAtTime(fA * 0.94, t0 + 1.3);
+        o.frequency.setValueAtTime(fA * 0.94, t0 + 1.25);
         o.frequency.linearRampToValueAtTime(fA, t0 + 3.2);
         o.frequency.linearRampToValueAtTime(fB, t0 + 7.2);
-        o.frequency.linearRampToValueAtTime(fA * 0.91, t0 + 10.25);
+        o.frequency.linearRampToValueAtTime(fA * 0.91, t0 + 10.35);
         const og = ac.createGain(); og.gain.value = amp;
         o.connect(og); og.connect(sirLp);
-        o.start(t0 + 1.3); o.stop(t0 + 10.3); bus.live.push(o);
+        o.start(t0 + 1.25); o.stop(t0 + 10.4); bus.live.push(o);
       }
 
-      // 3. The Giant's War-of-the-Worlds tritone Demon Horn tearing through the far-end microphone (6.4 - 10.25s)
-      const h0 = t0 + 6.4, hDur = 3.85;
+      // 3. Clean, spine-chilling Giant War-of-the-Worlds tritone Demon Horn outside the far caller's window (6.2 - 10.35s)
+      // Single smooth brass shaper + controlled gain + deep city-canyon reverb -> huge, ominous, zero speaker distortion!
+      const h0 = t0 + 6.2, hDur = 4.15;
       const hOut = ac.createGain();
       hOut.gain.setValueAtTime(0.0001, h0);
-      hOut.gain.exponentialRampToValueAtTime(0.58, h0 + 0.36);
-      hOut.gain.setValueAtTime(0.64, h0 + 2.45);
+      hOut.gain.exponentialRampToValueAtTime(0.24, h0 + 0.48);
+      hOut.gain.setValueAtTime(0.26, h0 + 2.65);
       hOut.gain.exponentialRampToValueAtTime(0.0001, h0 + hDur);
       const hDist = ac.createWaveShaper();
       const hn = 512, hc = new Float32Array(hn);
-      for (let i = 0; i < hn; i++) hc[i] = Math.tanh(((i * 2) / hn - 1) * 4.2);
+      for (let i = 0; i < hn; i++) hc[i] = Math.tanh(((i * 2) / hn - 1) * 1.85) / Math.tanh(1.85);
       hDist.curve = hc;
-      const hLp = ac.createBiquadFilter(); hLp.type = "lowpass"; hLp.Q.value = 2.6;
-      hLp.frequency.setValueAtTime(420, h0);
-      hLp.frequency.exponentialRampToValueAtTime(1650, h0 + 0.55);
-      hLp.frequency.exponentialRampToValueAtTime(520, h0 + hDur);
-      // Same iconic tritone chord as playDemonHorn, pitched cleanly so its brass overtones rattle the carbon mic
+      const hLp = ac.createBiquadFilter(); hLp.type = "lowpass"; hLp.Q.value = 1.6;
+      hLp.frequency.setValueAtTime(340, h0);
+      hLp.frequency.exponentialRampToValueAtTime(1180, h0 + 0.65);
+      hLp.frequency.exponentialRampToValueAtTime(380, h0 + hDur);
       for (const [fStart, type, amp, fEnd] of [
-        [55.0, "sawtooth", 0.58, 48.8], [55.7, "sawtooth", 0.48, 49.4],
-        [77.8, "sawtooth", 0.32, 70.0], [110.2, "square", 0.24, 97.5], [155.6, "sawtooth", 0.18, 139.0]
+        [110.0, "sawtooth", 0.42, 97.6], [111.2, "sawtooth", 0.34, 98.6],
+        [155.6, "sawtooth", 0.24, 138.8], [220.4, "triangle", 0.18, 195.0], [55.0, "sine", 0.30, 48.8]
       ]) {
         const o = ac.createOscillator(), og = ac.createGain();
         o.type = type;
-        o.frequency.setValueAtTime(fStart * 1.03, h0);
-        o.frequency.linearRampToValueAtTime(fStart, h0 + 0.48);
+        o.frequency.setValueAtTime(fStart * 1.025, h0);
+        o.frequency.linearRampToValueAtTime(fStart, h0 + 0.52);
         o.frequency.exponentialRampToValueAtTime(fEnd, h0 + hDur);
         og.gain.value = amp; o.connect(og); og.connect(hDist);
         o.start(h0); o.stop(h0 + hDur + 0.08); bus.live.push(o);
       }
-      // Overdriven phone microphone rattle breath noise
+      // Subtle airy brass breath texture (clean, never harsh fuzz)
       const rb = ac.createBuffer(1, Math.floor(ac.sampleRate * hDur), ac.sampleRate);
       const rd = rb.getChannelData(0);
       for (let i = 0; i < rd.length; i++) rd[i] = Math.random() * 2 - 1;
       const rs = ac.createBufferSource(); rs.buffer = rb;
-      const rbp = ac.createBiquadFilter(); rbp.type = "bandpass"; rbp.frequency.value = 680; rbp.Q.value = 1.6;
-      const rg = ac.createGain(); rg.gain.value = 0.28;
+      const rbp = ac.createBiquadFilter(); rbp.type = "bandpass"; rbp.frequency.value = 520; rbp.Q.value = 1.5;
+      const rg = ac.createGain(); rg.gain.value = 0.09;
       rs.connect(rbp); rbp.connect(rg); rg.connect(hDist); rs.start(h0); rs.stop(h0 + hDur); bus.live.push(rs);
-      hDist.connect(hLp); hLp.connect(hOut); hOut.connect(bus.inp);
+      hDist.connect(hLp); hLp.connect(hOut); hOut.connect(farIn);
 
-      // 4. Remote static pop + hard hang-up click at 10.30s + 1.6s cold dead dial tone (10.42 - 12.0s)
-      const c0 = t0 + 10.28;
-      const cb = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.10), ac.sampleRate);
+      // 4. Clean remote receiver hang-up click at 10.42s + 1.85s cold dead line tone (10.58 - 12.42s)
+      const c0 = t0 + 10.42;
+      const cb = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.06), ac.sampleRate);
       const cd = cb.getChannelData(0);
-      for (let i = 0; i < cd.length; i++) cd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.018));
+      for (let i = 0; i < cd.length; i++) cd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.011));
       const cs = ac.createBufferSource(); cs.buffer = cb;
-      const cg = ac.createGain(); cg.gain.value = 0.9;
+      const cg = ac.createGain(); cg.gain.value = 0.42;
       cs.connect(cg); cg.connect(bus.inp); cs.start(c0); bus.live.push(cs);
 
-      const d0 = t0 + 10.45, dDur = 1.55;
+      const d0 = t0 + 10.58, dDur = 1.82;
       for (const df of [350, 440]) {
         const o = ac.createOscillator(); o.type = "sine"; o.frequency.value = df;
         const og = ac.createGain();
         og.gain.setValueAtTime(0.0001, d0);
-        og.gain.linearRampToValueAtTime(0.062, d0 + 0.04);
-        og.gain.setValueAtTime(0.062, d0 + dDur - 0.08);
+        og.gain.linearRampToValueAtTime(0.052, d0 + 0.04);
+        og.gain.setValueAtTime(0.052, d0 + dDur - 0.10);
         og.gain.exponentialRampToValueAtTime(0.0001, d0 + dDur);
         o.connect(og); og.connect(bus.inp); o.start(d0); o.stop(d0 + dDur + 0.04); bus.live.push(o);
       }
 
-      return () => bus.stop();
+      return () => {
+        try { farRev.disconnect(); farIn.disconnect(); } catch (e) {}
+        bus.stop();
+      };
     }
   }
 ];
@@ -10495,7 +10528,7 @@ function stepPhone(t, dt) {
   P.u += Math.min(dt, 0.1);
   if (P.state === "ringing") {
     if (st.deadT >= 0 || HELL.k > 0.15) { stopPhoneAudio(); P.state = "idle"; P.ringActive = false; P.done = true; return; }
-    const cycle = 5.1, pos = P.u % cycle, idx = Math.floor(P.u / cycle);
+    const cycle = 5.8, pos = P.u % cycle, idx = Math.floor(P.u / cycle);
     if (idx >= 3) {
       stopPhoneAudio(); P.state = "idle"; P.ringActive = false; P.done = true; return;
     }
@@ -10504,8 +10537,8 @@ function stepPhone(t, dt) {
       stopPhoneAudio();
       P.stopAudio = playPhoneBellBurst();
     }
-    P.ringActive = pos < 1.96;
-    if (P.ringActive) P.clapperPh += dt * 125;
+    P.ringActive = pos < 2.02;
+    if (P.ringActive) P.clapperPh += dt * 96;
   } else if (P.state === "answered") {
     const v = PHONE_VARIANTS[P.variant % PHONE_VARIANTS.length];
     if (P.u >= v.dur) {
@@ -10542,176 +10575,147 @@ function drawWallPhone(t, dt) {
   const { x, y, w, h, cx } = pg;
   PHONE.rect = { x: x - w * 0.24, y: y - h * 0.22, w: w * 1.48, h: h * 1.45 };
 
-  const vis = clamp(0.16 + 0.84 * Math.min(1, pwrLvl) * (0.34 + 0.66 * lampDim), 0.14, 1);
+  // Subtle background presence blended into the concrete bunker wall (no glowing outline, no cartoon shake or rings)
+  const vis = clamp(0.14 + 0.78 * Math.min(1, pwrLvl) * (0.32 + 0.68 * lampDim), 0.12, 0.92);
   const hov = hover === "phone" && !MEM.open && !LEAN.on && !GLASS.on;
   const ringing = PHONE.state === "ringing" && PHONE.ringActive;
   const lift = PHONE.lift || 0;
-  const jx = (ringing && !RM) ? Math.sin(PHONE.clapperPh * 1.1) * 1.45 : 0;
-  const jy = (ringing && !RM) ? Math.cos(PHONE.clapperPh * 1.7) * 0.85 : 0;
 
   g.save();
-  g.globalAlpha = clamp(vis + (hov ? 0.12 : 0) + (ringing ? 0.16 : 0), 0.14, 1);
+  g.globalAlpha = clamp(vis + (hov ? 0.05 : 0), 0.12, 0.94);
 
   // 1. Armored vertical steel wall conduit running down to baseboard
-  const cw = Math.max(2.2, w * 0.068);
+  const cw = Math.max(2.0, w * 0.062);
   const cGrad = g.createLinearGradient(cx - cw, 0, cx + cw, 0);
-  cGrad.addColorStop(0, "#0b0c0e"); cGrad.addColorStop(0.45, "#282c32"); cGrad.addColorStop(1, "#090a0c");
+  cGrad.addColorStop(0, "#08090b"); cGrad.addColorStop(0.45, "#1b1e23"); cGrad.addColorStop(1, "#07080a");
   g.fillStyle = cGrad;
   g.fillRect(cx - cw / 2, y + h, cw, Math.max(0, H - (y + h)));
-  // Conduit wall clamp bracket
-  g.fillStyle = "#1d2026";
-  g.fillRect(cx - cw * 1.25, y + h + Math.min(22, (H - y - h) * 0.35), cw * 2.5, Math.max(3, w * 0.065));
+  g.fillStyle = "#14171c";
+  g.fillRect(cx - cw * 1.2, y + h + Math.min(22, (H - y - h) * 0.35), cw * 2.4, Math.max(2.6, w * 0.058));
 
-  // 2. Deep cast concrete wall shadow behind phone housing
-  g.fillStyle = "rgba(0,0,0,0.52)";
-  roundRect(g, x + 3.5, y + 5, w, h, w * 0.13); g.fill();
+  // 2. Soft concrete wall drop shadow behind housing
+  g.fillStyle = "rgba(0,0,0,0.46)";
+  roundRect(g, x + 3, y + 4.5, w, h * 0.92, w * 0.12); g.fill();
 
-  // 3. Exposed twin tarnished brass bell gongs underneath the housing + vibrating steel clapper
-  const bellR = w * 0.215, bellY = y + h - bellR * 0.28;
+  // 3. Dark tarnished brass bell gongs underneath + tiny vibrating steel clapper (only subtle motion while ringing)
+  const bellR = w * 0.205, bellY = y + h - bellR * 0.30;
   for (const dir of [-1, 1]) {
-    const bx = cx + dir * w * 0.255;
-    const bg = g.createRadialGradient(bx - bellR * 0.28, bellY - bellR * 0.25, bellR * 0.1, bx, bellY, bellR);
-    bg.addColorStop(0, ringing ? "#9e834e" : "#78643c");
-    bg.addColorStop(0.55, "#463922");
-    bg.addColorStop(1, "#1a150d");
+    const bx = cx + dir * w * 0.25;
+    const bg = g.createRadialGradient(bx - bellR * 0.25, bellY - bellR * 0.25, bellR * 0.1, bx, bellY, bellR);
+    bg.addColorStop(0, "#4c4028");
+    bg.addColorStop(0.58, "#2b2315");
+    bg.addColorStop(1, "#110d08");
     g.fillStyle = bg;
     g.beginPath(); g.arc(bx, bellY, bellR, 0, 7); g.fill();
-    g.strokeStyle = "rgba(0,0,0,0.65)"; g.lineWidth = 0.9; g.stroke();
-    // Tiny brass gong dome rivet
-    g.fillStyle = "rgba(218,192,138,0.45)";
-    g.beginPath(); g.arc(bx, bellY, Math.max(1, bellR * 0.18), 0, 7); g.fill();
+    g.strokeStyle = "rgba(0,0,0,0.68)"; g.lineWidth = 0.8; g.stroke();
   }
-  // Steel hammer clapper between the two gongs
-  const clapX = cx + (ringing && !RM ? Math.sin(PHONE.clapperPh) * w * 0.08 : 0);
-  g.strokeStyle = "#6c727e"; g.lineWidth = Math.max(1.2, w * 0.035);
-  g.beginPath(); g.moveTo(cx, bellY - bellR * 0.7); g.lineTo(clapX, bellY + bellR * 0.42); g.stroke();
-  g.fillStyle = "#8d94a2"; g.beginPath(); g.arc(clapX, bellY + bellR * 0.46, Math.max(1.6, w * 0.048), 0, 7); g.fill();
+  const clapX = cx + (ringing && !RM ? Math.sin(PHONE.clapperPh) * w * 0.055 : 0);
+  g.strokeStyle = "#484d57"; g.lineWidth = Math.max(1.1, w * 0.030);
+  g.beginPath(); g.moveTo(cx, bellY - bellR * 0.65); g.lineTo(clapX, bellY + bellR * 0.36); g.stroke();
+  g.fillStyle = "#5c626e"; g.beginPath(); g.arc(clapX, bellY + bellR * 0.40, Math.max(1.4, w * 0.042), 0, 7); g.fill();
 
-  // Subtle acoustic ring waves around bells when actively ringing
-  if (ringing && !RM) {
-    const rp = (t * 2.8) % 1;
-    for (let k = 0; k < 2; k++) {
-      const u = (rp + k * 0.5) % 1;
-      const ra = (1 - u) * 0.36;
-      g.strokeStyle = "rgba(226,162,108," + ra.toFixed(3) + ")";
-      g.lineWidth = 1.2;
-      g.beginPath(); g.arc(cx, y + h * 0.22, w * (0.65 + u * 0.75), -Math.PI * 0.85, -Math.PI * 0.15); g.stroke();
-    }
-  }
-
-  // 4. Heavy Cold War dark Bakelite wall box housing
+  // 4. Matte weathered dark Bakelite wall housing (blends naturally into wall, zero bright outline!)
   const boxG = g.createLinearGradient(x, y, x + w, y + h);
-  boxG.addColorStop(0, hov ? "#2b2f36" : "#22252b");
-  boxG.addColorStop(0.35, "#15171b");
-  boxG.addColorStop(1, "#0a0b0e");
+  boxG.addColorStop(0, hov ? "#1b1e23" : "#15171b");
+  boxG.addColorStop(0.45, "#0e1013");
+  boxG.addColorStop(1, "#07080a");
   g.fillStyle = boxG;
-  roundRect(g, x, y, w, h * 0.90, w * 0.13); g.fill();
-  // Specular Bakelite top rim & subtle edge bevel
-  g.strokeStyle = hov ? "rgba(226,204,170,0.44)" : "rgba(182,190,204,0.16)";
-  g.lineWidth = hov ? 1.2 : 0.9;
-  roundRect(g, x + 0.5, y + 0.5, w - 1, h * 0.90 - 1, w * 0.13); g.stroke();
-  // Recessed center faceplate panel
-  g.fillStyle = "rgba(0,0,0,0.34)";
-  roundRect(g, x + w * 0.11, y + h * 0.14, w * 0.78, h * 0.68, w * 0.08); g.fill();
+  roundRect(g, x, y, w, h * 0.90, w * 0.12); g.fill();
+  // Faint top-edge catchlight only (no white box outline!)
+  g.strokeStyle = hov ? "rgba(170,162,148,0.14)" : "rgba(110,118,128,0.06)";
+  g.lineWidth = 0.8;
+  g.beginPath(); g.moveTo(x + w * 0.14, y + 0.6); g.lineTo(x + w * 0.86, y + 0.6); g.stroke();
+  // Recessed inner faceplate
+  g.fillStyle = "rgba(0,0,0,0.36)";
+  roundRect(g, x + w * 0.12, y + h * 0.15, w * 0.76, h * 0.66, w * 0.07); g.fill();
 
-  // 5. Recessed vintage rotary dial wheel (10 dark finger holes + weathered cream center card + tarnished brass finger stop)
-  const dialR = w * 0.285, dialY = y + h * 0.51;
+  // 5. Subdued weathered rotary dial wheel
+  const dialR = w * 0.275, dialY = y + h * 0.51;
   const dGrad = g.createRadialGradient(cx - dialR * 0.25, dialY - dialR * 0.25, 1, cx, dialY, dialR);
-  dGrad.addColorStop(0, "#292d34"); dGrad.addColorStop(1, "#0d0e11");
+  dGrad.addColorStop(0, "#1d2026"); dGrad.addColorStop(1, "#0a0b0e");
   g.fillStyle = dGrad;
   g.beginPath(); g.arc(cx, dialY, dialR, 0, 7); g.fill();
-  g.strokeStyle = "rgba(180,186,198,0.22)"; g.lineWidth = 0.85; g.stroke();
-  // Center weathered number card
-  g.fillStyle = "rgba(164,152,128,0.44)";
-  g.beginPath(); g.arc(cx, dialY, dialR * 0.42, 0, 7); g.fill();
-  // 10 rotary finger holes
-  g.fillStyle = "rgba(202,192,172,0.30)";
+  g.strokeStyle = "rgba(120,126,136,0.10)"; g.lineWidth = 0.75; g.stroke();
+  g.fillStyle = "rgba(126,118,102,0.22)";
+  g.beginPath(); g.arc(cx, dialY, dialR * 0.40, 0, 7); g.fill();
+  g.fillStyle = "rgba(150,144,132,0.18)";
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI * 0.88 + i * 0.46;
-    g.beginPath(); g.arc(cx + Math.cos(a) * dialR * 0.70, dialY + Math.sin(a) * dialR * 0.70, Math.max(0.95, dialR * 0.125), 0, 7); g.fill();
+    g.beginPath(); g.arc(cx + Math.cos(a) * dialR * 0.70, dialY + Math.sin(a) * dialR * 0.70, Math.max(0.85, dialR * 0.12), 0, 7); g.fill();
   }
-  // Brass finger stop
-  g.strokeStyle = "rgba(182,152,96,0.68)"; g.lineWidth = Math.max(1.1, w * 0.032);
-  g.beginPath(); g.moveTo(cx + dialR * 0.55, dialY + dialR * 0.36); g.lineTo(cx + dialR * 0.96, dialY + dialR * 0.52); g.stroke();
+  g.strokeStyle = "rgba(138,116,74,0.44)"; g.lineWidth = Math.max(1.0, w * 0.028);
+  g.beginPath(); g.moveTo(cx + dialR * 0.54, dialY + dialR * 0.36); g.lineTo(cx + dialR * 0.94, dialY + dialR * 0.51); g.stroke();
 
-  // 6. Recessed top-corner glass ringer/line jewel lamp
-  const jx0 = x + w * 0.80, jy0 = y + h * 0.19, jr = Math.max(1.8, w * 0.055);
-  const pulse = ringing ? (0.55 + 0.45 * Math.sin(t * 16)) : (PHONE.state === "answered" ? 0.82 : 0);
+  // 6. Tiny restrained recessed indicator jewel (dark when idle, subdued dim-red pulse only while ringing, faint olive when open)
+  const jx0 = x + w * 0.80, jy0 = y + h * 0.19, jr = Math.max(1.4, w * 0.044);
+  const pulse = ringing ? (0.45 + 0.55 * Math.sin(t * 10)) : (PHONE.state === "answered" ? 0.55 : 0);
   if (pulse > 0.02) {
-    const jCol = PHONE.state === "answered" ? "158,210,148" : "255,96,64";
-    softBlob(g, jx0, jy0, jr * 6.2, jCol, 0.44 * pulse, 1);
-    g.fillStyle = PHONE.state === "answered" ? "#b4e8a8" : "#ff8862";
+    const jCol = PHONE.state === "answered" ? "132,168,124" : "204,68,48";
+    softBlob(g, jx0, jy0, jr * 4.2, jCol, 0.24 * pulse, 1);
+    g.fillStyle = PHONE.state === "answered" ? "rgba(154,194,146,0.85)" : "rgba(218,86,62,0.88)";
   } else {
-    g.fillStyle = "#2b1614";
+    g.fillStyle = "#1d100f";
   }
   g.beginPath(); g.arc(jx0, jy0, jr, 0, 7); g.fill();
-  g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 0.7; g.stroke();
 
-  // 7. Twin steel cradle fork brackets on top of the wall box
-  g.fillStyle = "#3c414b";
+  // 7. Dark steel cradle fork brackets on top of the box
+  g.fillStyle = "#262930";
   for (const dir of [-1, 1]) {
-    const fx = cx + dir * w * 0.30;
-    g.fillRect(fx - w * 0.055, y - h * 0.09, w * 0.11, h * 0.12);
-    // Tiny plunger pin popping up when handset is lifted!
+    const fx = cx + dir * w * 0.29;
+    g.fillRect(fx - w * 0.052, y - h * 0.085, w * 0.104, h * 0.11);
     if (lift > 0.1) {
-      g.fillStyle = "#686f7c";
-      g.fillRect(fx - w * 0.025, y - h * (0.09 + 0.05 * lift), w * 0.05, h * 0.05 * lift);
-      g.fillStyle = "#3c414b";
+      g.fillStyle = "#484e5a";
+      g.fillRect(fx - w * 0.022, y - h * (0.085 + 0.045 * lift), w * 0.044, h * 0.045 * lift);
+      g.fillStyle = "#262930";
     }
   }
 
-  // 8. Coiled black helical cord from bottom-left of box to lifted or resting handset earpiece
-  const handCx = cx + jx - lift * w * 0.78;
-  const handCy = y - h * 0.06 + jy + lift * h * 0.24;
-  const handRot = -lift * 1.18 + (ringing && !RM ? Math.sin(PHONE.clapperPh * 0.9) * 0.05 : 0);
+  // 8. Draped matte-black helical cord (subtle understated lift when answered, dead still when ringing)
+  const handCx = cx - lift * w * 0.28;
+  const handCy = y - h * 0.055 - lift * h * 0.11;
+  const handRot = -lift * 0.26;
   const cordX0 = x + w * 0.14, cordY0 = y + h * 0.76;
-  const cordX1 = handCx - Math.cos(handRot) * w * 0.56, cordY1 = handCy - Math.sin(handRot) * w * 0.56 + h * 0.08;
-  const droopX = Math.min(cordX0, cordX1) - w * (0.28 - 0.08 * lift);
-  const droopY = Math.max(cordY0, cordY1) + h * (0.34 - 0.16 * lift);
-  g.strokeStyle = "#16181c"; g.lineWidth = Math.max(1.8, w * 0.055); g.lineCap = "round";
+  const cordX1 = handCx - Math.cos(handRot) * w * 0.52, cordY1 = handCy - Math.sin(handRot) * w * 0.52 + h * 0.08;
+  const droopX = Math.min(cordX0, cordX1) - w * (0.24 - 0.04 * lift);
+  const droopY = Math.max(cordY0, cordY1) + h * (0.30 - 0.08 * lift);
+  g.strokeStyle = "#101215"; g.lineWidth = Math.max(1.6, w * 0.050); g.lineCap = "round";
   g.beginPath(); g.moveTo(cordX0, cordY0); g.quadraticCurveTo(droopX, droopY, cordX1, cordY1); g.stroke();
-  // Subtle helical coil specular ribs along the cord
-  g.strokeStyle = "rgba(128,136,148,0.22)"; g.lineWidth = Math.max(0.8, w * 0.024); g.setLineDash([2.2, 2.6]);
+  g.strokeStyle = "rgba(96,102,112,0.14)"; g.lineWidth = Math.max(0.7, w * 0.020); g.setLineDash([2.0, 2.6]);
   g.beginPath(); g.moveTo(cordX0, cordY0); g.quadraticCurveTo(droopX, droopY, cordX1, cordY1); g.stroke();
   g.setLineDash([]);
 
-  // 9. Sculpted heavy Bakelite handset (horizontal across cradle forks when resting, lifted & tilted when answered)
+  // 9. Matte heavy Bakelite handset (dead still on forks while ringing, understated lift off cradle when answered)
   g.save();
   g.translate(handCx, handCy);
   g.rotate(handRot);
-  const hsW = w * 1.24, cupR = w * 0.195;
-  // Shadow under handset
-  g.fillStyle = "rgba(0,0,0,0.48)";
+  const hsW = w * 1.20, cupR = w * 0.185;
+  g.fillStyle = "rgba(0,0,0,0.44)";
   g.beginPath();
-  g.moveTo(-hsW * 0.46, 3); g.quadraticCurveTo(0, -cupR * 0.95 + 3, hsW * 0.46, 3);
-  g.lineTo(hsW * 0.46, cupR * 0.8 + 3); g.quadraticCurveTo(0, -cupR * 0.12 + 3, -hsW * 0.46, cupR * 0.8 + 3);
+  g.moveTo(-hsW * 0.46, 2.5); g.quadraticCurveTo(0, -cupR * 0.92 + 2.5, hsW * 0.46, 2.5);
+  g.lineTo(hsW * 0.46, cupR * 0.75 + 2.5); g.quadraticCurveTo(0, -cupR * 0.12 + 2.5, -hsW * 0.46, cupR * 0.75 + 2.5);
   g.closePath(); g.fill();
-  // Contoured handset bridge grip
   const hg2 = g.createLinearGradient(0, -cupR, 0, cupR);
-  hg2.addColorStop(0, hov ? "#363b44" : "#2a2e35");
-  hg2.addColorStop(0.42, "#15171c");
-  hg2.addColorStop(1, "#08090b");
+  hg2.addColorStop(0, hov ? "#23262d" : "#1c1f25");
+  hg2.addColorStop(0.45, "#0f1115");
+  hg2.addColorStop(1, "#060709");
   g.fillStyle = hg2;
   g.beginPath();
-  g.moveTo(-hsW * 0.44, -cupR * 0.15);
-  g.quadraticCurveTo(0, -cupR * 0.95, hsW * 0.44, -cupR * 0.15);
-  g.lineTo(hsW * 0.44, cupR * 0.48);
-  g.quadraticCurveTo(0, -cupR * 0.18, -hsW * 0.44, cupR * 0.48);
+  g.moveTo(-hsW * 0.44, -cupR * 0.14);
+  g.quadraticCurveTo(0, -cupR * 0.92, hsW * 0.44, -cupR * 0.14);
+  g.lineTo(hsW * 0.44, cupR * 0.46);
+  g.quadraticCurveTo(0, -cupR * 0.16, -hsW * 0.44, cupR * 0.46);
   g.closePath(); g.fill();
-  // Earpiece & mouthpiece flared Bakelite cups
   for (const dir of [-1, 1]) {
     const ex = dir * hsW * 0.46;
     g.fillStyle = hg2;
-    g.beginPath(); g.ellipse(ex, cupR * 0.25, cupR * 1.05, cupR * 0.78, dir * 0.25, 0, 7); g.fill();
-    g.strokeStyle = "rgba(188,196,210,0.22)"; g.lineWidth = 0.8; g.stroke();
-    // Dark acoustic grille cap on underside
-    g.fillStyle = "#060709";
-    g.beginPath(); g.ellipse(ex, cupR * 0.62, cupR * 0.72, cupR * 0.26, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(ex, cupR * 0.24, cupR * 1.02, cupR * 0.76, dir * 0.24, 0, 7); g.fill();
+    g.fillStyle = "#050608";
+    g.beginPath(); g.ellipse(ex, cupR * 0.58, cupR * 0.70, cupR * 0.24, 0, 0, 7); g.fill();
   }
-  // Crisp top specular highlight ridge along curved Bakelite handle
-  g.strokeStyle = hov ? "rgba(232,216,188,0.42)" : "rgba(195,204,218,0.20)";
-  g.lineWidth = 1.0;
-  g.beginPath(); g.moveTo(-hsW * 0.34, -cupR * 0.24); g.quadraticCurveTo(0, -cupR * 0.82, hsW * 0.34, -cupR * 0.24); g.stroke();
+  // Barely-there matte top contour sheen (no bright outline)
+  g.strokeStyle = hov ? "rgba(175,168,154,0.16)" : "rgba(130,138,150,0.08)";
+  g.lineWidth = 0.8;
+  g.beginPath(); g.moveTo(-hsW * 0.30, -cupR * 0.24); g.quadraticCurveTo(0, -cupR * 0.78, hsW * 0.30, -cupR * 0.24); g.stroke();
   g.restore();
 
   g.restore();
@@ -11042,10 +11046,13 @@ function nightDeal() { // tonight's order
   for (let i = 0; best.length < slots.length; i++) if (re[i % 3] !== best[best.length - 1] || i > 5) best.push(re[i % 3]);
   NT.plan = slots.map((s, i) => ({ at: s.at, card: best[i] }));
   if (NT.bombAt >= 0) NT.plan.push({ at: NT.bombAt, card: "blast" });
-  // Golden-window (1:50-3:40), Dawn dead-zone (29:30-33:30) and Nightfall dead-zone (55:40-59:40) placements for Reclose Surge & Answering Siren
+  // Two well-spaced Reclose Surges in opposite city sectors (West & East) + Dawn Answering Siren + Nightfall Surge
   if (!NT.deck) {
-    if (k === "b" && NT.t0 < 120) NT.plan.push({ at: 105 + R() * 25, card: "surge" }); // early golden window right after opening blast
-    else if (k === "m" && NT.t0 < 1200) NT.plan.push({ at: 1220 + R() * 140, card: "surge" }); // post-rift / post-eclipse lull
+    if (k === "b" && NT.t0 < 120) NT.plan.push({ at: 105 + R() * 25, card: "surge" }); // early West grid cascade right after opening blast
+    else if ((k === "l" || k === "h") && NT.t0 < 200) NT.plan.push({ at: 155 + R() * 55, card: "surge" }); // early West grid cascade on late-blast / hell-last nights
+    else if (k === "m" && NT.t0 < 1200) NT.plan.push({ at: 1220 + R() * 140, card: "surge" }); // post-eclipse cascade
+    // Second separate blue-arc transformer blowout much later in the night in the opposite city sector (East skyline!)
+    if (k !== "m" && NT.t0 < 780) NT.plan.push({ at: 690 + R() * 210, card: "surge" }); // ~11.5-15 min in (opposite East sector)
     if (NT.t0 < 1900) NT.plan.push({ at: 1770 + R() * 240, card: "answ" }); // Dawn / Gray Morning dead zone (29:30-33:30)
     if (NT.t0 < 3500) NT.plan.push({ at: 3340 + R() * 240, card: "surge" }); // Nightfall dead zone (55:40-59:40)
   }
@@ -11073,7 +11080,7 @@ function nightPlay(card, t) { // arm one event, now; false: it cannot come tonig
   }
   else if (card === "dark") { st.blackout = true; st.darkForce = true; st.boAt = st.clk; }
   else if (card === "answ") { ANSW.u = -1; ANSW.done = false; ANSW.at = st.clk; }
-  else if (card === "surge") { if ((globalThis.sfDayK || 0) > 0.35) return false; RSURGE.u = -1; RSURGE.done = false; RSURGE.at = st.clk; }
+  else if (card === "surge") { if ((globalThis.sfDayK || 0) > 0.35) return false; RSURGE.sector = (RSURGE.count++) % SURGE_SECTORS.length; RSURGE.u = -1; RSURGE.done = false; RSURGE.at = st.clk; }
   else if (card === "blast") { NIGHT.bombOwed = false; if (burned || BLAST.at >= 0 || st.boT >= 0) return false; BLAST.at = BLAST.at0 = BLAST.on + 2; } // the bomb as a card: its own block does the rest (and waits for its plates)
   else return false;
   return true;
@@ -11571,7 +11578,7 @@ function stepMemory(t) {
   }
   if (BLAST.t0 > -1e8) memAdd("blast", STORY.clk);
   if (ANSW.u >= 0) memAdd("answ", STORY.clk);
-  if (RSURGE.u >= 0) memAdd("surge", STORY.clk);
+  if (RSURGE.u >= 0) memAdd(RSURGE.sector === 1 ? "surge2" : "surge", STORY.clk);
   if (PHONE.answered) memAdd("phone", STORY.clk);
   if (FLARES.u >= 0) memAdd("flares", STORY.clk);
   if (HALL.u >= 0 && !HALL.test) memAdd("hall", STORY.clk);
@@ -11586,7 +11593,7 @@ function stepMemory(t) {
 function drawMemGlyph(ctx2, k, ix, ry, sc) {
   const s = sc || 1;
   ctx2.save();
-  ctx2.strokeStyle = (k === "blood" || k === "flares") ? "rgba(138,32,26,0.90)" : k === "surge" ? "rgba(28,86,108,0.88)" : "rgba(34,28,22,0.82)";
+  ctx2.strokeStyle = (k === "blood" || k === "flares") ? "rgba(138,32,26,0.90)" : (k === "surge" || k === "surge2") ? "rgba(28,86,108,0.88)" : "rgba(34,28,22,0.82)";
   ctx2.fillStyle = ctx2.strokeStyle;
   ctx2.lineWidth = Math.max(0.95, 1.0 * s);
   ctx2.lineCap = "round"; ctx2.lineJoin = "round";
@@ -11611,7 +11618,7 @@ function drawMemGlyph(ctx2, k, ix, ry, sc) {
     ctx2.stroke();
     ctx2.beginPath(); ctx2.arc(ix - 0.3 * s, ry, 1.7 * s, -0.85, 0.85); ctx2.stroke();
     ctx2.beginPath(); ctx2.arc(ix - 0.3 * s, ry, 3.1 * s, -0.82, 0.82); ctx2.stroke();
-  } else if (k === "surge") {
+  } else if (k === "surge" || k === "surge2") {
     // High-voltage substation arc bolt in muted blue-slate ink
     ctx2.lineWidth = Math.max(1.0, 1.05 * s);
     ctx2.beginPath();
