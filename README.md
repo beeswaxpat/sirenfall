@@ -4,7 +4,7 @@ A shelter window over a dead city, in the rain. Pull the breaker and a civil-def
 
 The siren is synthesized live in your browser. It is not a recording.
 
-**Play it: [sirenfall.live](https://sirenfall.live)** (sound on, landscape on phones). [18-Siren Bench & City Grid](https://sirenfall.live/siren) · [How it works](https://sirenfall.live/how-it-works).
+**Play it: [sirenfall.live](https://sirenfall.live)** (sound on, landscape on phones). [21-Siren Bench & City Grid](https://sirenfall.live/siren) · [How it works](https://sirenfall.live/how-it-works).
 
 <img src="og.jpg" width="640" alt="A rainy dead city at night seen from a shelter window: a siren tower over the rooftops, smoke from a burning building, a camera monitor on the wall and the breaker waiting to be thrown.">
 
@@ -50,6 +50,7 @@ The moon picture (`moon.jpg`) is made from NASA's Scientific Visualization Studi
 
 ## Recent updates and shoutouts
 
+- **Dec 19, 2026:** Expanded `/siren` to 21 live sirens with H.O.R. Super Sirex, Fire Signals Co. N1A2 and Decot Red Arrow, tuned Thunderbolt 1000T, Hurricane 130 MKII and Federal Models 5/7 and 5T/7T closer to real-world specs and added a saved per-siren Bench Tuner that persists in the browser and carries into City Grid, Copy Link and Shelter (from an anonymous `/siren` note).
 - **Dec 19, 2026:** Shelter wall phone (from an anonymous wall note) and distant crimson parachute distress flares over the skyline.
 - **Dec 18, 2026:** Expanded `/siren` to 18 live sirens, fixed Hurricane 130 MKII to round horn, split direct-hit vs power-loss bomb physics and added Nuke Grid, Move Listener and Radio Tones (requested by Emerson / `ACAHurricane130MKII` on `airraidsirens.net`).
 - **Dec 18, 2026:** Rebuilt outdoor CCTV feeds with a 3D rotating siren horn on Cam 04, deeper Cam 05 street depth and stronger CRT contrast (from an anonymous wall note).

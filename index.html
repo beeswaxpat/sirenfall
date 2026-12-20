@@ -382,7 +382,7 @@ const S = {
 };
 const ALT_SIREN = (() => {
   const MAP = {
-    thunderbolt: { id: "thunderbolt", va: 4, vb: 5, rpsFull: 110, rotRpm: 4, spinTauUp: 3.3, spinTauDown: 9.2, blow: 0.65, duty: 0.27, m1: 0.56, m2: 0.44, drive: 3.1, hp: 185, pk1: [840, 1.5, 5.5], pk2: [1750, 1.6, 4.0], pk3: [1500, 3.8], roots: 112 },
+    thunderbolt: { id: "thunderbolt", va: 4, vb: 5, rpsFull: 100, rotRpm: 4, spinTauUp: 3.3, spinTauDown: 9.2, blow: 0.65, duty: 0.27, m1: 0.56, m2: 0.44, drive: 3.1, hp: 185, pk1: [820, 1.5, 5.5], pk2: [1700, 1.6, 4.0], pk3: [1480, 3.8], roots: 116 },
     "3t22":      { id: "3t22", va: 10, vb: 12, rpsFull: 46, rotRpm: 0, spinTauUp: 5.2, spinTauDown: 16.0, blow: 0.32, duty: 0.35, m1: 0.52, m2: 0.48, drive: 2.8, hp: 210, pk1: [920, 1.5, 4.6], pk2: [1940, 1.7, 3.6], pk3: [1650, 3.2], omni: true },
     "2001":      { id: "2001", va: 12, vb: 0, rpsFull: 65.83, rotRpm: 3, spinTauUp: 2.1, spinTauDown: 7.4, blow: 0.22, duty: 0.38, m1: 0.96, m2: 0, drive: 2.2, hp: 320, pk1: [1350, 1.6, 4.2], pk2: [2550, 1.5, 3.4], pk3: [2100, 3.0] },
     e57:         { id: "e57", va: 9, vb: 0, rpsFull: 46.67, rotRpm: 0, spinTauUp: 2.7, spinTauDown: 8.8, blow: 0.38, duty: 0.25, m1: 0.96, m2: 0, drive: 3.3, hp: 165, pk1: [760, 1.4, 5.2], pk2: [1520, 1.5, 3.2], pk3: [1250, 2.5], omni: true },
@@ -391,22 +391,60 @@ const ALT_SIREN = (() => {
     p50:         { id: "p50", va: 8, vb: 12, rpsFull: 57.5, rotRpm: 3, spinTauUp: 5.4, spinTauDown: 17.0, blow: 0.56, duty: 0.29, m1: 0.56, m2: 0.44, drive: 3.3, hp: 155, pk1: [740, 1.4, 5.4], pk2: [1520, 1.5, 4.0], pk3: [1350, 3.6] },
     t121:        { id: "t121", va: 8, vb: 0, rpsFull: 66.25, rotRpm: 0, spinTauUp: 2.3, spinTauDown: 8.4, blow: 0.28, duty: 0.34, m1: 0.96, m2: 0, drive: 2.5, hp: 245, pk1: [1060, 1.5, 4.4], pk2: [2120, 1.6, 3.2], pk3: [1750, 3.0], omni: true },
     t128:        { id: "t128", va: 8, vb: 0, rpsFull: 62.5, rotRpm: 3, spinTauUp: 2.5, spinTauDown: 9.2, blow: 0.32, duty: 0.33, m1: 0.96, m2: 0, drive: 2.7, hp: 225, pk1: [980, 1.5, 4.8], pk2: [1980, 1.6, 3.5], pk3: [1680, 3.2] },
-    hurricane:   { id: "hurricane", va: 8, vb: 10, rpsFull: 58.2, rotRpm: 2.5, spinTauUp: 3.8, spinTauDown: 11.4, blow: 0.68, duty: 0.26, m1: 0.54, m2: 0.46, drive: 3.2, hp: 170, pk1: [820, 1.5, 5.6], pk2: [1680, 1.6, 4.2], pk3: [1480, 3.8], roots: 104 },
+    hurricane:   { id: "hurricane", va: 8, vb: 10, rpsFull: 57.5, rotRpm: 2.5, spinTauUp: 3.8, spinTauDown: 11.4, blow: 0.68, duty: 0.26, m1: 0.54, m2: 0.46, drive: 3.2, hp: 170, pk1: [800, 1.4, 5.8], pk2: [1640, 1.6, 4.2], pk3: [1460, 3.8], roots: 104 },
     p15:         { id: "p15", va: 8, vb: 0, rpsFull: 57.5, rotRpm: 3, spinTauUp: 2.8, spinTauDown: 10.2, blow: 0.34, duty: 0.31, m1: 0.96, m2: 0, drive: 2.8, hp: 195, pk1: [880, 1.5, 4.8], pk2: [1760, 1.6, 3.5], pk3: [1520, 3.2] },
     tbolt56:     { id: "tbolt56", va: 5, vb: 6, rpsFull: 98, rotRpm: 4, spinTauUp: 3.3, spinTauDown: 9.2, blow: 0.65, duty: 0.28, m1: 0.55, m2: 0.45, drive: 3.1, hp: 195, pk1: [900, 1.5, 5.4], pk2: [1840, 1.6, 3.9], pk3: [1560, 3.7], roots: 112 },
     tbolt1000:   { id: "tbolt1000", va: 5, vb: 0, rpsFull: 100, rotRpm: 4, spinTauUp: 3.1, spinTauDown: 8.8, blow: 0.62, duty: 0.27, m1: 0.96, m2: 0, drive: 3.0, hp: 195, pk1: [920, 1.5, 5.2], pk2: [1880, 1.6, 3.7], pk3: [1580, 3.5], roots: 112 },
-    model5:      { id: "model5", va: 12, vb: 0, rpsFull: 44.42, rotRpm: 0, spinTauUp: 2.6, spinTauDown: 9.4, blow: 0.30, duty: 0.34, m1: 0.96, m2: 0, drive: 2.6, hp: 230, pk1: [1040, 1.5, 4.6], pk2: [2080, 1.6, 3.4], pk3: [1720, 3.0], omni: true },
-    model5t:     { id: "model5t", va: 10, vb: 12, rpsFull: 44.42, rotRpm: 0, spinTauUp: 2.8, spinTauDown: 9.8, blow: 0.31, duty: 0.34, m1: 0.53, m2: 0.47, drive: 2.7, hp: 215, pk1: [960, 1.5, 4.7], pk2: [1960, 1.6, 3.5], pk3: [1680, 3.1], omni: true },
+    model5:      { id: "model5", va: 8, vb: 0, rpsFull: 57.5, rotRpm: 0, spinTauUp: 2.6, spinTauDown: 9.4, blow: 0.30, duty: 0.34, m1: 0.96, m2: 0, drive: 2.6, hp: 215, pk1: [940, 1.5, 4.6], pk2: [1880, 1.6, 3.4], pk3: [1600, 3.0], omni: true },
+    model5t:     { id: "model5t", va: 8, vb: 10, rpsFull: 57.5, rotRpm: 0, spinTauUp: 2.8, spinTauDown: 9.8, blow: 0.31, duty: 0.34, m1: 0.54, m2: 0.46, drive: 2.7, hp: 205, pk1: [920, 1.5, 4.7], pk2: [1860, 1.6, 3.5], pk3: [1580, 3.1], omni: true },
     model2:      { id: "model2", va: 5, vb: 0, rpsFull: 106.6, rotRpm: 0, spinTauUp: 1.5, spinTauDown: 5.2, blow: 0.22, duty: 0.37, m1: 0.96, m2: 0, drive: 2.3, hp: 260, pk1: [1120, 1.5, 4.3], pk2: [2240, 1.6, 3.2], pk3: [1840, 2.8], omni: true },
-    model2t:     { id: "model2t", va: 4, vb: 5, rpsFull: 106.6, rotRpm: 0, spinTauUp: 1.6, spinTauDown: 5.5, blow: 0.24, duty: 0.36, m1: 0.55, m2: 0.45, drive: 2.4, hp: 235, pk1: [1020, 1.5, 4.5], pk2: [2100, 1.6, 3.3], pk3: [1760, 2.9], omni: true }
+    model2t:     { id: "model2t", va: 4, vb: 5, rpsFull: 106.6, rotRpm: 0, spinTauUp: 1.6, spinTauDown: 5.5, blow: 0.24, duty: 0.36, m1: 0.55, m2: 0.45, drive: 2.4, hp: 235, pk1: [1020, 1.5, 4.5], pk2: [2100, 1.6, 3.3], pk3: [1760, 2.9], omni: true },
+    supersirex:  { id: "supersirex", va: 7, vb: 10, rpsFull: 57.5, rotRpm: 3, spinTauUp: 4.8, spinTauDown: 15.0, blow: 0.46, duty: 0.28, m1: 0.54, m2: 0.46, drive: 3.2, hp: 165, pk1: [820, 1.4, 5.2], pk2: [1680, 1.5, 3.9], pk3: [1450, 3.5] },
+    n1a2:        { id: "n1a2", va: 6, vb: 9, rpsFull: 83.33, rotRpm: 0, spinTauUp: 1.7, spinTauDown: 6.2, blow: 0.26, duty: 0.35, m1: 0.53, m2: 0.47, drive: 2.5, hp: 250, pk1: [1180, 1.5, 4.6], pk2: [2320, 1.6, 3.4], pk3: [1920, 3.0], omni: true },
+    redarrow:    { id: "redarrow", va: 10, vb: 16, rpsFull: 57.5, rotRpm: 0, spinTauUp: 3.1, spinTauDown: 11.2, blow: 0.34, duty: 0.30, m1: 0.52, m2: 0.48, drive: 2.9, hp: 225, pk1: [1140, 1.5, 4.9], pk2: [2260, 1.6, 3.6], pk3: [1880, 3.2], omni: true }
   };
-  let k = "";
-  try { k = (new URLSearchParams(location.search).get("siren") || "").toLowerCase(); } catch (e) {}
-  const p = MAP[k] || null;
-  if (p) {
-    S.va = p.va; S.vb = p.vb; S.rpsFull = p.rpsFull; S.rotRpm = p.rotRpm;
-    S.spinTauUp = p.spinTauUp; S.spinTauDown = p.spinTauDown; S.blow = p.blow;
+  const BASE_DEFAULT = { id: "sirenfall", va: 5, vb: 6, rpsFull: 103, rotRpm: 4, spinTauUp: 3.2, spinTauDown: 7.0, blow: 0.35, duty: 0.32, m1: 0.55, m2: 0.45, drive: 2.6, hp: 240, pk1: [1050, 1.4, 4.0], pk2: [2100, 1.6, 3.0], pk3: [1600, 3.5] };
+  let k = "", tuneRaw = "";
+  try {
+    const qp = new URLSearchParams(location.search);
+    k = (qp.get("siren") || "").toLowerCase();
+    tuneRaw = qp.get("tune") || "";
+  } catch (e) {}
+  let base = MAP[k] || (tuneRaw && (k === "sirenfall" || !k) ? BASE_DEFAULT : null);
+  if (!base) return null;
+  const p = Object.assign({}, base, { pk1: base.pk1.slice(), pk2: base.pk2.slice(), pk3: base.pk3.slice(), pitchScale: 1.0, rootsGain: 1.0 });
+  if (tuneRaw) {
+    const parts = tuneRaw.split(",").map(Number);
+    if (parts.length >= 7 && parts.every(Number.isFinite)) {
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const [va, vb, rpmOrPitch, rot, inertia, bite, blowScale] = parts;
+      if (!p.electronic) {
+        p.va = Math.round(clamp(va, 1, 24));
+        p.vb = Math.round(clamp(vb, 0, 24));
+        p.rpsFull = clamp(rpmOrPitch, 1800, 8000) / 60;
+        p.m1 = p.vb > 0 ? (base.m1 > 0.1 ? base.m1 : 0.54) : 0.96;
+        p.m2 = p.vb > 0 ? (base.m2 > 0.05 ? base.m2 : 0.46) : 0;
+        const inScale = clamp(inertia, 0.4, 2.0);
+        p.spinTauUp = base.spinTauUp * inScale;
+        p.spinTauDown = base.spinTauDown * inScale;
+        if (p.roots) p.roots = base.roots * (p.rpsFull / Math.max(1, base.rpsFull));
+      } else {
+        p.pitchScale = clamp(rpmOrPitch, 70, 130) / 100;
+      }
+      p.rotRpm = clamp(rot, 0, 8);
+      p.omni = p.rotRpm <= 0.05;
+      const bScale = clamp(bite, 0.5, 1.8);
+      p.drive = clamp(base.drive * bScale, 1.0, 5.2);
+      const biteDb = (bScale - 1.0) * 3.5;
+      p.pk1[2] = clamp(base.pk1[2] + biteDb, 0, 10);
+      p.pk2[2] = clamp(base.pk2[2] + biteDb * 0.85, 0, 10);
+      const blScale = clamp(blowScale, 0, 2.0);
+      p.blow = base.blow * blScale;
+      p.rootsGain = blScale;
+    }
   }
+  S.va = p.va; S.vb = p.vb; S.rpsFull = p.rpsFull; S.rotRpm = p.rotRpm;
+  S.spinTauUp = p.spinTauUp; S.spinTauDown = p.spinTauDown; S.blow = p.blow;
   return p;
 })();
 let altModPhase = 0;
@@ -11872,7 +11910,7 @@ function frame(now) {
           const cyc = altModPhase % 13.0, hiBand = cyc >= 6.5;
           const lo = hiBand ? 480 : 400, hi = hiBand ? 1020 : 850;
           const uRamp = (altModPhase % 3.0) / 3.0, tri = uRamp < 0.5 ? uRamp * 2 : (1 - uRamp) * 2;
-          const f = lo + (hi - lo) * tri;
+          const f = (lo + (hi - lo) * tri) * (ALT_SIREN.pitchScale || 1.0);
           N.eOsc1.frequency.setTargetAtTime(f, tA, 0.025);
           N.eOsc2.frequency.setTargetAtTime(f * 0.5, tA, 0.025);
           N.eVca.gain.setTargetAtTime(0.62, tA, 0.05);
@@ -11882,7 +11920,8 @@ function frame(now) {
       }
       if (N.rootsG) {
         const rpsNow = simRpsNow();
-        N.rootsG.gain.setTargetAtTime((powered || rpsNow > 2) ? (powered ? 0.13 : 0.06) : 0, tA, 0.2);
+        const rg = ALT_SIREN.rootsGain !== undefined ? ALT_SIREN.rootsGain : 1.0;
+        N.rootsG.gain.setTargetAtTime((powered || rpsNow > 2) ? (powered ? 0.13 * rg : 0.06 * rg) : 0, tA, 0.2);
       }
       if (N.v8G) {
         const rpsNow = simRpsNow(), load = Math.min(1, rpsNow / Math.max(1, S.rpsFull));
