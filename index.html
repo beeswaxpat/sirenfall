@@ -692,6 +692,7 @@ function setStorm(v) {
   try { localStorage.setItem("sf.storm", stormVol.toFixed(2)); } catch (e) {}
   if (built) { const now = ctx.currentTime; for (const n of [N.ambW, N.ambR]) n.gain.setTargetAtTime(stormVol, now, 0.05); }
   if (stormVol < STORM_HEAR && DOOR.id && !DOOR.done) doorDone(false); // an agent's knock nobody can hear goes back in line
+  if (built && !SLEEP.on && stormVol >= STORM_HEAR && !DOOR.asked) doorAsk();
 }
 function hintAfterSound() {
   // the sound is up: the one thing left to ask is the breaker
@@ -1576,8 +1577,8 @@ function doorPost(path, body, leaving) {
 }
 function doorAsk() {
   if (!DOOR.on || DOOR.asked) return;
-  DOOR.asked = true;
   if (stormVol < STORM_HEAR) return; // the room's sounds are down: an agent's knock waits for someone who can hear it
+  DOOR.asked = true;
   const ac = typeof AbortController === "function" ? new AbortController() : null;
   if (ac) setTimeout(() => ac.abort(), 3000);
   fetch("/door/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", signal: ac ? ac.signal : undefined })
@@ -10094,7 +10095,7 @@ function stepRecon(t, dt) {
   if (R.u < 0) {
     if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < R.at) return;
     if (SLEEP.on || SLEEP.want || rotShown || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
-    if (!R.test && (blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || RAID.u >= 0 || BLIMP.u >= 0 || surgeBusy() || (globalThis.sfDayK || 0) > 0.35)) return;
+    if (!R.test && (blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || surgeBusy() || (globalThis.sfDayK || 0) > 0.35)) return;
     R.u = 0;
     if (!bomberSprite) buildBomberSprites();
     playReconPass();
@@ -10104,7 +10105,7 @@ function stepRecon(t, dt) {
 }
 function drawRecon(t, flashA) {
   const R = RECON;
-  if (R.u < 0 || !L || RAID.u >= 0) return;
+  if (R.u < 0 || !L || (RAID.u >= 0 && !RAID.done)) return;
   const { apW, apH } = L, p = clamp(R.u / R.dur, 0, 1);
   const env = smooth01(R.u / 3.5) * (1 - smooth01((R.u - (R.dur - 4.5)) / 4.5));
   if (env < 0.005) return;
@@ -10553,7 +10554,7 @@ function stepPhone(t, dt) {
   if (P.state === "idle") {
     if (!P.done && P.at >= 0 && built && ctx && ctx.state === "running" && document.visibilityState === "visible" && st.clk >= P.at) {
       if (!rotShown && st.boT < 0 && st.deadT < 0 && NIGHT.upT < 0) {
-        const busy = !P.test && (blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || RAID.u >= 0 || BLIMP.u >= 0 || HALL.u >= 0 || (st.knocked >= 0 && t - st.knocked < 14) || surgeBusy());
+        const busy = !P.test && (blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done) || (st.knocked >= 0 && t - st.knocked < 14) || answBusy() || surgeBusy());
         if (!busy) {
           P.state = "ringing"; P.u = 0; P.ringIdx = 0; P.ringActive = true;
           P.stopAudio = playPhoneBellBurst();
@@ -10837,7 +10838,7 @@ function stepFlares(t, dt) {
   if (F.u < 0) {
     if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < F.at) return;
     if (SLEEP.on || SLEEP.want || rotShown || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
-    if (!F.test && (blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || RAID.u >= 0 || BLIMP.u >= 0 || surgeBusy() || (globalThis.sfDayK || 0) > 0.30)) return;
+    if (!F.test && (blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || surgeBusy() || (globalThis.sfDayK || 0) > 0.30)) return;
     F.u = 0;
     spawnFlareSet();
   }
@@ -11595,7 +11596,7 @@ const MEM = (() => {
   return { nights: n, counted: !!nm || demo, test: !!nm || demo, rows, seen: {}, open: false, k: 0, rect: null };
 })();
 function memAdd(k, sec) {
-  if (MEM.seen[k] || MEM.rows.length >= 13) return;
+  if (MEM.seen[k] || MEM.rows.length >= 14) return;
   MEM.seen[k] = 1;
   MEM.rows.push({ at: Math.max(0, Math.round(sec)), k });
 }
