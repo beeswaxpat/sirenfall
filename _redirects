@@ -2,3 +2,5 @@
 /benchtuner/ /siren?tuner=1 301
 /tuner /siren?tuner=1 301
 /tuner/ /siren?tuner=1 301
+/factory /siren?mode=factory 301
+/factory/ /siren?mode=factory 301

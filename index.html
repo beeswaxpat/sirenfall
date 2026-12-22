@@ -394,6 +394,9 @@ const ALT_SIREN = (() => {
     hurricane:   { id: "hurricane", va: 8, vb: 10, rpsFull: 57.5, rotRpm: 2.5, spinTauUp: 3.8, spinTauDown: 11.4, blow: 0.68, duty: 0.26, m1: 0.54, m2: 0.46, drive: 3.2, hp: 170, pk1: [800, 1.4, 5.8], pk2: [1640, 1.6, 4.2], pk3: [1460, 3.8], roots: 104 },
     p15:         { id: "p15", va: 8, vb: 0, rpsFull: 57.5, rotRpm: 3, spinTauUp: 2.8, spinTauDown: 10.2, blow: 0.34, duty: 0.31, m1: 0.96, m2: 0, drive: 2.8, hp: 195, pk1: [880, 1.5, 4.8], pk2: [1760, 1.6, 3.5], pk3: [1520, 3.2] },
     allertor:    { id: "allertor", va: 9, vb: 12, rpsFull: 57.5, rotRpm: 3.5, spinTauUp: 3.1, spinTauDown: 11.8, blow: 0.38, duty: 0.30, m1: 0.54, m2: 0.46, drive: 2.95, hp: 195, pk1: [1040, 1.5, 5.1], pk2: [2080, 1.6, 3.8], pk3: [1720, 3.4] },
+    superbanshee:{ id: "superbanshee", va: 8, vb: 12, rpsFull: 57.5, rotRpm: 0, spinTauUp: 3.6, spinTauDown: 12.8, blow: 0.42, duty: 0.30, m1: 0.55, m2: 0.45, drive: 3.0, hp: 175, pk1: [860, 1.4, 5.1], pk2: [1740, 1.5, 3.8], pk3: [1480, 3.3], omni: true },
+    screamers10: { id: "screamers10", va: 9, vb: 12, rpsFull: 57.5, rotRpm: 0, spinTauUp: 2.6, spinTauDown: 9.4, blow: 0.34, duty: 0.32, m1: 0.54, m2: 0.46, drive: 2.8, hp: 205, pk1: [1020, 1.5, 4.9], pk2: [2040, 1.6, 3.6], pk3: [1700, 3.2], omni: true },
+    cyclone:     { id: "cyclone", va: 8, vb: 12, rpsFull: 57.5, rotRpm: 0, spinTauUp: 5.2, spinTauDown: 17.5, blow: 0.58, duty: 0.28, m1: 0.56, m2: 0.44, drive: 3.35, hp: 150, pk1: [760, 1.35, 5.6], pk2: [1540, 1.5, 4.1], pk3: [1320, 3.5], omni: true },
     tbolt56:     { id: "tbolt56", va: 5, vb: 6, rpsFull: 98, rotRpm: 4, spinTauUp: 3.3, spinTauDown: 9.2, blow: 0.65, duty: 0.28, m1: 0.55, m2: 0.45, drive: 3.1, hp: 195, pk1: [900, 1.5, 5.4], pk2: [1840, 1.6, 3.9], pk3: [1560, 3.7], roots: 112 },
     tbolt1000:   { id: "tbolt1000", va: 5, vb: 0, rpsFull: 100, rotRpm: 4, spinTauUp: 3.1, spinTauDown: 8.8, blow: 0.62, duty: 0.27, m1: 0.96, m2: 0, drive: 3.0, hp: 195, pk1: [920, 1.5, 5.2], pk2: [1880, 1.6, 3.7], pk3: [1580, 3.5], roots: 112 },
     model5:      { id: "model5", va: 8, vb: 0, rpsFull: 57.5, rotRpm: 0, spinTauUp: 2.6, spinTauDown: 9.4, blow: 0.30, duty: 0.34, m1: 0.96, m2: 0, drive: 2.6, hp: 215, pk1: [940, 1.5, 4.6], pk2: [1880, 1.6, 3.4], pk3: [1600, 3.0], omni: true },
@@ -402,7 +405,14 @@ const ALT_SIREN = (() => {
     model2t:     { id: "model2t", va: 4, vb: 5, rpsFull: 106.6, rotRpm: 0, spinTauUp: 1.6, spinTauDown: 5.5, blow: 0.24, duty: 0.36, m1: 0.55, m2: 0.45, drive: 2.4, hp: 235, pk1: [1020, 1.5, 4.5], pk2: [2100, 1.6, 3.3], pk3: [1760, 2.9], omni: true },
     supersirex:  { id: "supersirex", va: 7, vb: 10, rpsFull: 57.5, rotRpm: 3, spinTauUp: 4.8, spinTauDown: 15.0, blow: 0.46, duty: 0.28, m1: 0.54, m2: 0.46, drive: 3.2, hp: 165, pk1: [820, 1.4, 5.2], pk2: [1680, 1.5, 3.9], pk3: [1450, 3.5] },
     n1a2:        { id: "n1a2", va: 6, vb: 9, rpsFull: 83.33, rotRpm: 0, spinTauUp: 1.7, spinTauDown: 6.2, blow: 0.26, duty: 0.35, m1: 0.53, m2: 0.47, drive: 2.5, hp: 250, pk1: [1180, 1.5, 4.6], pk2: [2320, 1.6, 3.4], pk3: [1920, 3.0], omni: true },
-    redarrow:    { id: "redarrow", va: 10, vb: 16, rpsFull: 57.5, rotRpm: 0, spinTauUp: 3.1, spinTauDown: 11.2, blow: 0.34, duty: 0.30, m1: 0.52, m2: 0.48, drive: 2.9, hp: 225, pk1: [1140, 1.5, 4.9], pk2: [2260, 1.6, 3.6], pk3: [1880, 3.2], omni: true }
+    redarrow:    { id: "redarrow", va: 10, vb: 16, rpsFull: 57.5, rotRpm: 0, spinTauUp: 3.1, spinTauDown: 11.2, blow: 0.34, duty: 0.30, m1: 0.52, m2: 0.48, drive: 2.9, hp: 225, pk1: [1140, 1.5, 4.9], pk2: [2260, 1.6, 3.6], pk3: [1880, 3.2], omni: true },
+    ms190:       { id: "ms190", va: 8, vb: 0, rpsFull: 125, rotRpm: 0, spinTauUp: 0.65, spinTauDown: 2.4, blow: 0.18, duty: 0.38, m1: 0.96, m2: 0, drive: 2.2, hp: 380, pk1: [1650, 1.5, 4.6], pk2: [3100, 1.5, 3.4], pk3: [2400, 3.2], omni: true },
+    ms290:       { id: "ms290", va: 8, vb: 0, rpsFull: 116.67, rotRpm: 0, spinTauUp: 0.80, spinTauDown: 3.0, blow: 0.20, duty: 0.37, m1: 0.96, m2: 0, drive: 2.35, hp: 350, pk1: [1520, 1.5, 4.7], pk2: [2900, 1.5, 3.4], pk3: [2250, 3.1], omni: true },
+    ms390:       { id: "ms390", va: 8, vb: 0, rpsFull: 107.5, rotRpm: 0, spinTauUp: 1.05, spinTauDown: 3.9, blow: 0.23, duty: 0.35, m1: 0.96, m2: 0, drive: 2.55, hp: 310, pk1: [1420, 1.5, 4.9], pk2: [2720, 1.6, 3.5], pk3: [2100, 3.1], omni: true },
+    ms590:       { id: "ms590", va: 12, vb: 0, rpsFull: 60, rotRpm: 0, spinTauUp: 1.9, spinTauDown: 6.6, blow: 0.28, duty: 0.33, m1: 0.96, m2: 0, drive: 2.8, hp: 250, pk1: [1220, 1.5, 4.9], pk2: [2400, 1.6, 3.5], pk3: [1900, 3.1], omni: true },
+    ms590d:      { id: "ms590d", va: 9, vb: 12, rpsFull: 57.5, rotRpm: 0, spinTauUp: 2.0, spinTauDown: 6.8, blow: 0.29, duty: 0.32, m1: 0.54, m2: 0.46, drive: 2.85, hp: 235, pk1: [1180, 1.5, 5.0], pk2: [2360, 1.6, 3.6], pk3: [1860, 3.2], omni: true },
+    modela:      { id: "modela", va: 10, vb: 0, rpsFull: 106, rotRpm: 0, spinTauUp: 0.9, spinTauDown: 3.2, blow: 0.19, duty: 0.36, m1: 0.96, m2: 0, drive: 2.3, hp: 360, pk1: [1680, 1.6, 4.8], pk2: [3150, 1.5, 3.4], pk3: [2480, 3.1], omni: true },
+    modell:      { id: "modell", va: 8, vb: 0, rpsFull: 87.5, rotRpm: 0, spinTauUp: 1.4, spinTauDown: 5.2, blow: 0.25, duty: 0.34, m1: 0.96, m2: 0, drive: 2.65, hp: 245, pk1: [1180, 1.5, 4.8], pk2: [2320, 1.6, 3.4], pk3: [1820, 3.0], omni: true }
   };
   const BASE_DEFAULT = { id: "sirenfall", va: 5, vb: 6, rpsFull: 103, rotRpm: 4, spinTauUp: 3.2, spinTauDown: 7.0, blow: 0.35, duty: 0.32, m1: 0.55, m2: 0.45, drive: 2.6, hp: 240, pk1: [1050, 1.4, 4.0], pk2: [2100, 1.6, 3.0], pk3: [1600, 3.5] };
   let k = "", tuneRaw = "";
@@ -422,7 +432,7 @@ const ALT_SIREN = (() => {
       if (!p.electronic) {
         p.va = Math.round(clamp(va, 1, 24));
         p.vb = Math.round(clamp(vb, 0, 24));
-        p.rpsFull = clamp(rpmOrPitch, 1800, 8000) / 60;
+        p.rpsFull = clamp(rpmOrPitch, 1800, 9000) / 60;
         p.m1 = p.vb > 0 ? (base.m1 > 0.1 ? base.m1 : 0.54) : 0.96;
         p.m2 = p.vb > 0 ? (base.m2 > 0.05 ? base.m2 : 0.46) : 0;
         const inScale = clamp(inertia, 0.4, 2.0);
