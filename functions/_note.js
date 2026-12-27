@@ -1,9 +1,9 @@
 // The note: a visitor pins a few words for the makers on the shelter wall (POST /note). One D1 database (binding DB), same as the door.
 // Private by design: there is NO route that returns a note. They are read only by the makers, straight from the database.
 // No IP address is stored. The only per-visitor record is a hash of the address (an IPv6 address by its /64) that changes every UTC day
-// and is deleted when that day is over. Limits: 3 notes per address and 200 notes in all per UTC day.
+// and is deleted when that day is over. Limits: 5 notes per address and 200 notes in all per UTC day.
 
-const TEXT_MAX = 1000, BODY_MAX = 4096, PER_ADDR_DAY = 3, DAY_MAX = 200;
+const TEXT_MAX = 1000, BODY_MAX = 4096, PER_ADDR_DAY = 5, DAY_MAX = 200;
 const SITE = "https://sirenfall.live";
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/; // local tests only
 // control characters (newlines stay), bidi overrides and line/paragraph separators: nothing that could scramble how a note reads later
@@ -45,10 +45,10 @@ async function addrHash(req, sec) {
   return (await sha(sec + "|" + day + "|" + ip)).slice(0, 32);
 }
 
-function reply(ok, status = 200, extra) {
+function reply(ok, status = 200, extra, payload) {
   const h = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }; // no CORS header: same origin only
   if (extra) Object.assign(h, extra);
-  return new Response(JSON.stringify({ ok }), { status, headers: h });
+  return new Response(JSON.stringify(payload ? Object.assign({ ok }, payload) : { ok }), { status, headers: h });
 }
 async function readBody(req) { // at most BODY_MAX bytes, however the length is announced
   const cl = parseInt(req.headers.get("Content-Length") || "0", 10);
@@ -91,7 +91,13 @@ export async function handle({ request: req, env }) {
       db.prepare("INSERT INTO notes (id, created, lang, text) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM note_hits WHERE h = ?5 AND t >= ?6) < ?7 AND (SELECT COUNT(*) FROM notes WHERE created >= ?6) < ?8 RETURNING id")
         .bind(id, t, lang, text, by, day0, PER_ADDR_DAY, DAY_MAX),
       db.prepare("INSERT INTO note_hits (h, t) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM notes WHERE id = ?3)").bind(by, t, id),
+      db.prepare("SELECT COUNT(*) AS n FROM note_hits WHERE h = ?1 AND t >= ?2").bind(by, day0),
     ]);
-    return r[1].results && r[1].results.length ? reply(true) : reply(false, 429);
+    const resetSec = Math.max(60, day0 + 86400 - t);
+    const used = (r[3] && r[3].results && r[3].results[0]) ? Number(r[3].results[0].n || 0) : 0;
+    const remaining = Math.max(0, PER_ADDR_DAY - used);
+    return r[1].results && r[1].results.length
+      ? reply(true, 200, null, { remaining, limit: PER_ADDR_DAY, resetSec })
+      : reply(false, 429, { "Retry-After": String(resetSec) }, { remaining: 0, limit: PER_ADDR_DAY, resetSec });
   } catch (e) { return reply(false, 500); }
 }

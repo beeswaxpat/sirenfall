@@ -4,7 +4,7 @@ A shelter window over a dead city, in the rain. Pull the breaker and a civil-def
 
 The siren is synthesized live in your browser. It is not a recording.
 
-**Play it: [sirenfall.live](https://sirenfall.live)** (sound on, landscape on phones). [32-Siren Bench, City Grid & Factory Grid](https://sirenfall.live/siren) · [How it works](https://sirenfall.live/how-it-works).
+**Play it: [sirenfall.live](https://sirenfall.live)** (sound on, landscape on phones). [36-Siren Bench, City Grid & Factory Grid](https://sirenfall.live/siren) · [How it works](https://sirenfall.live/how-it-works).
 
 <img src="og.jpg" width="640" alt="A rainy dead city at night seen from a shelter window: a siren tower over the rooftops, smoke from a burning building, a camera monitor on the wall and the breaker waiting to be thrown.">
 
@@ -50,6 +50,7 @@ The moon picture (`moon.jpg`) is made from NASA's Scientific Visualization Studi
 
 ## Recent updates and shoutouts
 
+- **Dec 27, 2026:** Expanded `/siren` to 36 live units with Federal Model D, Model 67, the 14-port Federal Q2B fire-truck siren and a Space Age AV32 strobe-and-horn indoor fire alarm, fixed 3T22 to 3,450 RPM (575/690 Hz), rebuilt the Chrysler V8 as a forward-facing 6-horn red Hemi cluster, upgraded Alt Wail to combine Hi-Lo + Attack and Pulse to snap both intake solenoids, added Federal Signal Modulator UltraVoice tones plus an exclusive Westminster Chime, added seasonal weather modes (Rain, Storm, Winter Snow and Clear) and raised the daily note limit to 5 with a reset countdown (from anonymous `/siren` community notes).
 - **Dec 21, 2026:** Expanded `/siren` to 32 live sirens across Civil Defense (23) and Factory & Mini (9) banks with ACA Super Banshee, Screamer S-10, Cyclone 125, MS-190/290/390/590 (single and dual tone) and Federal Models A and L, added Rapid Wail, Alt Wail and Pulse signals with adjustable Pulse/Hi-Lo speed, and built a separate 250 m Factory Grid (`/siren?mode=factory`) with warehouse acoustics (requested by Emerson / `ACAHurricane130MKII` on `airraidsirens.net`).
 - **Dec 21, 2026:** Added the ACA Allertor 125 (9/12 dual-tone fiberglass horn at 518 and 690 Hz, 3.5 RPM) across `/siren`, City Grid and Shelter (from an anonymous `/siren` note), plus a TUNE header button and direct `/siren#tuner` / `/benchtuner` shortcut to open the Bench Tuner.
 - **Dec 19, 2026:** Expanded `/siren` to 21 live sirens with H.O.R. Super Sirex, Fire Signals Co. N1A2 and Decot Red Arrow, tuned Thunderbolt 1000T, Hurricane 130 MKII and Federal Models 5/7 and 5T/7T closer to real-world specs and added a saved per-siren Bench Tuner that persists in the browser and carries into City Grid, Copy Link and Shelter (from an anonymous `/siren` note).
