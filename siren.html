@@ -1535,6 +1535,34 @@
   }
   .fb-card h2 { margin: 0 0 4px; }
   .fb-sub { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-dim); }
+  .fb-kind-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .fb-kind-btn {
+    appearance: none;
+    cursor: pointer;
+    padding: 5px 11px;
+    border-radius: 4px;
+    border: 1px solid var(--edge-hi);
+    background: rgba(12, 13, 15, 0.85);
+    color: var(--ink-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+  }
+  .fb-kind-btn:hover { color: var(--ink-hi); border-color: var(--accent); }
+  .fb-kind-btn[aria-pressed="true"] {
+    background: rgba(226, 157, 72, 0.16);
+    border-color: var(--accent);
+    color: var(--ink-hi);
+  }
+  .fb-kind-btn[data-fb-kind="bug"][aria-pressed="true"] {
+    background: rgba(205, 86, 68, 0.18);
+    border-color: #d96b59;
+    color: #ffd7cf;
+  }
+  .fb-meta-hint { font-size: 12px; color: var(--ink-dim); display: none; }
+  .fb-meta-hint.show { display: inline; }
   .fb-form { display: flex; flex-direction: column; gap: 10px; }
   .fb-text {
     width: 100%;
@@ -2111,13 +2139,18 @@ try {
       <a class="cta-link" id="bottomCtaLink" href="/">Enter the Shelter &rarr;</a>
     </section>
 
-    <section class="fb-card" id="feedback" aria-label="Request a siren or leave feedback">
-      <h2>Request a siren or leave feedback</h2>
+    <section class="fb-card" id="feedback" aria-label="Request a siren, report a bug or leave feedback">
+      <h2>Request a siren or report a bug</h2>
       <p class="fb-sub">Private note straight to the maker. No name or email needed. See recent community-requested updates in the <a href="/how-it-works#changelog">changelog</a>.</p>
       <form class="fb-form" id="sirenFbForm">
+        <div class="fb-kind-row" role="group" aria-label="Note type">
+          <button type="button" class="fb-kind-btn" data-fb-kind="feedback" aria-pressed="true">Feedback / Request</button>
+          <button type="button" class="fb-kind-btn" data-fb-kind="bug" aria-pressed="false">Bug Report</button>
+          <span class="fb-meta-hint" id="sirenFbMetaHint">Attaches active siren, tab and screen size to help reproduce the issue.</span>
+        </div>
         <label class="fb-hp" for="sirenFbHp">Leave blank</label>
         <input class="fb-hp" id="sirenFbHp" name="hp" type="text" tabindex="-1" autocomplete="off">
-        <textarea class="fb-text" id="sirenFbText" maxlength="980" placeholder="Which siren should we add next, or what would make this simulator better?" aria-label="Siren request or feedback"></textarea>
+        <textarea class="fb-text" id="sirenFbText" maxlength="860" placeholder="Which siren should we add next, or what would make this simulator better?" aria-label="Siren request, bug report or feedback"></textarea>
         <div class="fb-row">
           <span class="fb-status" id="sirenFbStatus" role="status" aria-live="polite"></span>
           <button type="submit" class="fb-btn" id="sirenFbBtn">Send note</button>
@@ -6554,13 +6587,42 @@ try {
     }
   } catch (e) { selectUnit(initUnit, false, null); }
 
-  // Private feedback / siren request form (posts to existing D1 /note endpoint tagged [siren])
+  // Private feedback / siren request / bug report form (posts to existing D1 /note endpoint)
   {
     const fbForm = document.getElementById("sirenFbForm");
     const fbText = document.getElementById("sirenFbText");
     const fbHp = document.getElementById("sirenFbHp");
     const fbBtn = document.getElementById("sirenFbBtn");
     const fbStatus = document.getElementById("sirenFbStatus");
+    const fbMetaHint = document.getElementById("sirenFbMetaHint");
+    const fbKindBtns = [...document.querySelectorAll(".fb-kind-btn")];
+    let fbKind = "feedback";
+    function shortClient() {
+      const ua = navigator.userAgent || "";
+      const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Other";
+      const dev = /Mobi|Android|iPhone|iPad/i.test(ua) ? "Mobile" : "Desktop";
+      return browser + " " + dev;
+    }
+    function buildBugPrefix() {
+      const view = S.view || "single";
+      const unitId = (S.unit && S.unit.id) ? S.unit.id : "unknown";
+      const sig = view === "single" ? (S.mode || "alert") : (G.sig || "alert");
+      const weather = S.weather || "rain";
+      const scr = window.innerWidth + "x" + window.innerHeight;
+      return "[siren-bug | " + view + " | " + unitId + " | " + sig + " | " + weather + " | " + scr + " | " + shortClient() + "] ";
+    }
+    function setFbKind(kind) {
+      fbKind = kind === "bug" ? "bug" : "feedback";
+      fbKindBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fbKind === fbKind)));
+      if (fbMetaHint) fbMetaHint.classList.toggle("show", fbKind === "bug");
+      if (fbText) {
+        fbText.placeholder = fbKind === "bug"
+          ? "What broke or sounded off? Tell us what you clicked or heard."
+          : "Which siren should we add next, or what would make this simulator better?";
+      }
+      if (fbBtn) fbBtn.textContent = fbKind === "bug" ? "Send bug report" : "Send note";
+    }
+    fbKindBtns.forEach(b => b.addEventListener("click", () => setFbKind(b.dataset.fbKind)));
     let resetTimer = 0, resetAtMs = 0, resetLimit = 5;
     function fmtReset(sec) {
       const s = Math.max(60, Math.round(sec));
@@ -6591,7 +6653,7 @@ try {
         const raw = fbText.value.trim();
         if (!raw) {
           fbStatus.className = "fb-status err";
-          fbStatus.textContent = "Write a note first.";
+          fbStatus.textContent = fbKind === "bug" ? "Describe the bug first." : "Write a note first.";
           fbText.focus();
           return;
         }
@@ -6601,20 +6663,23 @@ try {
         fbStatus.textContent = "Sending...";
         try {
           const lang = (navigator.language || "en").slice(0, 10);
+          const prefix = fbKind === "bug" ? buildBugPrefix() : "[siren] ";
+          const payloadText = (prefix + raw).slice(0, 998);
           const res = await fetch("/note", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: "[siren] " + raw, lang, hp: fbHp ? fbHp.value : "" })
+            body: JSON.stringify({ text: payloadText, lang, hp: fbHp ? fbHp.value : "" })
           });
           let data = null;
           try { data = await res.json(); } catch (e2) {}
           if (res.ok) {
             fbText.value = "";
             fbStatus.className = "fb-status ok";
+            const okLead = fbKind === "bug" ? "Bug report sent. Thank you." : "Sent. Thank you.";
             if (data && typeof data.remaining === "number" && data.remaining <= 2) {
-              fbStatus.textContent = "Sent. Thank you. (" + data.remaining + " left today)";
+              fbStatus.textContent = okLead + " (" + data.remaining + " left today)";
             } else {
-              fbStatus.textContent = "Sent. Thank you.";
+              fbStatus.textContent = okLead;
             }
           } else if (res.status === 429) {
             const sec = (data && typeof data.resetSec === "number") ? data.resetSec : 3600;
