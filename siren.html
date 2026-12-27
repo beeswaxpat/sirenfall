@@ -1102,6 +1102,9 @@
     border-radius: 6px;
     overflow: hidden;
   }
+  .map-stage {
+    position: relative;
+  }
   .map-canvas {
     display: block;
     width: 100%;
@@ -1137,7 +1140,7 @@
   .map-fs {
     cursor: pointer;
     position: absolute;
-    top: 40px;
+    top: 10px;
     right: 10px;
     z-index: 2;
     display: inline-flex;
@@ -1466,7 +1469,7 @@
     .nav-cta { padding: 6px 8px; font-size: 9.5px; letter-spacing: 0.7px; }
     .nav-fs { padding: 6px 7px; font-size: 10px; }
     .nav-fs span { display: none; }
-    .map-fs { top: 56px; padding: 5px 8px; font-size: 10px; }
+    .map-fs { top: 8px; right: 8px; padding: 5px 8px; font-size: 10px; }
   }
   .fb-card {
     margin: 28px 0 18px;
@@ -1860,12 +1863,14 @@ try {
         <div>
           <div class="map-wrap">
             <div class="map-hint" id="mapHint">CLICK EMPTY SPACE TO ADD (MAX 8) &middot; DRAG SIRENS OR LISTENER &middot; RIGHT-CLICK TO REMOVE</div>
-            <button type="button" class="map-fs" id="gridFsBtn" title="Toggle fullscreen radar (F)">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>
-              <span id="gridFsLabel">FULLSCREEN</span>
-            </button>
-            <canvas class="map-canvas" id="gridCanvas" width="760" height="760" aria-label="Interactive X and Y multi-siren coordinate map"></canvas>
-            <div class="map-coords" id="gridCoords">(0.0 km, 0.0 km)</div>
+            <div class="map-stage">
+              <button type="button" class="map-fs" id="gridFsBtn" title="Toggle fullscreen radar (F)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>
+                <span id="gridFsLabel">FULLSCREEN</span>
+              </button>
+              <canvas class="map-canvas" id="gridCanvas" width="760" height="760" aria-label="Interactive X and Y multi-siren coordinate map"></canvas>
+              <div class="map-coords" id="gridCoords">(0.0 km, 0.0 km)</div>
+            </div>
           </div>
           <div class="map-foot">
             <span id="mapListenFoot">LISTENER AT (0.0, 0.0) &middot; 2.5 KM RADIUS</span>
