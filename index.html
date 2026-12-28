@@ -1538,7 +1538,15 @@ const NIGHT = { on: false, first: false, kind: "b", dk: "m", bombAt: -1, moonAt:
     const dkF = lh ? (q.match(/[?&]dk=([nm])(?=&|$)/) || [])[1] : "";
     NIGHT.dk = dkF || (NIGHT.first || NIGHT.kind === "l" || NIGHT.kind === "h" ? "m" : dk === "n" ? "m" : dk === "m" ? "n" : Math.random() < 0.5 ? "n" : "m"); // where the power fails: the morning, or the night (the two take turns)
     NIGHT.bombAt = NIGHT.kind === "l" ? 420 + Math.random() * 40 : NIGHT.kind === "m" ? 1120 + Math.random() * 30 : NIGHT.kind === "h" ? 530 + Math.random() * 30 : -1; // "b": the bomb keeps its own early clock; "h": sky & room first, bomb ~9m
-    NIGHT.moonAt = NIGHT.kind === "l" ? NIGHT.bombAt + 130 : NIGHT.kind === "m" ? 100 : NIGHT.kind === "h" ? NIGHT.bombAt + 250 : 300;
+    NIGHT.moonAt = NIGHT.kind === "l" ? NIGHT.bombAt + 130 : NIGHT.kind === "m" ? 225 : NIGHT.kind === "h" ? NIGHT.bombAt + 250 : 300;
+    NIGHT.opener = "";
+    if (!NIGHT.first && NIGHT.kind !== "b") {
+      // Every return visit without an opening bomb deals 1 guaranteed randomized early opener (0:32-1:00) so regulars never sit through a quiet start
+      let prevOp = ""; try { prevOp = localStorage.getItem("sf.op") || ""; } catch (e) {}
+      const ops = ["recon", "flares", "surge", "phone"].filter(o => o !== prevOp);
+      NIGHT.opener = ops[Math.floor(Math.random() * ops.length)];
+      if (!want) try { localStorage.setItem("sf.op", NIGHT.opener); } catch (e) {}
+    }
     const tm = lh ? q.match(/[?&]nt=(\d+)(?=&|$)/) : null, dm = lh ? q.match(/[?&]deck=([a-z0-9,]+)(?=&|$)/) : null;
     if (tm) NIGHT.t0 = +tm[1];
     if (dm) NIGHT.deck = dm[1].split(",");
@@ -5416,10 +5424,12 @@ function hellFigure(x, cx, cy, s, f, v) { // a figure upright on a stake, plain 
 }
 function hellBird(x, cx, cy, W, d, a, fs, tilt) { // a pterosaur (the crested kind, Pteranodon) in plain black, far off, drawn the way everyone knows it: wings spread, the head in profile. W its span, d which way it heads (1 right, -1 left), a its wings in the beat (-1 down .. 1 up), fs how much of the span shows as it turns, tilt its bank
   x.save(); x.translate(cx, cy); x.rotate(tilt * d); x.scale(W * d, W);
-  const wy = -0.07 - 0.085 * a, ty = 0.01 - 0.3 * a, wx = (0.19 - 0.03 * Math.abs(a)) * fs, tx = (0.5 - 0.08 * Math.abs(a)) * fs;
+  const up = Math.max(0, a), dn = Math.max(0, -a);
+  const wy = -0.065 - 0.095 * a, ty = 0.02 - 0.34 * a + 0.03 * dn;
+  const wx = (0.195 - 0.032 * up + 0.012 * dn) * fs, tx = (0.51 - 0.095 * up + 0.02 * dn) * fs;
   for (const sd of [-1, 1]) { // a wing: the arm straight out to the wrist and its claws, the long finger to the tip, the skin's hollow trailing edge back to the ankle
-    x.beginPath(); x.moveTo(sd * 0.015, -0.035); x.lineTo(sd * wx, wy); x.lineTo(sd * (wx + 0.012), wy - 0.022); x.lineTo(sd * (wx + 0.02), wy + 0.004); x.lineTo(sd * tx, ty);
-    x.quadraticCurveTo(sd * wx * 1.2, (wy + ty) * 0.5 + 0.035, sd * wx * 0.8, wy * 0.45 + 0.085);
+    x.beginPath(); x.moveTo(sd * 0.015, -0.035); x.lineTo(sd * wx, wy); x.lineTo(sd * (wx + 0.012), wy - 0.024); x.lineTo(sd * (wx + 0.02), wy + 0.004); x.lineTo(sd * tx, ty);
+    x.quadraticCurveTo(sd * wx * 1.22, (wy + ty) * 0.5 + 0.042 + 0.018 * dn, sd * wx * 0.8, wy * 0.45 + 0.088);
     x.quadraticCurveTo(sd * 0.07, 0.07, sd * 0.02, 0.12);
     x.closePath(); x.fill();
   }
@@ -5538,7 +5548,7 @@ function hellGiantPaint(c, sc, gw, gh, oy, Hh, u, v, sw, br, tilt, tt, ey, reach
   const { E, T } = hellGiantShape(x, Hh, u, v, sw, br, tilt, reach, lean);
   // Under-lit furnace rim: edges facing the blaze below catch warm copper-orange light (stronger when standing over an open rift)
   if (!c.rim || c.rim.width !== tw || c.rim.height !== th) { c.rim = document.createElement("canvas"); c.rim.width = tw; c.rim.height = th; }
-  const rx = c.rim.getContext("2d"), d = Math.max(1, Math.round(Hh * (0.007 + 0.005 * riftGlow) * sc));
+  const rx = c.rim.getContext("2d"), d = Math.max(0.75, Hh * (0.007 + 0.005 * riftGlow) * sc);
   rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = "copy"; rx.drawImage(c, 0, 0);
   rx.globalCompositeOperation = "destination-out"; rx.drawImage(c, 0, -d);
   rx.globalCompositeOperation = "source-in"; { const rg = rx.createLinearGradient(0, 0, 0, th); rg.addColorStop(0, "rgba(255," + Math.round(96 + 44 * riftGlow) + "," + Math.round(34 + 30 * riftGlow) + "," + Math.min(0.95, 0.24 + 0.34 * moonRim + 0.44 * riftGlow).toFixed(3) + ")"); rg.addColorStop(0.5, "rgba(255," + Math.round(108 + 52 * riftGlow) + "," + Math.round(36 + 38 * riftGlow) + "," + Math.min(0.96, 0.48 + 0.42 * riftGlow).toFixed(3) + ")"); rg.addColorStop(1, "rgba(255," + Math.round(134 + 62 * riftGlow) + "," + Math.round(46 + 52 * riftGlow) + "," + Math.min(0.98, 0.68 + 0.3 * riftGlow).toFixed(3) + ")"); rx.fillStyle = rg; rx.fillRect(0, 0, tw, th); }
@@ -5753,7 +5763,8 @@ function drawHellGiant(t) { // three modes (1/3 each): classic silent walking Gi
     const riftOpen = ta < 22 ? 0 : ta < 36 ? smooth01((ta - 22) / 14) : ta < 73 ? 1 : 1 - smooth01((ta - 73) / 7);
     const flareK = ta >= 71.5 && ta <= 75.5 ? Math.sin(Math.PI * clamp((ta - 71.5) / 4, 0, 1)) : 0;
     const sinkRaw = clamp((ta - 34) / 38, 0, 1);
-    const sinkK = Math.pow(sinkRaw, 1.32); // heavy, agonizing vertical descent: eyes stay locked above roofs past Horn 2 (~54s), dip below roofs ~63s, horn tips vanish ~71s
+    const sinkEase = sinkRaw * sinkRaw * (3 - 2 * sinkRaw); // C1 smoothstep out of stillness so descent glides into Hell with zero vertical ratchet
+    const sinkK = sinkEase * (0.42 + 0.58 * sinkRaw); // eyes stay locked above roofs past Horn 2 (~54s), dip below roofs ~63s, horn tips vanish ~71s
     const here = emerge * (1 - smooth01((ta - 70.5) / 2.5));
     const uBase = ta < 10 ? 0.35 + 0.55 * smooth01(ta / 10) : ta < 16 ? 0.9 + 0.1 * smooth01((ta - 10) / 6) : 1;
     const gl = hellSirenGlance(t, 0.42, uBase, here > 0.35 && sinkK < 0.65);
@@ -5800,19 +5811,25 @@ function drawHellGiant(t) { // three modes (1/3 each): classic silent walking Gi
       const tw = Math.ceil(gw * sc), th = Math.ceil(gh * sc), pad = Hh * 0.24, bw = Math.ceil((gw + 2 * pad) * sc);
       if (!H.gntC || H.gntC.width !== tw || H.gntC.height !== th) { H.gntC = document.createElement("canvas"); H.gntC.width = tw; H.gntC.height = th; H.gntB = document.createElement("canvas"); H.gntB.width = bw; H.gntB.height = th; }
       const tt = RM ? 0 : t, X0 = gx - gw / 2 - pad;
-      const tremor = RM ? 0 : Math.sin(tt * 9.5) * Hh * 0.0022 * riftOpen * (1 - sinkK * 0.4);
-      const Y0 = apH * 0.545 - Hh - oy + Hh * 0.90 * sinkK + tremor;
+      const Y0 = apH * 0.545 - Hh - oy + Hh * 0.90 * sinkK;
       const ey = RM ? 0.92 : (0.55 + 0.55 * u + 0.28 * riftOpen + gl.eyeBoost) * (0.94 + 0.06 * Math.sin(tt * 1.9));
-      const br = 1 + 0.015 * Math.sin(tt * 0.45);
+      const br = 1 + 0.015 * Math.sin(tt * 0.45) * (1 - smooth01((ta - 28) / 8));
       const tilt = (0.02 * Math.sin(tt * 0.16) + 0.025 * sinkK) * u + gl.tiltAdd;
       const breathCycle = (t % 15) / 15, breathP = sinkK < 0.45 && breathCycle < 0.34 ? breathCycle / 0.34 : 0;
       hellGiantPaint(H.gntC, sc, gw, gh, oy, Hh, u, v, 0, br, tilt, tt, ey, 0.12 * riftOpen, 0, breathP, 0, clamp(riftGlow, 0, 1));
       const x = H.gntB.getContext("2d");
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, bw, th);
       x.drawImage(H.gntC, pad * sc, 0);
-      // Clip cleanly at the fiery horizon line so the submerged lower body stays inside the pit
-      const pitCutY = Math.round((apH * 0.575 - Y0) * sc);
-      if (pitCutY < th) { x.clearRect(0, Math.max(0, pitCutY), bw, th - Math.max(0, pitCutY)); }
+      // Smooth sub-pixel feather clip at the fiery horizon line so the submerged lower body glides seamlessly into the pit
+      const pitCutY = (apH * 0.575 - Y0) * sc;
+      if (pitCutY < th) {
+        const fz = Math.max(3, 5 * sc), yTop = Math.max(0, pitCutY - fz);
+        x.globalCompositeOperation = "destination-out";
+        const pg = x.createLinearGradient(0, yTop, 0, pitCutY);
+        pg.addColorStop(0, "rgba(0,0,0,0)"); pg.addColorStop(1, "rgba(0,0,0,1)");
+        x.fillStyle = pg; x.fillRect(0, yTop, bw, Math.max(0, pitCutY - yTop));
+        if (pitCutY < th) { x.fillStyle = "#000"; x.fillRect(0, Math.max(0, pitCutY), bw, th - Math.max(0, pitCutY)); }
+      }
       x.globalAlpha = 1; x.globalCompositeOperation = "destination-out";
       const sk = H.sil.width / apW; x.drawImage(H.sil, X0 * sk, Y0 * sk, (gw + 2 * pad) * sk, gh * sk, 0, 0, bw, th);
       g.globalAlpha = k * here; g.drawImage(H.gntB, X0, Y0, gw + 2 * pad, gh); g.globalAlpha = 1;
@@ -5947,20 +5964,50 @@ function drawHellGiant(t) { // three modes (1/3 each): classic silent walking Gi
     g.restore();
   }
 }
-function drawHellFlyers(t, back) { // what flies in it: pterosaurs, each going round a slow flat circle far off, two slow beats and a long glide; one of them crosses the moon each round. back: the far half of each round (drawn behind the towers)
+function drawHellFlyers(t, back) { // what flies in it: pterosaurs patrolling the burning sky; the main big one holds position in the wind on its foreground pass with heavy, weighted wingbeats and subtle mid-flap dips
   const H = HELL, k = H.k;
   if (k < 0.01 || !H.fg) return;
   const { apW, apH } = L, ps = clamp(apH / 540, 0.5, 1), tt = RM ? 31 : t, M = MOON;
   if (!H.fly) H.fly = [{ x: 0.585, y: 0.19, A: 0.075, T: 52, p: 0.1, W: 22, dir: 1 }, { x: 0.6, y: 0.25, A: 0.05, T: 41, p: 0.6, W: 17, dir: -1 }, { x: 0.1, y: 0.22, A: 0.06, T: 47, p: 0.35, W: 19, dir: 1 }, { x: 0.33, y: 0.16, A: 0.13, T: 83, p: 0.8, W: 26, dir: -1 }, { moon: true, A: 0.13, T: 96, p: 0.62, dir: 1 }];
   g.fillStyle = "rgba(9,3,3," + (0.92 * k).toFixed(3) + ")";
   for (const f of H.fly) {
-    const th = (tt / f.T + f.p) * 6.2832 * f.dir, sn = Math.sin(th), cs = Math.cos(th);
+    let u0 = ((tt / f.T + f.p) % 1 + 1) % 1;
+    let u = u0, hoverK = 0;
+    if (f.moon) {
+      // Smooth station-keeping wind-hover stall on the foreground pass (u0 near 0.75 -> sin(th) = -1): slows to 14% forward speed so it hangs menacingly in the updraft
+      const phH = 6.2832 * (u0 - 0.75);
+      u = u0 - (0.86 / 6.2832) * Math.sin(phH);
+      hoverK = Math.pow(Math.max(0, Math.cos(phH)), 2.2);
+    }
+    const th = u * 6.2832 * f.dir, sn = Math.sin(th), cs = Math.cos(th);
     if ((sn > 0) !== back) continue;
     const A = apW * f.A, B = A * 0.24;
     let cx0 = apW * f.x, cy0 = apH * f.y, W = f.W * ps;
     if (f.moon) { if (!(M.r > 0)) continue; cx0 = M.mx; cy0 = M.my + B; W = M.r * 3; } // the top of its round is the moon
-    const beat = (tt * 0.62 + f.p * 7) % 9, a = f.moon ? -0.12 + 0.6 * Math.sin(tt * 6.2832 / 2.6) : beat < 3.2 ? -0.1 + 0.55 * Math.sin(beat * 6.2832 / 1.6) : 0.2 + 0.04 * Math.sin(tt * 0.7 + f.p * 9); // two slow beats and a long glide (the one that crosses the moon never stops beating: slow, heavy)
-    hellBird(g, cx0 + A * cs, cy0 + B * sn, W * (1 - 0.2 * sn), -sn * f.dir >= 0 ? 1 : -1, a, f.moon ? 1 : 0.72 + 0.28 * Math.abs(cs), f.moon ? 0.1 : 0.12 + 0.1 * Math.abs(cs));
+    let a, dipY, swayX = 0, fs, tilt;
+    if (f.moon) {
+      // Heavy asymmetric predator wingbeat (power downstroke + slower heavy upstroke) with coupled mid-flap body dip
+      const wp = tt * 2.95;
+      const beatRaw = Math.sin(wp) + 0.3 * Math.sin(2 * wp - 0.45);
+      const amp = 0.62 + 0.34 * hoverK;
+      a = clamp(-0.14 + amp * beatRaw * 0.78, -1.05, 1.05);
+      dipY = (a + 0.12) * W * (0.085 + 0.055 * hoverK); // lifts gently on power downstroke, settles/dips mid-flap on upstroke
+      swayX = Math.sin(tt * 0.55) * W * 0.08 * hoverK;
+      fs = 0.94 + 0.06 * hoverK;
+      tilt = 0.1 + 0.15 * hoverK + 0.035 * beatRaw;
+    } else {
+      const beat = (tt * 0.62 + f.p * 7) % 9;
+      const burstK = beat < 3.4 ? Math.sin(Math.PI * beat / 3.4) : 0;
+      const wp = beat * 6.2832 / 1.55;
+      const beatWave = -0.12 + 0.62 * (Math.sin(wp) + 0.24 * Math.sin(2 * wp - 0.4)) * 0.82;
+      const glideWave = 0.2 + 0.04 * Math.sin(tt * 0.7 + f.p * 9);
+      a = glideWave + (beatWave - glideWave) * burstK;
+      dipY = (a - 0.15) * W * 0.052 * burstK;
+      fs = 0.72 + 0.28 * Math.abs(cs);
+      tilt = 0.12 + 0.1 * Math.abs(cs);
+    }
+    const drawW = W * (1 - 0.2 * sn);
+    hellBird(g, cx0 + A * cs + swayX, cy0 + B * sn + dipY, drawW, -sn * f.dir >= 0 ? 1 : -1, a, fs, tilt);
   }
 }
 function hellCompose() {
@@ -10073,8 +10120,9 @@ const CRT_TEASE = { test: false, testAt: -1, testCh: 1, on: false, u: -1, dur: 3
     RECON.test = true; suppressTest();
     RECON.at = rm[1] ? +rm[1] : 1.2;
     if (atM) RECON.fixAt = +atM[1];
-  } else if (NIGHT.on && NIGHT.kind === "b" && NIGHT.t0 < 40) {
-    RECON.at = 48 + Math.random() * 14; // first-visit post-blast quiet gap (0:48-1:02, finishes before 1:45 surge)
+  } else if (NIGHT.on && NIGHT.t0 < 40) {
+    if (NIGHT.kind === "b") RECON.at = (NIGHT.first ? 48 : 54) + Math.random() * 12; // post-blast quiet gap (0:48-1:06)
+    else if (NIGHT.opener === "recon") RECON.at = 32 + Math.random() * 18; // return-visit early opener (0:32-0:50)
   }
   if (tm) {
     CRT_TEASE.test = true; suppressTest();
@@ -10253,14 +10301,18 @@ const FLARES = {
     if (pv === "ring" || pv === "call") { PHONE.forceMode = pv; PHONE.at = 0.05; }
     else PHONE.at = pv === "1" ? 1.2 : +pv;
   } else if (NIGHT.on) {
-    PHONE.at = 165 + Math.random() * 110; // rings once per night during a quiet rain gap (~2:45-4:35)
+    PHONE.at = NIGHT.opener === "phone" && NIGHT.t0 < 40
+      ? 36 + Math.random() * 20 // return-visit early opener (0:36-0:56)
+      : 145 + Math.random() * 90; // rings once per night during the 2:25-3:55 rain trough
   }
   if (fm) {
     FLARES.test = true; suppressForTest();
     FLARES.at = fm[1] ? (+fm[1] === 1 ? 1.2 : +fm[1]) : 1.2;
     if (atM) FLARES.fixAt = +atM[1];
   } else if (NIGHT.on) {
-    FLARES.at = 320 + Math.random() * 210; // once per night during dark quiet stretch (~5:20-8:50)
+    FLARES.at = NIGHT.opener === "flares" && NIGHT.t0 < 40
+      ? 34 + Math.random() * 18 // return-visit early opener (0:34-0:52)
+      : NIGHT.kind === "b" ? 310 + Math.random() * 190 : 195 + Math.random() * 120; // covers quiet 3:15-5:15 stretch on return nights
   }
 }
 
@@ -11083,14 +11135,16 @@ function nightDeal() { // tonight's order
   const nd = NT.dk === "n" && NT.chain && !NT.first && k !== "l" && !NT.deck; // the power fails in the night, once the eclipse and the bomb have both been
   let darkAt = NT_DARK, best = null;
   const sky = nightShuffle(["raid", "blimp"]), re = nightShuffle(["raid", "blimp", "hall"]), uniq = ["hall", "knock", "raid", "blimp", "blast2"];
+  const openSkyAt = NIGHT.opener ? (74 + R() * 22) : (10 + R() * 10); // give return-visit early opener (0:32-1:00) room before bombers or blimp enter
   if (k === "l") { // the bomb late: the whole city first
-    S(10 + R() * 10, { sky: true }); S(jit(240, 15), { room: true });
+    S(openSkyAt, { sky: true }); S(jit(240, 15), { room: true });
     S(NT.moonAt + 750 + R() * 30, { room: true }); S(Math.max(1575, NT.moonAt + 1010), { b2: true }); S(jit(2280), { morn: true }); S(jit(2580), { morn: true });
   } else if (k === "h") { // hell last: bombers, blimp, room and blasts first; Blood Moon + Hell + Giant close out the dark right before dawn
-    S(10 + R() * 10, { sky: true }); S(jit(200, 15), { room: true }); S(jit(370, 15), { sky: true });
+    S(openSkyAt, { sky: true }); S(jit(205, 15), { room: true }); S(jit(370, 15), { sky: true });
     S(NT.bombAt + 100 + R() * 15, { b2: true }); S(NT.moonAt + 720 + R() * 25, { room: true });
     S(jit(2280), { morn: true }); S(jit(2580), { morn: true });
-  } else if (k === "m") { // the moon first: the bomb when it has gone
+  } else if (k === "m") { // early-ish moon (~3:45) after an opening beat + early sky pass; bomb comes later when the moon has gone
+    S(88 + R() * 18, { sky: true });
     S(NT.moonAt + 750 + R() * 30, { room: true });
     if (nd) { darkAt = NT.bombAt + 130; S(darkAt + 280, { b2: true }); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); S(jit(2880), { morn: true }); }
     else { S(NT.bombAt + 200 + R() * 20, { b2: true }); S(jit(1500, 15), { sky: true }); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); }
@@ -11108,11 +11162,12 @@ function nightDeal() { // tonight's order
   if (NT.bombAt >= 0) NT.plan.push({ at: NT.bombAt, card: "blast" });
   // Two well-spaced Reclose Surges in opposite city sectors (West & East) + Dawn Answering Siren + Nightfall Surge
   if (!NT.deck) {
-    if (k === "b" && NT.t0 < 120) NT.plan.push({ at: 105 + R() * 25, card: "surge" }); // early West grid cascade right after opening blast
-    else if ((k === "l" || k === "h") && NT.t0 < 200) NT.plan.push({ at: 155 + R() * 55, card: "surge" }); // early West grid cascade on late-blast / hell-last nights
-    else if (k === "m" && NT.t0 < 1200) NT.plan.push({ at: 1220 + R() * 140, card: "surge" }); // post-eclipse cascade
+    if (NT.opener === "surge" && NT.t0 < 40) NT.plan.push({ at: 36 + R() * 20, card: "surge" }); // return-visit early opener (0:36-0:56)
+    else if (k === "b" && NT.t0 < 120) NT.plan.push({ at: 105 + R() * 25, card: "surge" }); // early West grid cascade right after opening blast
+    else if ((k === "l" || k === "h") && NT.t0 < 200) NT.plan.push({ at: 155 + R() * 45, card: "surge" }); // early West grid cascade on late-blast / hell-last nights
+    else if (k === "m" && NT.t0 < 150) NT.plan.push({ at: 135 + R() * 25, card: "surge" }); // pre-eclipse West grid cascade (2:15-2:40)
     // Second separate blue-arc transformer blowout much later in the night in the opposite city sector (East skyline!)
-    if (k !== "m" && NT.t0 < 780) NT.plan.push({ at: 690 + R() * 210, card: "surge" }); // ~11.5-15 min in (opposite East sector)
+    if (NT.t0 < 780) NT.plan.push({ at: (k === "m" ? 1320 : 690) + R() * 180, card: "surge" }); // opposite East sector well clear of bomb & moon
     if (NT.t0 < 1900) NT.plan.push({ at: 1770 + R() * 240, card: "answ" }); // Dawn / Gray Morning dead zone (29:30-33:30)
     if (NT.t0 < 3500) NT.plan.push({ at: 3340 + R() * 240, card: "surge" }); // Nightfall dead zone (55:40-59:40)
   }
