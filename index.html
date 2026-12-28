@@ -95,7 +95,7 @@
       "@id": "https://sirenfall.live/#webapp",
       "name": "SIRENFALL",
       "url": "https://sirenfall.live/",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "description": "Free browser air raid siren and rainy shelter scene synthesized live in Web Audio. Pull the breaker, watch six cameras and sit out a shifting night with bombers, a blimp, a blood moon and an AI agent door.",
       "featureList": [
         "An air raid siren, also called a civil-defense siren, synthesized live in Web Audio (515 and 618 Hz, a horn turning at 4 RPM)",
@@ -468,7 +468,7 @@ const ALT_SIREN = (() => {
   S.spinTauUp = p.spinTauUp; S.spinTauDown = p.spinTauDown; S.blow = p.blow;
   return p;
 })();
-let altModPhase = 0;
+let altModPhase = 0, av32Bulb = 0;
 const N = {};
 let rotT0 = 0;
 
@@ -591,9 +591,9 @@ function build() {
     if (p.electronic) {
       N.brAmt.gain.value = 0; N.blowAmt.gain.value = 0.03;
       N.eOsc1 = new OscillatorNode(ctx, { type: "sawtooth", frequency: p.av32 ? 120 : 600 });
-      N.eOsc2 = new OscillatorNode(ctx, { type: p.av32 ? "square" : "sawtooth", frequency: p.av32 ? 240 : 720 });
+      N.eOsc2 = new OscillatorNode(ctx, { type: p.av32 ? "square" : "sawtooth", frequency: p.av32 ? 120.4 : 720 });
       N.eLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: p.av32 ? 3200 : 2150, Q: 0.9 });
-      N.eG1 = new GainNode(ctx, { gain: 0.56 }); N.eG2 = new GainNode(ctx, { gain: 0.44 });
+      N.eG1 = new GainNode(ctx, { gain: p.av32 ? 0.52 : 0.56 }); N.eG2 = new GainNode(ctx, { gain: p.av32 ? 0.48 : 0.44 });
       N.eVca = new GainNode(ctx, { gain: 0 });
       N.eOsc1.connect(N.eG1).connect(N.eLp); N.eOsc2.connect(N.eG2).connect(N.eLp);
       N.eLp.connect(N.eVca).connect(N.hp);
@@ -7978,6 +7978,29 @@ function camHall(prints, after) {
     camQ(x, P, [[XR - 0.04, y + th - 0.02, Z0], [XR - 0.04, y + th, Z0], [XR - 0.04, y + th, ZE], [XR - 0.04, y + th - 0.02, ZE]], "rgba(255,255,255,0.1)");
   }
   edge(camQ(x, P, [[XR - 0.04, -1.1, 2.85], [XR - 0.04, -0.35, 2.85], [XR - 0.04, -0.35, 3.45], [XR - 0.04, -1.1, 3.45]], camG(lit(3.15, 0.36))), camG(lit(3.15, 0.9)), 0.5); // a fuse box
+  // 1976 Space Age Electronics AV32 fire alarm bolted to the left concrete corridor wall between the two closed doors (~10-12" proportional scale: top square horn grid + bottom red incandescent cover)
+  {
+    const az0 = 3.02, az1 = 3.23, ay0 = -0.36, ay1 = -0.02, axW = XL + 0.025, lK = clamp(lit(3.12, 0.72) / 140, 0.25, 0.95);
+    // Subtle dark wall shadow behind the housing
+    camQ(x, P, [[axW - 0.008, ay0 - 0.02, az0 + 0.015], [axW - 0.008, ay1 - 0.008, az0 + 0.015], [axW - 0.008, ay1 - 0.008, az1 + 0.03], [axW - 0.008, ay0 - 0.02, az1 + 0.03]], "rgba(0,0,0,0.46)");
+    // Weathered desaturated 1976 dark rust-red faceplate matching dusty analog CCTV
+    const rFill = "rgb(" + Math.round(46 + 40 * lK) + "," + Math.round(24 + 19 * lK) + "," + Math.round(22 + 17 * lK) + ")";
+    const rEdge = "rgb(" + Math.round(64 + 48 * lK) + "," + Math.round(34 + 24 * lK) + "," + Math.round(31 + 21 * lK) + ")";
+    edge(camQ(x, P, [[axW, ay0, az0], [axW, ay1, az0], [axW, ay1, az1], [axW, ay0, az1]], rFill), rEdge, 0.4);
+    // Top half: recessed electro-mechanical horn opening with metal cross-grid
+    camQ(x, P, [[axW + 0.008, -0.18, az0 + 0.03], [axW + 0.008, ay1 - 0.025, az0 + 0.03], [axW + 0.008, ay1 - 0.025, az1 - 0.03], [axW + 0.008, -0.18, az1 - 0.03]], "#0a0808");
+    x.strokeStyle = "rgba(96,42,36,0.72)"; x.lineWidth = 0.35;
+    for (const gy of [-0.13, -0.08]) { const p0 = P(axW + 0.012, gy, az0 + 0.03), p1 = P(axW + 0.012, gy, az1 - 0.03); x.beginPath(); x.moveTo(p0[0], p0[1]); x.lineTo(p1[0], p1[1]); x.stroke(); }
+    for (const gz of [az0 + 0.075, az1 - 0.075]) { const p0 = P(axW + 0.012, -0.18, gz), p1 = P(axW + 0.012, ay1 - 0.025, gz); x.beginPath(); x.moveTo(p0[0], p0[1]); x.lineTo(p1[0], p1[1]); x.stroke(); }
+    // Bottom half: translucent dark red incandescent bulb cover
+    const lFill = "rgb(" + Math.round(58 + 46 * lK) + "," + Math.round(22 + 18 * lK) + "," + Math.round(20 + 16 * lK) + ")";
+    edge(camQ(x, P, [[axW + 0.012, ay0 + 0.03, az0 + 0.035], [axW + 0.012, -0.21, az0 + 0.035], [axW + 0.012, -0.21, az1 - 0.035], [axW + 0.012, ay0 + 0.03, az1 - 0.035]], lFill), "rgba(22,8,8,0.72)", 0.3);
+    c.av32 = {
+      lamp: P(axW + 0.018, -0.27, (az0 + az1) * 0.5),
+      lens: [P(axW + 0.018, ay0 + 0.03, az0 + 0.035), P(axW + 0.018, -0.21, az0 + 0.035), P(axW + 0.018, -0.21, az1 - 0.035), P(axW + 0.018, ay0 + 0.03, az1 - 0.035)],
+      floor: P(XL + 0.45, YF + 0.05, 3.12)
+    };
+  }
   for (const z of [1.85, 4.05]) camQ(x, P, [[-0.58, YC - 0.03, z], [-0.02, YC - 0.03, z], [-0.02, YC - 0.03, z + 0.34], [-0.58, YC - 0.03, z + 0.34]], camG(lit(z, 0.16))); // ceiling fittings that no longer light
   camQ(x, P, [[XL, YF, ZE], [XR, YF, ZE], [XR, YC, ZE], [XL, YC, ZE]], camG(98)); // the end wall
   camQ(x, P, [[XL, YF, ZE - 0.01], [XR, YF, ZE - 0.01], [XR, YF + 1.1, ZE - 0.01], [XL, YF + 1.1, ZE - 0.01]], "rgba(0,0,0,0.3)");
@@ -8091,7 +8114,7 @@ function camRoof(after) {
     x.fillRect(122, 101, 28, 10); x.fillRect(132, 95, 11, 16);
     x.fillStyle = "rgba(215,222,232,0.08)"; x.fillRect(0, 102, 26, 0.6); x.fillRect(122, 101, 28, 0.6);
   }
-  const [tc, tx] = camCanvas(), leg = [[4, 71.8], [52, 74.2], [98, 75.8], [146, 78.2]], vy = 19.5; // outer two = near front legs, inner two = far rear legs
+  const [tc, tx] = camCanvas(), leg = [[4, 71.8], [52, 74.2], [98, 75.8], [146, 78.2]], vy = 22.0; // outer two = near front legs, inner two = far rear legs
   tx.lineCap = "round";
   const at = (i, f) => [leg[i][0] + (leg[i][1] - leg[i][0]) * f, 113 - (113 - vy) * f];
   // 1) Rear legs + rear cross-bracing (recessed softer charcoal so the 3D depth of the pyramid reads at once)
@@ -8131,10 +8154,27 @@ function camRoof(after) {
   for (const i of [0, 3]) { const a = at(i, 0), b = at(i, 1); tx.lineWidth = 3.8; tx.beginPath(); tx.moveTo(a[0], a[1]); tx.lineTo(b[0], b[1]); tx.stroke(); }
   tx.strokeStyle = "rgba(220,226,236,0.16)"; tx.lineWidth = 0.7;
   for (const [i, dx0, dx1] of [[0, 1.8, 0.55], [3, -1.8, -0.55]]) { const a = at(i, 0), b = at(i, 1); tx.beginPath(); tx.moveTo(a[0] + dx0, a[1]); tx.lineTo(b[0] + dx1, b[1]); tx.stroke(); }
-  // Top circular steel mounting plate / catwalk collar seen from below
-  tx.fillStyle = "#060708"; tx.beginPath(); tx.ellipse(75, vy + 0.5, 8.8, 2.7, 0, 0, 7); tx.fill();
-  tx.strokeStyle = "rgba(215,222,232,0.16)"; tx.lineWidth = 0.6; tx.beginPath(); tx.ellipse(75, vy + 0.5, 8.8, 2.7, 0, 0.25, Math.PI - 0.25); tx.stroke();
-  tx.fillStyle = "#040405"; tx.fillRect(72.6, vy - 4.2, 4.8, 4.8); // central swivel pedestal
+  // Bolted square steel masthead platform + corner gussets + central air standpipe & boxy rotator gearbox seen from below
+  tx.fillStyle = "#08090b"; tx.strokeStyle = "#020203"; tx.lineWidth = 0.6;
+  tx.beginPath();
+  tx.moveTo(67.2, vy + 2.2); tx.lineTo(82.8, vy + 2.2); tx.lineTo(80.6, vy - 1.4); tx.lineTo(69.4, vy - 1.4);
+  tx.closePath(); tx.fill(); tx.stroke();
+  // Heavy steel underside lip + rivet highlights along front edge of square platform
+  tx.fillStyle = "#040405"; tx.fillRect(67.2, vy + 2.2, 15.6, 1.4);
+  tx.strokeStyle = "rgba(210,218,230,0.14)"; tx.lineWidth = 0.45;
+  tx.beginPath(); tx.moveTo(67.5, vy + 2.2); tx.lineTo(82.5, vy + 2.2); tx.stroke();
+  // Central vertical high-pressure standpipe flange + boxy cast-metal rotator gearbox enclosure
+  tx.fillStyle = "#0c0d10"; tx.fillRect(72.9, vy - 1.6, 4.2, 4.2);
+  tx.fillStyle = "#14161a"; tx.strokeStyle = "#030304"; tx.lineWidth = 0.55;
+  tx.fillRect(71.2, vy - 6.8, 7.6, 5.4); tx.strokeRect(71.2, vy - 6.8, 7.6, 5.4);
+  tx.fillStyle = "#090a0c"; tx.fillRect(75.6, vy - 6.8, 3.2, 5.4); // shaded right face of rotator box
+  tx.strokeStyle = "rgba(210,218,230,0.13)"; tx.lineWidth = 0.45;
+  tx.beginPath(); tx.moveTo(71.6, vy - 6.5); tx.lineTo(71.6, vy - 1.8); tx.stroke();
+  // Offset steel conduit bracket on right side of masthead for aviation obstruction beacon
+  tx.strokeStyle = "#060708"; tx.lineWidth = 0.85;
+  tx.beginPath(); tx.moveTo(81.2, vy + 0.6); tx.lineTo(85.2, vy - 1.0); tx.lineTo(85.2, vy - 10.6); tx.stroke();
+  tx.strokeStyle = "rgba(210,218,230,0.10)"; tx.lineWidth = 0.35;
+  tx.beginPath(); tx.moveTo(84.8, vy - 1.2); tx.lineTo(84.8, vy - 10.2); tx.stroke();
   for (let i = 0; i < 6; i++) softBlob(x, q() * 150, q() * 110, 3 + q() * 5.5, "205,210,218", 0.045 + q() * 0.04, 1); // water on the lens
   camFinish(c, x, 33, 0.50, 0.045, 0.07);
   { const a2 = document.createElement("canvas"); a2.width = 150; a2.height = 110; a2.getContext("2d").drawImage(tc, 0, 0, 150, 110); tx.save(); tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 0.34; tx.drawImage(a2, 0, 0, 300, 220); tx.restore(); }
@@ -8372,6 +8412,128 @@ function camPlate(ch) { // each camera's picture, painted the first time it is w
   const k = ["", "", "stairs", "roof", "street", "own"][ch] + sx;
   return P[k] || (P[k] = [null, null, camStairs, camRoof, camStreet, camOwn][ch](af));
 }
+function drawCam4SirenHead(g, cx, cy, yaw, flash, rpsNorm) {
+  // True 3D worm's-eye projection of a civil-defense rotating siren head (cylindrical chopper drum, rear counterweight shroud and exponential square-flared projector horn)
+  // Coordinate frame: +x right, +y up toward sky, +z forward along horn aim (rotated by yaw around vertical Y axis; yaw = 0 aims toward camera)
+  const sy = Math.sin(yaw), cy2 = Math.cos(yaw), camDist = 66, glint = flash * 26;
+  const proj = (x, y, z) => {
+    const rx = x * cy2 + z * sy, rz = -x * sy + z * cy2;
+    const sc = camDist / Math.max(24, camDist - rz);
+    return [cx + rx * sc, cy - (y * 0.86 - rz * 0.44) * sc, rz];
+  };
+  const faces = [];
+  const pushQuad = (pts3, baseLum, edgeA, isMouth) => {
+    const pts = pts3.map(p => proj(p[0], p[1], p[2]));
+    const zAvg = (pts[0][2] + pts[1][2] + pts[2][2] + pts[3][2]) * 0.25;
+    // Outward 3D face normal in rotated view space for directional storm-sky + lightning shading
+    const ax = pts3[1][0] - pts3[0][0], ay = pts3[1][1] - pts3[0][1], az = pts3[1][2] - pts3[0][2];
+    const bx = pts3[3][0] - pts3[0][0], by = pts3[3][1] - pts3[0][1], bz = pts3[3][2] - pts3[0][2];
+    const nx0 = ay * bz - az * by, ny0 = az * bx - ax * bz, nz0 = ax * by - ay * bx;
+    const nl = Math.hypot(nx0, ny0, nz0) || 1;
+    const nx = (nx0 * cy2 + nz0 * sy) / nl, ny = ny0 / nl, nz = (-nx0 * sy + nz0 * cy2) / nl;
+    // Light arrives dimly from upper-left storm sky + subtle bounce from below
+    const shade = clamp(0.45 + 0.36 * (-nx * 0.55 + ny * 0.65 + nz * 0.52), 0.14, 1.0);
+    const lum = Math.round(clamp(baseLum * shade + glint * (0.25 + 0.55 * shade), 3, 145));
+    faces.push({ pts, z: zAvg, lum, edgeA: edgeA || 0, isMouth: !!isMouth });
+  };
+
+  // 1) Cylindrical vertical chopper / collector drum sitting on the rotator shaft (8 facets + shaded underside)
+  const drR = 3.5, drY0 = -0.8, drY1 = 5.2, segs = 8;
+  const botRing = [], topRing = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    botRing.push([Math.cos(a) * drR, drY0, Math.sin(a) * drR]);
+    topRing.push([Math.cos(a) * drR, drY1, Math.sin(a) * drR]);
+  }
+  for (let i = 0; i < segs; i++) {
+    const j = (i + 1) % segs;
+    pushQuad([botRing[i], botRing[j], topRing[j], topRing[i]], 36, 0.08);
+  }
+  // Underside disc of chopper drum (visible from steep worm's-eye angle)
+  pushQuad([botRing[0], botRing[2], botRing[4], botRing[6]], 14, 0.06);
+  pushQuad([topRing[0], topRing[2], topRing[4], topRing[6]], 44, 0.05);
+
+  // 2) Rear counterweight / blower intake cowl opposite the horn (-z side)
+  const rW = 2.6, rY0 = 0.2, rY1 = 4.4, rZ0 = -3.0, rZ1 = -6.6;
+  pushQuad([[-rW, rY0, rZ0], [rW, rY0, rZ0], [rW, rY0, rZ1], [-rW, rY0, rZ1]], 16, 0.07); // underside
+  pushQuad([[-rW, rY1, rZ0], [-rW, rY1, rZ1], [rW, rY1, rZ1], [rW, rY1, rZ0]], 40, 0.08); // top
+  pushQuad([[-rW, rY0, rZ1], [-rW, rY1, rZ1], [-rW, rY1, rZ0], [-rW, rY0, rZ0]], 32, 0.07); // left
+  pushQuad([[rW, rY0, rZ0], [rW, rY1, rZ0], [rW, rY1, rZ1], [rW, rY0, rZ1]], 26, 0.07);   // right
+  pushQuad([[-rW, rY0, rZ1], [rW, rY0, rZ1], [rW, rY1, rZ1], [-rW, rY1, rZ1]], 20, 0.10); // rear cap
+
+  // 3) Exponential square-flared civil-defense projector horn along +z (3 curved flare sections)
+  const secs = [
+    { z: 3.0,  hw: 2.0, y0: 0.9,  y1: 4.1 },
+    { z: 7.4,  hw: 2.8, y0: 0.4,  y1: 4.6 },
+    { z: 12.2, hw: 4.3, y0: -0.4, y1: 5.5 },
+    { z: 16.4, hw: 6.2, y0: -1.3, y1: 6.6 }
+  ];
+  for (let i = 0; i < secs.length - 1; i++) {
+    const a = secs[i], b = secs[i + 1];
+    // Underside cast-steel belly (dramatically visible as horn sweeps overhead)
+    pushQuad([[-a.hw, a.y0, a.z], [a.hw, a.y0, a.z], [b.hw, b.y0, b.z], [-b.hw, b.y0, b.z]], 20, 0);
+    // Top flared hood
+    pushQuad([[-a.hw, a.y1, a.z], [-b.hw, b.y1, b.z], [b.hw, b.y1, b.z], [a.hw, a.y1, a.z]], 48, 0);
+    // Left flank
+    pushQuad([[-a.hw, a.y0, a.z], [-b.hw, b.y0, b.z], [-b.hw, b.y1, b.z], [-a.hw, a.y1, a.z]], 38, 0);
+    // Right flank
+    pushQuad([[a.hw, a.y0, a.z], [a.hw, a.y1, a.z], [b.hw, b.y1, b.z], [b.hw, b.y0, b.z]], 30, 0);
+  }
+
+  // 4) Hollow dark horn mouth cavity + subtle internal reinforcement bars when angled toward viewer
+  const m = secs[secs.length - 1];
+  const mouthFacing = cy2 > -0.12;
+  if (mouthFacing) {
+    const mPts = [
+      proj(-m.hw * 0.90, m.y0 + 0.35, m.z + 0.05),
+      proj(m.hw * 0.90, m.y0 + 0.35, m.z + 0.05),
+      proj(m.hw * 0.90, m.y1 - 0.35, m.z + 0.05),
+      proj(-m.hw * 0.90, m.y1 - 0.35, m.z + 0.05)
+    ];
+    const zMouth = (mPts[0][2] + mPts[1][2] + mPts[2][2] + mPts[3][2]) * 0.25 + 0.2;
+    faces.push({ pts: mPts, z: zMouth, lum: 2, edgeA: 0.14, isMouth: true, throat: proj(0, 2.5, 4.6), mSpec: m });
+  }
+
+  // Painter's sort back-to-front so receding faces stay cleanly behind closer steel surfaces
+  faces.sort((a, b) => a.z - b.z);
+  for (const f of faces) {
+    const p = f.pts;
+    g.beginPath();
+    g.moveTo(p[0][0], p[0][1]);
+    for (let i = 1; i < p.length; i++) g.lineTo(p[i][0], p[i][1]);
+    g.closePath();
+    if (f.isMouth) {
+      g.fillStyle = "#030304"; g.fill();
+      // Subtle recessed interior throat glint when horn faces camera & spins up
+      const thA = clamp((0.04 + 0.11 * rpsNorm) * Math.max(0, cy2) + flash * 0.16, 0, 0.35);
+      if (thA > 0.01) {
+        g.fillStyle = "rgba(185,192,202," + thA.toFixed(3) + ")";
+        g.beginPath(); g.arc(f.throat[0], f.throat[1], 1.45, 0, 7); g.fill();
+      }
+      // Authentic civil-defense vertical mouth reinforcement bars ("jailbars")
+      g.strokeStyle = "rgba(32,35,40,0.85)"; g.lineWidth = 0.48;
+      for (const xf of [-0.42, 0, 0.42]) {
+        const b0 = proj(f.mSpec.hw * xf, f.mSpec.y0 + 0.35, f.mSpec.z + 0.08);
+        const b1 = proj(f.mSpec.hw * xf, f.mSpec.y1 - 0.35, f.mSpec.z + 0.08);
+        g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(b1[0], b1[1]); g.stroke();
+      }
+      g.strokeStyle = "#020203"; g.lineWidth = 0.6; g.stroke();
+      // Restrained wet-steel lip highlight along upper mouth rim (zero bright cartoon outline)
+      g.strokeStyle = "rgba(195,204,216," + clamp(0.10 + 0.24 * flash, 0.08, 0.42).toFixed(2) + ")";
+      g.lineWidth = 0.42;
+      g.beginPath(); g.moveTo(p[3][0], p[3][1]); g.lineTo(p[2][0], p[2][1]); g.stroke();
+    } else {
+      g.fillStyle = "rgb(" + f.lum + "," + Math.round(f.lum * 1.03) + "," + Math.round(f.lum * 1.08) + ")";
+      g.fill();
+      g.strokeStyle = "rgba(4,5,6,0.55)"; g.lineWidth = 0.35; g.stroke();
+      if (f.edgeA > 0) {
+        g.strokeStyle = "rgba(204,212,224," + clamp(f.edgeA * (0.45 + 1.5 * flash), 0.02, 0.32).toFixed(2) + ")";
+        g.lineWidth = 0.32;
+        g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke();
+      }
+    }
+  }
+}
 function drawFeed(c, t, flick) {
   // what the camera the monitor is on sees right now: its painted plate, and on top of it whatever is moving out there
   camStep(t);
@@ -8392,6 +8554,26 @@ function drawFeed(c, t, flick) {
       if (u && lv > 0.02) {
         softBlob(g, (u[0][0] + u[1][0]) / 2, u[0][1] + 1.2, (u[1][0] - u[0][0]) * 0.7, "240,238,228", 0.3 * lv * flick, 0.28);
         g.strokeStyle = "rgba(246,244,234," + ((0.2 + 0.75 * lv) * flick).toFixed(3) + ")"; g.lineWidth = 0.7; g.beginPath(); g.moveTo(u[0][0] + 0.6, u[0][1] - 0.2); g.lineTo(u[1][0] - 0.6, u[1][1] - 0.2); g.stroke();
+      }
+      // Space Age AV32 red incandescent bulb pulse on Cam 02 Hallway when av32 is active in shelter
+      {
+        const av = camPlate(1).av32;
+        if (av && ALT_SIREN && ALT_SIREN.av32 && av32Bulb > 0.01 && STORY.deadT < 0) {
+          const gl = av32Bulb * flick;
+          g.save();
+          g.globalCompositeOperation = "lighter";
+          // Warm crimson-red incandescent bounce across corridor wall, ceiling and worn floor
+          softBlob(g, av.lamp[0] + 5, av.lamp[1] + 2, 46, "220,38,24", 0.34 * gl, 0.85);
+          softBlob(g, av.lamp[0] + 1, av.lamp[1], 14, "255,78,42", 0.62 * gl, 1.0);
+          softBlob(g, av.floor[0], av.floor[1], 32, "196,34,22", 0.22 * gl, 0.38);
+          // Glowing red polycarbonate bulb cover + warm tungsten filament center
+          g.fillStyle = "rgba(255,86,44," + (0.85 * gl).toFixed(3) + ")";
+          g.beginPath();
+          av.lens.forEach((pt, idx) => idx ? g.lineTo(pt[0], pt[1]) : g.moveTo(pt[0], pt[1]));
+          g.closePath(); g.fill();
+          softBlob(g, av.lamp[0], av.lamp[1], 4.2, "255,214,148", 0.88 * gl, 1.0);
+          g.restore();
+        }
       }
       // Looping Hall void events (v0: lamp stutter + door-strip shadow, v1: tall void figure at far door, v2: closer mid-hall void figure)
       if (!HALL.done && STORY.deadT < 0 && (CAMEV.hallT >= 0 || camEvReady(CAMEV.hallAt, "hall"))) {
@@ -8493,67 +8675,11 @@ function drawFeed(c, t, flick) {
       g.save(); g.translate(75, 110); g.rotate(0.07); g.translate(-75, -110);
     }
     g.drawImage(camPlate(3).tower, 0, 0, 150, 110);
-    // 3D-projected rotating siren horn + ribbed cylindrical rotor housing, depth-sorted as it turns 360 degrees overhead
-    {
-      const ya = hornAngle, sy = Math.sin(ya), cy2 = Math.cos(ya), cx = 75, cy = 12.2;
-      const len = 16.5, hx = cx + sy * len, hy = cy + cy2 * 4.4;
-      const dx = hx - cx, dy = hy - cy, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, px = -uy, py = ux;
-      const tr = 2.0, mr = 5.4 * (1 + 0.14 * cy2), mrMin = Math.max(1.05, mr * Math.abs(cy2) * 0.80);
-      const mouthRot = Math.atan2(py, px), litH = 0.72 + 0.28 * Math.max(0, cy2);
-      const paintHousing = () => {
-        const hg = g.createLinearGradient(cx - 4.2, cy, cx + 4.2, cy);
-        hg.addColorStop(0, "rgb(" + Math.round(52 * litH) + "," + Math.round(54 * litH) + "," + Math.round(58 * litH) + ")");
-        hg.addColorStop(0.45, "rgb(" + Math.round(22 * litH) + "," + Math.round(23 * litH) + "," + Math.round(26 * litH) + ")");
-        hg.addColorStop(1, "#060708");
-        g.fillStyle = hg; g.strokeStyle = "#020203"; g.lineWidth = 0.6;
-        roundRect(g, cx - 3.8, cy - 3.2, 7.6, 6.4, 1.4); g.fill(); g.stroke();
-        g.strokeStyle = "rgba(0,0,0,0.65)"; g.lineWidth = 0.5;
-        for (let ri = -1; ri <= 1; ri++) { g.beginPath(); g.moveTo(cx - 2.9, cy + ri * 1.45); g.lineTo(cx + 2.9, cy + ri * 1.45); g.stroke(); }
-        g.strokeStyle = "rgba(225,232,242,0.18)"; g.lineWidth = 0.45;
-        g.beginPath(); g.moveTo(cx - 3.0, cy - 2.6); g.lineTo(cx - 3.0, cy + 2.4); g.stroke();
-      };
-      const paintBell = () => {
-        // Curved exponential horn body with dark wet cast-steel cylindrical shading
-        const bg = g.createLinearGradient(hx - px * mr, hy - py * mr, hx + px * mr, hy + py * mr);
-        bg.addColorStop(0, "rgb(" + Math.round(14 * litH) + "," + Math.round(15 * litH) + "," + Math.round(18 * litH) + ")");
-        bg.addColorStop(0.28, "rgb(" + Math.round(46 * litH) + "," + Math.round(49 * litH) + "," + Math.round(54 * litH) + ")");
-        bg.addColorStop(0.62, "rgb(" + Math.round(9 * litH) + "," + Math.round(10 * litH) + "," + Math.round(12 * litH) + ")");
-        bg.addColorStop(1, "rgb(" + Math.round(24 * litH) + "," + Math.round(26 * litH) + "," + Math.round(29 * litH) + ")");
-        const mx = cx + dx * 0.56, my = cy + dy * 0.56, midR = tr + (mr - tr) * 0.34;
-        g.fillStyle = bg; g.strokeStyle = "#020203"; g.lineWidth = 0.5;
-        g.beginPath();
-        g.moveTo(cx + px * tr, cy + py * tr);
-        g.quadraticCurveTo(mx + px * midR, my + py * midR, hx + px * mr, hy + py * mr);
-        g.lineTo(hx - px * mr, hy - py * mr);
-        g.quadraticCurveTo(mx - px * midR, my - py * midR, cx - px * tr, cy - py * tr);
-        g.closePath(); g.fill(); g.stroke();
-        // Subtle throat mounting flange collar
-        g.strokeStyle = "rgba(210,218,228,0.14)"; g.lineWidth = 0.45;
-        g.beginPath(); g.moveTo(cx + dx * 0.18 + px * (tr + 0.45), cy + dy * 0.18 + py * (tr + 0.45)); g.lineTo(cx + dx * 0.18 - px * (tr + 0.45), cy + dy * 0.18 - py * (tr + 0.45)); g.stroke();
-        // True 3D foreshortened elliptical horn mouth (deep hollow black throat toward us; shaded curved steel back away from us)
-        g.beginPath(); g.ellipse(hx, hy, mr, mrMin, mouthRot, 0, 7);
-        if (cy2 > 0.08) {
-          g.fillStyle = "#020203"; g.fill();
-          const inR = Math.max(0.8, mr * 0.42), inMin = Math.max(0.45, mrMin * 0.42);
-          g.fillStyle = "rgba(225,222,216," + ((powered ? 0.07 + 0.14 * clamp(simRpsNow() / 22, 0, 1) : 0.025) * cy2).toFixed(3) + ")";
-          g.beginPath(); g.ellipse(hx - ux * mrMin * 0.28, hy - uy * mrMin * 0.28, inR, inMin, mouthRot, 0, 7); g.fill();
-        } else {
-          g.fillStyle = bg; g.fill();
-          g.fillStyle = "rgba(2,3,5,0.48)"; g.fill();
-        }
-        // Dark steel lip edge + subtle directional wet-sky catch on one rim half (never a bright wire ring!)
-        g.strokeStyle = "#020203"; g.lineWidth = 0.55;
-        g.beginPath(); g.ellipse(hx, hy, mr, mrMin, mouthRot, 0, 7); g.stroke();
-        g.strokeStyle = "rgba(212,220,232," + (0.12 + 0.12 * Math.abs(sy)).toFixed(2) + ")"; g.lineWidth = 0.45;
-        g.beginPath(); g.ellipse(hx, hy, mr, mrMin, mouthRot, -1.3, 1.1); g.stroke();
-      };
-      if (cy2 > 0) { paintHousing(); paintBell(); }
-      else { paintBell(); paintHousing(); }
-    }
-    const pl = powered ? 0.5 + 0.5 * Math.sin(t * 5) : 0; // its beacon: red like the one out the window, and on the same beat
-    g.strokeStyle = "#040405"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(75, 9.0); g.lineTo(75, 6.2); g.stroke();
-    if (powered) softBlob(g, 75, 6.0, 7, "255,64,42", 0.55 * pl, 1);
-    g.fillStyle = powered ? "rgba(255,64,42," + (0.35 + 0.6 * pl).toFixed(2) + ")" : "rgba(255,64,42,0.14)"; g.beginPath(); g.arc(75, 6.0, 1.5, 0, 7); g.fill();
+    // True 3D worm's-eye rotating civil-defense siren head (rotator gearbox on tower, chopper drum, rear shroud & flared exponential horn synced to hornAngle)
+    drawCam4SirenHead(g, 75, 15.5, hornAngle, Math.min(1, fa * 3.0 + (RSURGE.flash || 0) * 0.6), clamp(simRpsNow() / 22, 0, 1));
+    const pl = powered ? 0.5 + 0.5 * Math.sin(t * 5) : 0; // offset masthead red aviation beacon clear of the rotating horn
+    if (powered) softBlob(g, 85.2, 11.1, 6.8, "255,64,42", 0.52 * pl, 1);
+    g.fillStyle = powered ? "rgba(255,64,42," + (0.35 + 0.6 * pl).toFixed(2) + ")" : "rgba(255,64,42,0.16)"; g.beginPath(); g.arc(85.2, 11.1, 1.35, 0, 7); g.fill();
     { const on = Math.sin(t * 4.19 + 2.1) > 0.55; // and the light part way up the mast, blinking in step with the one outside
       if (on) softBlob(g, 75, 41.3, 4.5, "255,70,46", 0.4, 1);
       g.fillStyle = "rgba(255,70,46," + (on ? 0.8 : 0.06) + ")"; g.beginPath(); g.arc(75, 41.3, 1.1, 0, 7); g.fill(); }
@@ -11988,8 +12114,10 @@ function frame(now) {
           if (ALT_SIREN.av32) {
             const t4 = altModPhase % 4.0;
             const on = (t4 < 0.5) || (t4 >= 1.0 && t4 < 1.5) || (t4 >= 2.0 && t4 < 2.5);
+            const bTarget = (altModPhase % 1.0) < 0.34 ? 1 : 0;
+            av32Bulb += (bTarget - av32Bulb) * Math.min(1, dt * (bTarget > av32Bulb ? 16 : 6.5));
             N.eOsc1.frequency.setTargetAtTime(120 * ps, tA, 0.015);
-            N.eOsc2.frequency.setTargetAtTime(240 * ps, tA, 0.015);
+            N.eOsc2.frequency.setTargetAtTime(120.4 * ps, tA, 0.015);
             N.eVca.gain.setTargetAtTime(on ? 0.54 : 0, tA, 0.018);
           } else {
             const sweep13 = (altModPhase % 13.0) / 13.0;
@@ -12002,6 +12130,7 @@ function frame(now) {
             N.eVca.gain.setTargetAtTime(0.60, tA, 0.04);
           }
         } else {
+          av32Bulb = Math.max(0, av32Bulb - dt * 5.5);
           N.eVca.gain.setTargetAtTime(0, tA, 0.12);
         }
       }

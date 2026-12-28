@@ -36,7 +36,7 @@
       "description": "Free online emergency siren simulator with 36 live Web Audio sirens including Thunderbolt 1000T, 3T22, 2001-130, Federal Signal Modulator, Q2B and Chrysler V8 across Single Bench, 2.5 km City Grid and 250 m Factory Grid.",
       "inLanguage": "en",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "isPartOf": { "@id": "https://sirenfall.live/#website" },
       "about": { "@id": "https://sirenfall.live/siren#tool" },
       "image": "https://sirenfall.live/og.jpg?v=fd97e4f7"
@@ -2111,7 +2111,7 @@ try {
           <tr><td>ACA P-50 / Cyclone 125</td><td>8/12</td><td>3,450 RPM</td><td>460 / 690 Hz</td><td>3 RPM / Omni</td></tr>
           <tr><td>Federal Signal Q2B</td><td>14</td><td>3,500 RPM</td><td>817 Hz</td><td>Fixed Grille</td></tr>
           <tr><td>Federal Model D / 5 / 7</td><td>8</td><td>3,450 RPM</td><td>460 Hz</td><td>Omni 360&deg;</td></tr>
-          <tr><td>Space Age AV32</td><td>Electronic</td><td>120/240 Hz Horn</td><td>Code-3 / March + Strobe</td><td>Indoor Plate</td></tr>
+          <tr><td>Space Age AV32</td><td>Electronic</td><td>120 Hz Saw+Sq Horn</td><td>Code-3 / March + Red Bulb</td><td>Indoor Plate</td></tr>
         </tbody>
       </table>
     </div>
@@ -2141,7 +2141,7 @@ try {
 
     <section class="fb-card" id="feedback" aria-label="Request a siren, report a bug or leave feedback">
       <h2>Request a siren or report a bug</h2>
-      <p class="fb-sub">Private note straight to the maker. No name or email needed. See recent community-requested updates in the <a href="/how-it-works#changelog">changelog</a>.</p>
+      <p class="fb-sub">Private note straight to the maker. Drop a name or handle if you want credit in the <a href="/how-it-works#changelog">changelog</a>.</p>
       <form class="fb-form" id="sirenFbForm">
         <div class="fb-kind-row" role="group" aria-label="Note type">
           <button type="button" class="fb-kind-btn" data-fb-kind="feedback" aria-pressed="true">Feedback / Request</button>
@@ -2158,7 +2158,7 @@ try {
       </form>
     </section>
 
-    <p class="dates">Published December 2, 2026. Updated December 27, 2026.</p>
+    <p class="dates">Published December 2, 2026. Updated December 28, 2026.</p>
     <p class="foot">Part of <a href="/">SIRENFALL</a> by <a href="https://github.com/beeswaxpat">Beeswaxpat</a>. Read <a href="/how-it-works">How Sirenfall works</a> or inspect the agent door at <a href="/door">/door</a>.</p>
   </article>
 </main>
@@ -2624,10 +2624,10 @@ try {
     {
       id: "av32", bank: "factory", brand: "other",
       name: "Space Age AV32",
-      sub: "Indoor Fire Alarm",
-      plate: "SPACE AGE ELECTRONICS AV32 STYLE / RED STROBE PLATE + BUZZ HORN",
-      desc: "Classic 1970s red rectangular indoor fire alarm light plate and xenon strobe paired with a harsh electromechanical Simplex 4051 / 2DCD vibrating buzz horn (Temporal-3, Continuous or March Time).",
-      va: 1, vb: 0, rpsFull: 240, rotRpm: 0, beam: 0.34, radar: "av32",
+      sub: "1976 Fire Alarm",
+      plate: "SPACE AGE ELECTRONICS AV32 (1976) / RED INCANDESCENT COVER + HORN GRID",
+      desc: "Classic 1976 red wall-mounted indoor fire alarm combining a 120 Hz sawtooth and square electro-mechanical buzz horn behind a square metal grid with a warm red incandescent bulb cover (Code-3, March Time or Continuous). Open in Shelter to see it mounted on Cam 02 Hallway.",
+      va: 1, vb: 0, rpsFull: 120, rotRpm: 0, beam: 0.34, radar: "av32",
       spinUp: 0.02, spinDown: 0.05, duty: 0.20, m1: 0.96, m2: 0.0,
       clipDrive: 4.4, hp: 110, pk1: [1120, 2.2, 6.2], pk2: [2480, 2.0, 4.8], pk3: [1950, 3.6],
       blow: 0.02, blowerTone: 0, v8: 0, electronic: true, av32: true, defaultMode: "attack",
@@ -3667,14 +3667,15 @@ try {
   const WEATHER_MODES = ["rain", "storm", "winter", "clear"];
   const WEATHER_LABELS = { rain: "RAIN", storm: "STORM", winter: "WINTER", clear: "CLEAR" };
   let nextStormThunderAt = 0, weatherFlash = 0;
-  let av32StrobeOn = false;
+  let av32StrobeOn = false, av32BulbGlow = 0;
   const CHIME_NOTES = [415.30, 369.99, 329.63, 246.94, 0, 329.63, 369.99, 415.30, 329.63, 0, 415.30, 329.63, 369.99, 246.94, 0, 246.94, 369.99, 415.30, 329.63, 0];
 
   function evalElectronicVoice(u, mode, uvTone, phase, pulseRate, hiloRate, pitchScale) {
     const ps = pitchScale || 1.0;
     if (u.av32) {
-      const strobeFlash = (phase % 1.0) < 0.095;
-      let on = true, f1 = 120, f2 = 240, label = "CONTINUOUS";
+      // 1976 Space Age AV32: warm red incandescent bulb flash (~1 Hz thermal pulse) + 120 Hz sawtooth & square combined electro-mechanical horn
+      const strobeFlash = (phase % 1.0) < 0.34;
+      let on = true, f1 = 120, f2 = 120.4, label = "CONTINUOUS";
       if (mode === "attack" || mode === "rapid") {
         const t4 = phase % 4.0;
         on = (t4 < 0.5) || (t4 >= 1.0 && t4 < 1.5) || (t4 >= 2.0 && t4 < 2.5);
@@ -3688,19 +3689,19 @@ try {
       } else if (mode === "hilo") {
         const hi = (Math.floor(phase / hiloRate) % 2) === 0;
         f1 = hi ? 148 : 120;
-        f2 = hi ? 296 : 240;
+        f2 = hi ? 148.5 : 120.4;
         label = "DUAL BUZZ";
       } else if (mode === "growl") {
         label = "MANUAL HORN";
       }
       const f1s = f1 * ps, f2s = f2 * ps;
       return {
-        f1: f1s, f2: f2s, g1: 0.58, g2: 0.42,
-        vca: on ? 0.56 : 0.0,
+        f1: f1s, f2: f2s, g1: 0.52, g2: 0.48,
+        vca: on ? 0.54 : 0.0,
         wave: "av32",
         strobeFlash,
         label,
-        hzText: on ? (Math.round(f1s) + " / " + Math.round(f2s) + " Hz") : (strobeFlash ? "STROBE FLASH" : "TEMP-3 PAUSE")
+        hzText: on ? (Math.round(f1s) + " Hz SAW+SQ") : (strobeFlash ? "RED BULB FLASH" : "TEMP-3 PAUSE")
       };
     }
 
@@ -4051,7 +4052,7 @@ try {
 
     if (u.electronic) {
       v.eOsc1 = regS(new OscillatorNode(ctx, { type: u.av32 ? "sawtooth" : "sawtooth", frequency: u.av32 ? 120 : 600 }));
-      v.eOsc2 = regS(new OscillatorNode(ctx, { type: u.av32 ? "square" : "sawtooth", frequency: u.av32 ? 240 : 720 }));
+      v.eOsc2 = regS(new OscillatorNode(ctx, { type: u.av32 ? "square" : "sawtooth", frequency: u.av32 ? 120.4 : 720 }));
       v.eClip = reg(new WaveShaperNode(ctx, { curve: clipCurve(u.av32 ? 4.2 : 1.5), oversample: "2x" }));
       v.eLp = reg(new BiquadFilterNode(ctx, { type: "lowpass", frequency: u.av32 ? 3400 : 2150, Q: 0.9 }));
       v.eG1 = reg(new GainNode(ctx, { gain: 0.56 }));
@@ -5386,52 +5387,83 @@ try {
     c.fillText("LISTENER", cx, cy + R - 10);
 
     if (u.radar === "av32") {
-      // Space Age Electronics AV32: red rectangular faceplate + top horn grille + square white xenon strobe cube
-      const flash = powered && av32StrobeOn;
-      if (flash) {
-        const fg = c.createRadialGradient(cx, cy + 20, 8, cx, cy + 20, R);
-        fg.addColorStop(0, "rgba(255, 255, 255, 0.88)");
-        fg.addColorStop(0.28, "rgba(255, 196, 178, 0.42)");
-        fg.addColorStop(0.7, "rgba(220, 48, 36, 0.16)");
-        fg.addColorStop(1, "rgba(220, 48, 36, 0)");
+      // Authentic 1976 Space Age Electronics AV32: weathered red plate, top square metal horn grid + bottom red incandescent bulb cover with crisp white FIRE lettering
+      const glow = av32BulbGlow;
+      if (glow > 0.02) {
+        const fg = c.createRadialGradient(cx, cy + 28, 6, cx, cy + 28, R);
+        fg.addColorStop(0, "rgba(255, 138, 86, " + (0.72 * glow).toFixed(2) + ")");
+        fg.addColorStop(0.28, "rgba(232, 48, 30, " + (0.46 * glow).toFixed(2) + ")");
+        fg.addColorStop(0.68, "rgba(175, 22, 16, " + (0.18 * glow).toFixed(2) + ")");
+        fg.addColorStop(1, "rgba(160, 18, 14, 0)");
         c.fillStyle = fg;
         c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
       } else if (strength > 0.05) {
-        const hg = c.createRadialGradient(cx, cy - 18, 6, cx, cy - 18, R * 0.82);
-        hg.addColorStop(0, "rgba(232, 68, 52, " + (0.28 * strength).toFixed(2) + ")");
-        hg.addColorStop(1, "rgba(232, 68, 52, 0)");
+        const hg = c.createRadialGradient(cx, cy - 22, 6, cx, cy - 22, R * 0.78);
+        hg.addColorStop(0, "rgba(218, 56, 40, " + (0.22 * strength).toFixed(2) + ")");
+        hg.addColorStop(1, "rgba(218, 56, 40, 0)");
         c.fillStyle = hg;
         c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
       }
       c.save(); c.translate(cx, cy);
-      c.fillStyle = flash ? "#df382c" : "#b2221a";
-      c.strokeStyle = "#480e0b";
-      c.lineWidth = 3;
-      c.fillRect(-38, -58, 76, 116);
-      c.strokeRect(-38, -58, 76, 116);
-      c.fillStyle = "#181414";
-      c.fillRect(-26, -48, 52, 34);
-      c.strokeStyle = "#7a1b16";
+      // Smooth 1976 red ABS housing plate
+      const pg = c.createLinearGradient(0, -60, 0, 60);
+      pg.addColorStop(0, glow > 0.15 ? "#b8241c" : "#8e1c16");
+      pg.addColorStop(0.55, "#741511");
+      pg.addColorStop(1, "#58100d");
+      c.fillStyle = pg;
+      c.strokeStyle = "#330908";
+      c.lineWidth = 2.6;
+      c.fillRect(-38, -60, 76, 120);
+      c.strokeRect(-38, -60, 76, 120);
+      // Corner mounting screws
+      c.fillStyle = "rgba(18, 12, 12, 0.75)";
+      for (const [sx, sy] of [[-31, -53], [31, -53], [-31, 53], [31, 53]]) {
+        c.beginPath(); c.arc(sx, sy, 2.2, 0, Math.PI * 2); c.fill();
+      }
+      // Top half: square electro-mechanical horn opening behind metal grid
+      c.fillStyle = "#151111";
+      c.fillRect(-25, -49, 50, 44);
+      c.strokeStyle = "#410d0b";
       c.lineWidth = 2;
-      for (let sy = -42; sy <= -18; sy += 6) {
-        c.beginPath(); c.moveTo(-22, sy); c.lineTo(22, sy); c.stroke();
+      c.strokeRect(-25, -49, 50, 44);
+      c.strokeStyle = "rgba(96, 74, 70, 0.35)";
+      c.lineWidth = 1.6;
+      c.beginPath(); c.arc(0, -27, 13, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = "#8a221c";
+      c.lineWidth = 1.8;
+      for (let gy = -42; gy <= -12; gy += 7.5) {
+        c.beginPath(); c.moveTo(-24, gy); c.lineTo(24, gy); c.stroke();
       }
-      c.fillStyle = "#f4ece8";
-      c.font = "700 13px ui-monospace, Menlo, Consolas, monospace";
+      for (let gx = -16; gx <= 16; gx += 8) {
+        c.beginPath(); c.moveTo(gx, -48); c.lineTo(gx, -6); c.stroke();
+      }
+      // Bottom half: protruding translucent red incandescent bulb lens with bold readable white FIRE lettering
+      c.fillStyle = glow > 0.05
+        ? ("rgb(" + Math.round(145 + 110 * glow) + "," + Math.round(22 + 66 * glow) + "," + Math.round(18 + 26 * glow) + ")")
+        : "#68110e";
+      c.strokeStyle = "#3f0a08";
+      c.lineWidth = 2;
+      c.fillRect(-24, 7, 48, 38);
+      c.strokeRect(-24, 7, 48, 38);
+      if (glow > 0.04) {
+        const bg = c.createRadialGradient(0, 26, 2, 0, 26, 24);
+        bg.addColorStop(0, "rgba(255, 222, 152, " + (0.92 * glow).toFixed(2) + ")");
+        bg.addColorStop(0.45, "rgba(255, 92, 46, " + (0.76 * glow).toFixed(2) + ")");
+        bg.addColorStop(1, "rgba(190, 22, 16, 0)");
+        c.fillStyle = bg;
+        c.fillRect(-22, 9, 44, 34);
+      }
+      c.strokeStyle = "rgba(42, 6, 6, 0.24)";
+      c.lineWidth = 1;
+      for (let rx = -16; rx <= 16; rx += 6.4) {
+        c.beginPath(); c.moveTo(rx, 9); c.lineTo(rx, 43); c.stroke();
+      }
+      c.fillStyle = glow > 0.25 ? "#ffffff" : "#f2e7e0";
+      c.font = "800 13px ui-monospace, Menlo, Consolas, monospace";
       c.textAlign = "center";
-      c.fillText("F I R E", 0, 2);
-      c.fillStyle = flash ? "#ffffff" : "#d8d6d2";
-      c.strokeStyle = flash ? "#fff6cc" : "#741812";
-      c.lineWidth = 2.2;
-      c.fillRect(-19, 10, 38, 36);
-      c.strokeRect(-19, 10, 38, 36);
-      if (flash) {
-        c.fillStyle = "rgba(255, 255, 255, 0.95)";
-        c.beginPath(); c.arc(0, 28, 12, 0, Math.PI * 2); c.fill();
-      } else {
-        c.fillStyle = "rgba(185, 50, 40, 0.22)";
-        c.fillRect(-13, 16, 26, 24);
-      }
+      c.textBaseline = "middle";
+      c.fillText("FIRE", 0, 26.5);
+      c.textBaseline = "alphabetic";
       c.restore();
       drawRadarWeather(c, w, h, cx, cy, R);
       return;
@@ -6209,12 +6241,12 @@ try {
           c.closePath();
           c.fill();
         } else if (u.av32 && tw.strobeFlash) {
-          const fg = c.createRadialGradient(p.px, p.py, 4, p.px, p.py, 58);
-          fg.addColorStop(0, "rgba(255, 255, 255, 0.88)");
-          fg.addColorStop(0.4, "rgba(235, 68, 52, 0.34)");
-          fg.addColorStop(1, "rgba(235, 68, 52, 0)");
+          const fg = c.createRadialGradient(p.px, p.py, 4, p.px, p.py, 54);
+          fg.addColorStop(0, "rgba(255, 168, 96, 0.85)");
+          fg.addColorStop(0.35, "rgba(226, 46, 30, 0.48)");
+          fg.addColorStop(1, "rgba(190, 24, 16, 0)");
           c.fillStyle = fg;
-          c.beginPath(); c.arc(p.px, p.py, 58, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(p.px, p.py, 54, 0, Math.PI * 2); c.fill();
         } else {
           const pulse = 18 + ((sec * 32 + idx * 13) % 42);
           c.beginPath();
@@ -6352,6 +6384,8 @@ try {
           N.eWaveMode = applyElectronicTimbre(N.eOsc1, N.eOsc2, N.eClip, N.eLp, N.eWaveMode, ev.wave);
           modFreq = ev.f1;
           av32StrobeOn = ev.strobeFlash;
+          const bTarget = (u.av32 && ev.strobeFlash) ? 1 : 0;
+          av32BulbGlow += (bTarget - av32BulbGlow) * Math.min(1, dt * (bTarget > av32BulbGlow ? 16 : 6.5));
           N.eOsc1.frequency.setTargetAtTime(ev.f1, tA, 0.022);
           N.eOsc2.frequency.setTargetAtTime(ev.f2, tA, 0.022);
           N.eG1.gain.setTargetAtTime(ev.g1, tA, 0.022);
@@ -6362,6 +6396,7 @@ try {
           S.lastElecLabel = ev.label;
         } else {
           av32StrobeOn = false;
+          av32BulbGlow = Math.max(0, av32BulbGlow - dt * 5.5);
           N.eVca.gain.setTargetAtTime(0, tA, 0.08);
           modFreq *= Math.max(0, 1 - dt * 6);
           strength = modFreq > 40 ? 0.2 : 0;
@@ -6483,10 +6518,10 @@ try {
         : (strength > 0.03 ? "COASTING DOWN" : "STANDBY");
     }
     scopeMode.textContent = active
-      ? (S.shutter ? "SHUTTER CLOSED" : (u.av32 ? (av32StrobeOn ? "STROBE FLASH" : "HORN LIVE") : (omni ? "360\u00B0 OMNI" : (S.rotateOn ? rpm.toFixed(rpm % 1 ? 1 : 0) + " RPM SWEEP" : "FIXED AIM"))))
+      ? (S.shutter ? "SHUTTER CLOSED" : (u.av32 ? (av32StrobeOn ? "RED BULB FLASH" : "HORN LIVE") : (omni ? "360\u00B0 OMNI" : (S.rotateOn ? rpm.toFixed(rpm % 1 ? 1 : 0) + " RPM SWEEP" : "FIXED AIM"))))
       : "CHOPPER IDLE";
 
-    mRps.textContent = u.av32 ? (powered ? "STROBE + HORN" : "IDLE") : (u.electronic ? (powered ? "ULTRAVOICE" : "IDLE") : (rps.toFixed(1) + " rev/s"));
+    mRps.textContent = u.av32 ? (powered ? "RED BULB + HORN" : "IDLE") : (u.electronic ? (powered ? "ULTRAVOICE" : "IDLE") : (rps.toFixed(1) + " rev/s"));
     mHz.textContent = hzText;
     const deg = ((Math.round((hornAngle * 180 / Math.PI)) % 360) + 360) % 360;
     mDeg.textContent = omni ? "360\u00B0 OMNI" : (String(deg).padStart(3, "0") + "\u00B0");
