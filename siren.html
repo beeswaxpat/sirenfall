@@ -2076,7 +2076,7 @@ try {
       <li><strong>H.O.R. Super Sirex Style (7/10 Rotating Dual-Tone):</strong> Rare 1950s Staten Island rotating horn pairing a 7/10 rotor at 402 and 575 Hz (3,450 RPM) with a heavy flywheel coast-down and 3 RPM sweep.</li>
       <li><strong>Fire Signals Co. N1A2 Style (6/9 High-Speed Omni):</strong> Omnidirectional 6/9-port universal-motor siren spinning at 5,000 RPM for a bright 500 and 750 Hz perfect fifth.</li>
       <li><strong>Decot Red Arrow Style (10/16 Vertical Omni):</strong> Handcrafted 1920s Sauk City, Wisconsin vertical siren with a rare 10/16-port rotor at 575 and 920 Hz (3,450 RPM) giving an eerie minor-sixth wail.</li>
-      <li><strong>Factory, Fire &amp; Mini Sirens (MS-190/290/390/590, Federal Models A, D, L, 2/2T, 67 &amp; Q2B, Space Age AV32):</strong> Short-range industrial shop sirens (MS-190 through MS-590 Single &amp; Dual, Federal Model A, Model D, Model L, Model 2 and 2T), classic fire-apparatus mechanical sirens (Federal Model 67 and the 14-port 817 Hz Q2B with heavy flywheel coast-down) and a vintage red Space Age AV32 indoor strobe-and-horn fire alarm, all playable solo or on the 250 m Factory Grid.</li>
+      <li><strong>Factory, Fire &amp; Mini Sirens (MS-190/290/390/590, Federal Models A, D, L, 2/2T, 67 &amp; Q2B, Space Age AV32):</strong> Short-range industrial shop sirens (MS-190 through MS-590 Single &amp; Dual, Federal Model A, Model D, Model L, Model 2 and 2T), classic fire-apparatus mechanical sirens (Federal Model 67 at 5,000 RPM / 667 Hz and the 14-port 1,167 Hz Q2B at 5,000 RPM with heavy flywheel coast-down) and a vintage 1976 red Space Age AV32 indoor fire alarm, all playable solo or on the 250 m Factory Grid.</li>
     </ul>
 
     <h2>Signal modes, saved tuner and seasonal weather</h2>
@@ -2109,7 +2109,7 @@ try {
           <tr><td>ACA Hurricane 130 MKII</td><td>8/10</td><td>3,450 RPM</td><td>460 / 575 Hz</td><td>2.5 RPM</td></tr>
           <tr><td>ACA Allertor 125</td><td>9/12</td><td>3,450 RPM</td><td>518 / 690 Hz</td><td>3.5 RPM</td></tr>
           <tr><td>ACA P-50 / Cyclone 125</td><td>8/12</td><td>3,450 RPM</td><td>460 / 690 Hz</td><td>3 RPM / Omni</td></tr>
-          <tr><td>Federal Signal Q2B</td><td>14</td><td>3,500 RPM</td><td>817 Hz</td><td>Fixed Grille</td></tr>
+          <tr><td>Federal Signal Q2B</td><td>14</td><td>5,000 RPM</td><td>1,167 Hz</td><td>Fixed Grille</td></tr>
           <tr><td>Federal Model D / 5 / 7</td><td>8</td><td>3,450 RPM</td><td>460 Hz</td><td>Omni 360&deg;</td></tr>
           <tr><td>Space Age AV32</td><td>Electronic</td><td>120 Hz Saw+Sq Horn</td><td>Code-3 / March + Red Bulb</td><td>Indoor Plate</td></tr>
         </tbody>
@@ -2600,8 +2600,8 @@ try {
       name: "Model 67",
       sub: "Federal 8-Port Fire",
       plate: "FEDERAL SIGN & SIGNAL MODEL 67 STYLE / 8-PORT APPARATUS SIREN",
-      desc: "Vintage Federal Sign & Signal 8-port fire apparatus mechanical siren spinning around 3,750 RPM (500 Hz) with forward projector bite and rolling coast-down.",
-      va: 8, vb: 0, rpsFull: 62.5, rotRpm: 0, beam: 0.30, radar: "q2b",
+      desc: "Vintage Federal Sign & Signal 8-port fire apparatus mechanical siren spinning at 5,000 RPM (667 Hz) with forward projector bite and rolling coast-down.",
+      va: 8, vb: 0, rpsFull: 83.33, rotRpm: 0, beam: 0.30, radar: "q2b",
       spinUp: 2.2, spinDown: 8.4, duty: 0.31, m1: 0.96, m2: 0.0,
       clipDrive: 2.95, hp: 215, pk1: [1080, 1.5, 5.0], pk2: [2180, 1.6, 3.6], pk3: [1760, 3.3],
       blow: 0.26, blowerTone: 0, v8: 0, electronic: false, defaultMode: "alert",
@@ -2613,8 +2613,8 @@ try {
       name: "Federal Q2B",
       sub: "14-Port Fire Truck",
       plate: "FEDERAL SIGNAL Q2B STYLE / 14-PORT FIRE APPARATUS MECHANICAL",
-      desc: "The legendary chrome-grille 14-port fire truck Q-Siren hitting 817 Hz at 3,500 RPM with unmistakable high-torque mechanical growl and massive 18-second flywheel coast-down.",
-      va: 14, vb: 0, rpsFull: 58.33, rotRpm: 0, beam: 0.28, radar: "q2b",
+      desc: "The legendary chrome-grille 14-port fire truck Q-Siren hitting 1,167 Hz at 5,000 RPM with unmistakable high-torque mechanical growl and massive 18-second flywheel coast-down.",
+      va: 14, vb: 0, rpsFull: 83.33, rotRpm: 0, beam: 0.28, radar: "q2b",
       spinUp: 4.4, spinDown: 18.5, duty: 0.27, m1: 0.98, m2: 0.0,
       clipDrive: 3.4, hp: 240, pk1: [1280, 1.5, 5.5], pk2: [2560, 1.6, 4.2], pk3: [2040, 3.7],
       blow: 0.36, blowerTone: 0, v8: 0, electronic: false, defaultMode: "alert",
@@ -4762,8 +4762,10 @@ try {
     } else {
       const h = "/?siren=" + encodeURIComponent(u.id) + tuneQ;
       const lbl = tuned ? ("Tuned " + u.name) : u.name;
-      ctaTitle.textContent = "Hear " + lbl + " from inside the shelter";
-      ctaDesc.textContent = "Open the rainy Sirenfall shelter with your " + lbl + " mounted on the distant tower instead of the default 5:6 siren. Same quiet bunker, your chosen siren.";
+      ctaTitle.textContent = u.av32 ? ("Arm " + lbl + " inside the shelter hallway") : ("Hear " + lbl + " from inside the shelter");
+      ctaDesc.textContent = u.av32
+        ? ("Open the rainy Sirenfall shelter with your " + lbl + " armed on the Cam 02 Hallway wall inside the shelter (flip Camera to 02 and pull the breaker).")
+        : ("Open the rainy Sirenfall shelter with your " + lbl + " mounted on the distant tower instead of the default 5:6 siren. Same quiet bunker, your chosen siren.");
       ctaLink.innerHTML = "Load " + lbl + " in Shelter &rarr;";
       ctaLink.href = h;
       topShelterLink.href = h;
