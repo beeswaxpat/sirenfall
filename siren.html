@@ -567,7 +567,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 9px;
   }
   canvas.radar {
     width: 186px;
@@ -629,9 +629,60 @@
   .breaker-sub {
     font-family: var(--mono);
     font-size: 10px;
-    letter-spacing: 1px;
+    letter-spacing: 0.9px;
     color: var(--ink-dim);
     text-align: center;
+  }
+  .brake-btn {
+    width: 100%;
+    cursor: pointer;
+    border: 1px solid var(--edge-hi);
+    background: linear-gradient(180deg, #16181a 0%, #0d0f11 100%);
+    color: var(--ink-hi);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    padding: 9px 10px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.08s, box-shadow 0.12s;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .brake-btn:hover:not(:disabled) {
+    border-color: rgba(232, 114, 72, 0.75);
+    background: linear-gradient(180deg, #211816 0%, #140f0e 100%);
+    color: #ffe3d6;
+  }
+  .brake-btn:active:not(:disabled),
+  .brake-btn[aria-pressed="true"] {
+    transform: translateY(1px);
+    background: linear-gradient(180deg, #642117 0%, #3a120c 100%);
+    border-color: rgba(244, 108, 72, 0.95);
+    color: #fff0e8;
+    box-shadow: inset 0 1px 0 rgba(255, 210, 192, 0.22), 0 0 14px rgba(226, 86, 54, 0.42);
+  }
+  .brake-btn[hidden] { display: none; }
+  .brake-btn:disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+  }
+  .brake-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: #3a2d28;
+    transition: background 0.12s, box-shadow 0.12s;
+  }
+  .brake-btn[aria-pressed="true"] .brake-dot {
+    background: #ff6e4a;
+    box-shadow: 0 0 8px rgba(255, 110, 74, 0.95);
   }
 
   /* Right side: Oscilloscope + Signal modes + Meters + Sliders */
@@ -1779,6 +1830,10 @@ try {
           <span class="breaker-dot" aria-hidden="true"></span>
           <span id="breakerLabel">PULL BREAKER</span>
         </button>
+        <button type="button" class="brake-btn" id="brakeBtn" aria-pressed="false" title="Hold to clamp spinning rotor to a halt (B key)" hidden>
+          <span class="brake-dot" aria-hidden="true"></span>
+          <span id="brakeLabel">ROTOR BRAKE</span>
+        </button>
         <div class="breaker-sub" id="breakerSub">Spacebar toggles breaker</div>
       </div>
 
@@ -2604,7 +2659,7 @@ try {
       va: 8, vb: 0, rpsFull: 83.33, rotRpm: 0, beam: 0.30, radar: "q2b",
       spinUp: 2.2, spinDown: 8.4, duty: 0.31, m1: 0.96, m2: 0.0,
       clipDrive: 2.95, hp: 215, pk1: [1080, 1.5, 5.0], pk2: [2180, 1.6, 3.6], pk3: [1760, 3.3],
-      blow: 0.26, blowerTone: 0, v8: 0, electronic: false, defaultMode: "alert",
+      blow: 0.26, blowerTone: 0, v8: 0, electronic: false, hasBrake: true, defaultMode: "alert",
       attackOn: 4.0, attackOff: 4.4, attackFloor: 0.44, hiloRate: 0.80,
       attackHint: "Apparatus wail", hiloHint: "Two-step flip"
     },
@@ -2613,11 +2668,11 @@ try {
       name: "Federal Q2B",
       sub: "14-Port Fire Truck",
       plate: "FEDERAL SIGNAL Q2B STYLE / 14-PORT FIRE APPARATUS MECHANICAL",
-      desc: "The legendary chrome-grille 14-port fire truck Q-Siren hitting 1,167 Hz at 5,000 RPM with unmistakable high-torque mechanical growl and massive 18-second flywheel coast-down.",
+      desc: "The legendary chrome-grille 14-port fire truck Q-Siren hitting 1,167 Hz at 5,000 RPM with unmistakable high-torque mechanical growl, solenoid rotor brake and massive 18-second flywheel coast-down.",
       va: 14, vb: 0, rpsFull: 83.33, rotRpm: 0, beam: 0.28, radar: "q2b",
       spinUp: 4.4, spinDown: 18.5, duty: 0.27, m1: 0.98, m2: 0.0,
       clipDrive: 3.4, hp: 240, pk1: [1280, 1.5, 5.5], pk2: [2560, 1.6, 4.2], pk3: [2040, 3.7],
-      blow: 0.36, blowerTone: 0, v8: 0, electronic: false, defaultMode: "alert",
+      blow: 0.36, blowerTone: 0, v8: 0, electronic: false, hasBrake: true, defaultMode: "alert",
       attackOn: 4.6, attackOff: 5.8, attackFloor: 0.38, hiloRate: 0.82,
       attackHint: "Q-Siren wail", hiloHint: "Two-step flip"
     },
@@ -2919,8 +2974,8 @@ try {
   function isFactoryGrid() { return G.kind === "factory"; }
   function gridRange() { return isFactoryGrid() ? 0.25 : 2.5; }
 
-  let ctx = null, built = false, powered = false, growlHeld = false;
-  let hornAngle = 0, hornVel = 0, lastT = performance.now();
+  let ctx = null, built = false, powered = false, growlHeld = false, brakeHeld = false;
+  let hornAngle = 0, hornVel = 0, rotorPhase = 0, lastT = performance.now();
   let modeStart = 0, attackPhase = "up", attackPhaseT = 0, altPeakHi = true, pulseOn = true, pulseT = 0, hiloHigh = true, hiloT = 0;
   let modFreq = 0, modPhase = 0;
   let boomBuf = null, boomOff = 0, rollBuf = null, rollOff = 0;
@@ -2994,6 +3049,8 @@ try {
   const breakerBtn = document.getElementById("breakerBtn");
   const breakerLabel = document.getElementById("breakerLabel");
   const breakerSub = document.getElementById("breakerSub");
+  const brakeBtn = document.getElementById("brakeBtn");
+  const brakeLabel = document.getElementById("brakeLabel");
   const attackHint = document.getElementById("attackHint");
   const altWailHint = document.getElementById("altWailHint");
   const pulseHint = document.getElementById("pulseHint");
@@ -3505,6 +3562,13 @@ try {
     N.windSrc.start();
 
     N.sirenVol = new GainNode(ctx, { gain: S.vol });
+    // Mechanical rotor brake friction-shoe hiss + metallic groan
+    N.brakeSrc = new AudioBufferSourceNode(ctx, { buffer: noiseBuf(2.1, 0.72), loop: true });
+    N.brakeBp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 720, Q: 3.2 });
+    N.brakeG = new GainNode(ctx, { gain: 0 });
+    N.brakeSrc.connect(N.brakeBp).connect(N.brakeG).connect(N.sirenVol);
+    N.brakeSrc.start();
+
     N.worldLp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 16000, Q: 0.5 });
     N.worldG = new GainNode(ctx, { gain: 1 });
     N.comp = new DynamicsCompressorNode(ctx, { threshold: -20, ratio: 5, attack: 0.01, release: 0.3 });
@@ -3600,6 +3664,17 @@ try {
     g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.055);
     src.connect(bp).connect(g).connect(ctx.destination);
     src.start(t0); src.stop(t0 + 0.07);
+  }
+  function playBrakeClack(on) {
+    if (!ctx) return;
+    const t0 = ctx.currentTime, src = new AudioBufferSourceNode(ctx, { buffer: noiseBuf(0.10, 0.80) });
+    const bp = new BiquadFilterNode(ctx, { type: "bandpass", frequency: on ? 460 : 620, Q: 2.6 });
+    const g = new GainNode(ctx, { gain: 0.001 });
+    g.gain.setValueAtTime(0.001, t0);
+    g.gain.exponentialRampToValueAtTime(on ? 0.28 : 0.16, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.075);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(t0); src.stop(t0 + 0.09);
   }
 
   function simRpsNow() {
@@ -4692,7 +4767,10 @@ try {
     const wasGrid = S.view === "grid" || S.view === "factory";
     const isGrid = view === "grid" || view === "factory";
     if (wasGrid && G.powered) { G.growlHeld = false; G.autoBombs = false; applyGridPower(false); }
-    if (!wasGrid && powered && isGrid) { growlHeld = false; applyPower(false); }
+    if (!wasGrid && isGrid) {
+      if (brakeHeld) releaseBrake();
+      if (powered) { growlHeld = false; applyPower(false); }
+    }
     if (wasGrid && isGrid && built) {
       for (const tw of G.towers) disposeTowerVoice(tw);
     }
@@ -4740,12 +4818,23 @@ try {
     rpmRange.value = String(rpm);
     rpmVal.textContent = rpm <= 0.05 ? "0 RPM (Omni)" : rpm.toFixed(1) + " RPM";
 
+    const canBrake = !!u.hasBrake;
+    if (brakeBtn) {
+      brakeBtn.hidden = !canBrake;
+      brakeBtn.disabled = !canBrake;
+      brakeBtn.setAttribute("aria-pressed", String(brakeHeld && canBrake));
+      if (brakeLabel) {
+        brakeLabel.textContent = brakeHeld && canBrake ? "BRAKE ENGAGED" : "ROTOR BRAKE";
+      }
+    }
     if (S.mode === "growl") {
       breakerLabel.textContent = growlHeld ? "MOTOR ENGAGED" : "HOLD TO GROWL";
-      breakerSub.textContent = "Hold button or Spacebar to bump motor";
+      breakerSub.textContent = canBrake ? "Hold Space to bump \u00B7 Hold B for brake" : "Hold button or Spacebar to bump motor";
     } else {
       breakerLabel.textContent = powered ? "CUT BREAKER" : "PULL BREAKER";
-      breakerSub.textContent = powered ? "Spacebar cuts breaker" : "Click here or press Space to start";
+      breakerSub.textContent = canBrake
+        ? (powered ? "Space cuts \u00B7 Hold B for rotor brake" : "Space starts \u00B7 Hold B for rotor brake")
+        : (powered ? "Spacebar cuts breaker" : "Click here or press Space to start");
     }
 
     const tObj = activeTuneObj();
@@ -4821,6 +4910,7 @@ try {
   function selectUnit(id, clicked, overrideTune) {
     const next = UNITS.find(u => u.id === id);
     if (!next) return;
+    if (brakeHeld) releaseBrake();
     S.unit = next;
     if (S.bank !== next.bank) {
       S.bank = next.bank;
@@ -4886,10 +4976,46 @@ try {
     if (built) playClack(false);
     applyPower(false);
   }
-  window.addEventListener("pointerup", releaseGrowl);
-  window.addEventListener("pointercancel", releaseGrowl);
+  function engageBrake() {
+    if (S.view !== "single" || !S.unit.hasBrake || brakeHeld) return;
+    if (!built) buildAudio();
+    if (ctx.state !== "running") ctx.resume();
+    brakeHeld = true;
+    playBrakeClack(true);
+    if (powered || growlHeld) {
+      growlHeld = false;
+      cancelRadioActivation();
+      powered = false;
+      breakerBtn.setAttribute("aria-pressed", "false");
+    }
+    const bTau = clampNum(S.unit.spinDown * 0.032 * S.inertiaScale, 0.16, 0.62);
+    setRpsTarget(0, bTau);
+    syncUi();
+  }
+  function releaseBrake() {
+    if (!brakeHeld) return;
+    brakeHeld = false;
+    if (built) {
+      playBrakeClack(false);
+      if (N.brakeG) N.brakeG.gain.setTargetAtTime(0, ctx.currentTime, 0.035);
+      if (!powered && !S.unit.electronic && simRpsNow() > 0.6) {
+        setRpsTarget(0, S.unit.spinDown * S.inertiaScale);
+      }
+    }
+    syncUi();
+  }
+  if (brakeBtn) {
+    brakeBtn.addEventListener("pointerdown", e => {
+      if (!S.unit.hasBrake) return;
+      e.preventDefault();
+      engageBrake();
+    });
+  }
+  window.addEventListener("pointerup", () => { releaseGrowl(); releaseBrake(); });
+  window.addEventListener("pointercancel", () => { releaseGrowl(); releaseBrake(); });
   breakerBtn.addEventListener("click", () => {
     if (S.mode === "growl") return;
+    if (brakeHeld) releaseBrake();
     const next = !powered;
     if (!built) buildAudio();
     if (ctx.state !== "running") ctx.resume();
@@ -5307,6 +5433,11 @@ try {
 
   window.addEventListener("keydown", e => {
     if (e.target && (e.target.tagName === "TEXTAREA" || e.target.isContentEditable)) return;
+    if (e.code === "KeyB" && !e.ctrlKey && !e.metaKey && !e.altKey && S.view === "single" && S.unit.hasBrake && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
+      e.preventDefault();
+      if (!e.repeat) engageBrake();
+      return;
+    }
     if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
       e.preventDefault();
       toggleGridFullscreen();
@@ -5363,6 +5494,7 @@ try {
     }
   });
   window.addEventListener("keyup", e => {
+    if (e.code === "KeyB") releaseBrake();
     if (e.code === "Space") {
       if ((S.view === "grid" || S.view === "factory") && G.sig === "growl") releaseGridGrowl();
       else if (S.mode === "growl") releaseGrowl();
@@ -5373,6 +5505,11 @@ try {
     const c = radarCtx, w = radarCv.width, h = radarCv.height, cx = w / 2, cy = h / 2, R = w * 0.44;
     const u = S.unit;
     const tc = THEME_CANVAS[S.theme] || THEME_CANVAS.amber;
+    const omni = isOmni();
+    const ang = Math.PI / 2 - hornAngle;
+    const pilotCol = powered ? tc.dotLive : (strength > 0.04 ? tc.dotCoast : tc.dotIdle);
+    const spin = rotorPhase;
+
     c.clearRect(0, 0, w, h);
     c.fillStyle = tc.bg;
     c.beginPath(); c.arc(cx, cy, R + 8, 0, Math.PI * 2); c.fill();
@@ -5388,8 +5525,8 @@ try {
     c.textAlign = "center";
     c.fillText("LISTENER", cx, cy + R - 10);
 
-    if (u.radar === "av32") {
-      // Authentic 1976 Space Age Electronics AV32: weathered red plate, top square metal horn grid + bottom red incandescent bulb cover with crisp white FIRE lettering
+    // 1. Acoustic coverage glow layer
+    if (u.id === "av32") {
       const glow = av32BulbGlow;
       if (glow > 0.02) {
         const fg = c.createRadialGradient(cx, cy + 28, 6, cx, cy + 28, R);
@@ -5406,205 +5543,682 @@ try {
         c.fillStyle = hg;
         c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
       }
-      c.save(); c.translate(cx, cy);
-      // Smooth 1976 red ABS housing plate
-      const pg = c.createLinearGradient(0, -60, 0, 60);
-      pg.addColorStop(0, glow > 0.15 ? "#b8241c" : "#8e1c16");
-      pg.addColorStop(0.55, "#741511");
-      pg.addColorStop(1, "#58100d");
-      c.fillStyle = pg;
-      c.strokeStyle = "#330908";
-      c.lineWidth = 2.6;
-      c.fillRect(-38, -60, 76, 120);
-      c.strokeRect(-38, -60, 76, 120);
-      // Corner mounting screws
-      c.fillStyle = "rgba(18, 12, 12, 0.75)";
-      for (const [sx, sy] of [[-31, -53], [31, -53], [-31, 53], [31, 53]]) {
-        c.beginPath(); c.arc(sx, sy, 2.2, 0, Math.PI * 2); c.fill();
-      }
-      // Top half: square electro-mechanical horn opening behind metal grid
-      c.fillStyle = "#151111";
-      c.fillRect(-25, -49, 50, 44);
-      c.strokeStyle = "#410d0b";
-      c.lineWidth = 2;
-      c.strokeRect(-25, -49, 50, 44);
-      c.strokeStyle = "rgba(96, 74, 70, 0.35)";
-      c.lineWidth = 1.6;
-      c.beginPath(); c.arc(0, -27, 13, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = "#8a221c";
-      c.lineWidth = 1.8;
-      for (let gy = -42; gy <= -12; gy += 7.5) {
-        c.beginPath(); c.moveTo(-24, gy); c.lineTo(24, gy); c.stroke();
-      }
-      for (let gx = -16; gx <= 16; gx += 8) {
-        c.beginPath(); c.moveTo(gx, -48); c.lineTo(gx, -6); c.stroke();
-      }
-      // Bottom half: protruding translucent red incandescent bulb lens with bold readable white FIRE lettering
-      c.fillStyle = glow > 0.05
-        ? ("rgb(" + Math.round(145 + 110 * glow) + "," + Math.round(22 + 66 * glow) + "," + Math.round(18 + 26 * glow) + ")")
-        : "#68110e";
-      c.strokeStyle = "#3f0a08";
-      c.lineWidth = 2;
-      c.fillRect(-24, 7, 48, 38);
-      c.strokeRect(-24, 7, 48, 38);
-      if (glow > 0.04) {
-        const bg = c.createRadialGradient(0, 26, 2, 0, 26, 24);
-        bg.addColorStop(0, "rgba(255, 222, 152, " + (0.92 * glow).toFixed(2) + ")");
-        bg.addColorStop(0.45, "rgba(255, 92, 46, " + (0.76 * glow).toFixed(2) + ")");
-        bg.addColorStop(1, "rgba(190, 22, 16, 0)");
-        c.fillStyle = bg;
-        c.fillRect(-22, 9, 44, 34);
-      }
-      c.strokeStyle = "rgba(42, 6, 6, 0.24)";
-      c.lineWidth = 1;
-      for (let rx = -16; rx <= 16; rx += 6.4) {
-        c.beginPath(); c.moveTo(rx, 9); c.lineTo(rx, 43); c.stroke();
-      }
-      c.fillStyle = glow > 0.25 ? "#ffffff" : "#f2e7e0";
-      c.font = "800 13px ui-monospace, Menlo, Consolas, monospace";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText("FIRE", 0, 26.5);
-      c.textBaseline = "alphabetic";
-      c.restore();
-      drawRadarWeather(c, w, h, cx, cy, R);
-      return;
-    }
-
-    if (u.radar === "q2b") {
-      // Federal Signal Q2B / Model 67 chrome slotted fire-apparatus grille
-      if (strength > 0.02) {
+    } else if (strength > 0.02) {
+      const isFrontCone = u.id === "q2b" || u.id === "model67" || u.id === "modeld" || u.id === "modela" || u.id === "modell" || u.id === "ms190" || u.id === "ms290" || u.id === "ms390";
+      const isDoubleHead = u.id === "ms590" || u.id === "ms590d";
+      if (isFrontCone) {
         const grad = c.createRadialGradient(cx, cy, 10, cx, cy, R);
         grad.addColorStop(0, "rgba(" + tc.beamA + "," + (0.44 * strength).toFixed(3) + ")");
         grad.addColorStop(0.55, "rgba(" + tc.beamB + "," + (0.20 * strength).toFixed(3) + ")");
         grad.addColorStop(1, "rgba(" + tc.beamB + ",0)");
         c.fillStyle = grad;
         c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, Math.PI * 0.16, Math.PI * 0.84); c.closePath(); c.fill();
-      }
-      c.save(); c.translate(cx, cy);
-      c.fillStyle = "#cfd5dc";
-      c.strokeStyle = "#5c646c";
-      c.lineWidth = 3;
-      c.beginPath(); c.arc(0, 0, 32, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = "#181a1d";
-      c.beginPath(); c.arc(0, 0, 24, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = "#dde2e8"; c.lineWidth = 2.4;
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        c.beginPath(); c.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); c.lineTo(Math.cos(a) * 25, Math.sin(a) * 25); c.stroke();
-      }
-      c.fillStyle = "#b82a20";
-      c.beginPath(); c.arc(0, 0, 10, 0, Math.PI * 2); c.fill();
-      c.fillStyle = powered ? "#ff6248" : (strength > 0.04 ? tc.dotCoast : "#4a2420");
-      c.beginPath(); c.arc(0, 0, 4.5, 0, Math.PI * 2); c.fill();
-      c.restore();
-      drawRadarWeather(c, w, h, cx, cy, R);
-      return;
-    }
-
-    const omni = isOmni();
-    if (omni) {
-      if (strength > 0.02) {
+      } else if (isDoubleHead) {
+        const grad = c.createRadialGradient(cx, cy, 10, cx, cy, R);
+        grad.addColorStop(0, "rgba(" + tc.beamA + "," + (0.40 * strength).toFixed(3) + ")");
+        grad.addColorStop(0.6, "rgba(" + tc.beamB + "," + (0.18 * strength).toFixed(3) + ")");
+        grad.addColorStop(1, "rgba(" + tc.beamB + ",0)");
+        c.fillStyle = grad;
+        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, -0.45, 0.45); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, Math.PI - 0.45, Math.PI + 0.45); c.closePath(); c.fill();
+      } else if (omni) {
         const grad = c.createRadialGradient(cx, cy, 10, cx, cy, R);
         grad.addColorStop(0, "rgba(" + tc.beamA + "," + (0.36 * strength).toFixed(3) + ")");
         grad.addColorStop(0.65, "rgba(" + tc.beamB + "," + (0.18 * strength).toFixed(3) + ")");
         grad.addColorStop(1, "rgba(" + tc.beamB + ",0)");
         c.fillStyle = grad;
         c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
-      }
-      c.save(); c.translate(cx, cy);
-      if (u.radar === "modulator") {
-        // Vertical stack of white/gray "flying saucer" omnidirectional speaker cells on a steel pole
-        const rings = [
-          { r: 34, fill: "#bcc2c8", stroke: "#5e656c" },
-          { r: 27, fill: "#dde1e6", stroke: "#7a828a" },
-          { r: 20, fill: "#c6ccd2", stroke: "#697179" },
-          { r: 13, fill: "#eceff2", stroke: "#8c949c" }
-        ];
-        for (const rg of rings) {
-          c.fillStyle = rg.fill; c.strokeStyle = rg.stroke; c.lineWidth = 2;
-          c.beginPath(); c.arc(0, 0, rg.r, 0, Math.PI * 2); c.fill(); c.stroke();
-        }
-        c.fillStyle = "#22262a"; c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill();
-        c.fillStyle = powered ? (S.uvTone === "chime" ? "#8ad2ff" : tc.dotLive) : tc.dotIdle;
-        c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill();
       } else {
-        const spokes = 10;
-        c.strokeStyle = tc.horn; c.lineWidth = 2.5;
-        c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.stroke();
-        for (let i = 0; i < spokes; i++) {
-          const a = (i / spokes) * Math.PI * 2;
-          c.fillStyle = tc.horn;
-          c.beginPath(); c.arc(Math.cos(a) * 26, Math.sin(a) * 26, 3.4, 0, Math.PI * 2); c.fill();
-        }
-        c.fillStyle = "#141210"; c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.fill();
-        c.fillStyle = powered ? tc.dotLive : (strength > 0.04 ? tc.dotCoast : tc.dotIdle);
-        c.beginPath(); c.arc(0, 0, 6.5, 0, Math.PI * 2); c.fill();
-      }
-      c.restore();
-      drawRadarWeather(c, w, h, cx, cy, R);
-      return;
-    }
-
-    if (u.radar === "chrysler") {
-      // Chrysler Air-Raid Siren: long red Hemi V8 engine housing feeding 6 rectangular horns stacked forward in one directional cluster
-      const ang = Math.PI / 2 - hornAngle;
-      if (strength > 0.02) {
-        const grad = c.createRadialGradient(cx, cy, 12, cx, cy, R);
-        grad.addColorStop(0, "rgba(" + tc.beamA + "," + (0.48 * strength).toFixed(3) + ")");
-        grad.addColorStop(0.58, "rgba(" + tc.beamB + "," + (0.24 * strength).toFixed(3) + ")");
+        const grad = c.createRadialGradient(cx, cy, 10, cx, cy, R);
+        grad.addColorStop(0, "rgba(" + tc.beamA + "," + ((u.id === "chrysler" ? 0.48 : 0.42) * strength).toFixed(3) + ")");
+        grad.addColorStop(0.58, "rgba(" + tc.beamB + "," + ((u.id === "chrysler" ? 0.24 : 0.20) * strength).toFixed(3) + ")");
         grad.addColorStop(1, "rgba(" + tc.beamB + ",0)");
         c.fillStyle = grad;
-        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, ang - 0.30, ang + 0.30); c.closePath(); c.fill();
+        const spread = u.id === "chrysler" ? 0.30 : u.beam;
+        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, ang - spread, ang + spread); c.closePath(); c.fill();
       }
-      c.save(); c.translate(cx, cy); c.rotate(ang);
-      c.strokeStyle = "rgba(214, 196, 166, 0.28)"; c.lineWidth = 2;
-      c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.stroke();
-      c.fillStyle = "#a5241c"; c.strokeStyle = "#48100d"; c.lineWidth = 2;
-      c.fillRect(-46, -15, 48, 30);
-      c.strokeRect(-46, -15, 48, 30);
-      c.fillStyle = "#261816";
-      c.fillRect(-39, -11, 24, 6);
-      c.fillRect(-39, 5, 24, 6);
-      c.fillStyle = "#7e1d17";
-      c.fillRect(0, -17, 13, 34);
-      c.strokeRect(0, -17, 13, 34);
-      c.fillStyle = "#cc3528"; c.strokeStyle = "#f0c8b0"; c.lineWidth = 1.2;
-      const ys = [-19, -6, 7];
-      for (const hy of ys) {
-        c.fillRect(13, hy, 31, 11);
-        c.strokeRect(13, hy, 31, 11);
-        c.beginPath(); c.moveTo(13, hy + 5.5); c.lineTo(44, hy + 5.5); c.stroke();
+    }
+
+    // 2. Custom original vector drawing for each of the 36 units
+    c.save();
+    c.translate(cx, cy);
+    drawUnitModel(c, u, strength, tc, ang, pilotCol, spin);
+
+    // 3. Rotor brake caliper visual feedback when braking a spinning brake-equipped rotor
+    if (brakeHeld && u.hasBrake && strength > 0.03) {
+      const bGlow = Math.min(1, strength * 1.4);
+      c.save();
+      c.strokeStyle = "rgba(255, 96, 56, " + (0.85 * bGlow).toFixed(2) + ")";
+      c.lineWidth = 4.2;
+      c.lineCap = "round";
+      c.beginPath(); c.arc(0, 0, 44, -0.58, 0.58); c.stroke();
+      c.beginPath(); c.arc(0, 0, 44, Math.PI - 0.58, Math.PI + 0.58); c.stroke();
+      c.strokeStyle = "rgba(255, 224, 152, " + (0.9 * bGlow).toFixed(2) + ")";
+      c.lineWidth = 1.6;
+      for (let i = 0; i < 6; i++) {
+        const sa = spin * 0.7 + i * (Math.PI / 3);
+        const r0 = 42, r1 = 49 + (i % 2) * 5;
+        c.beginPath(); c.moveTo(Math.cos(sa) * r0, Math.sin(sa) * r0); c.lineTo(Math.cos(sa + 0.14) * r1, Math.sin(sa + 0.14) * r1); c.stroke();
       }
-      c.fillStyle = powered ? "#ff7256" : (strength > 0.04 ? tc.dotCoast : "#4a221c");
-      c.beginPath(); c.arc(-22, 0, 4.5, 0, Math.PI * 2); c.fill();
       c.restore();
-      drawRadarWeather(c, w, h, cx, cy, R);
-      return;
     }
-
-    const ang = Math.PI / 2 - hornAngle;
-    if (strength > 0.02) {
-      const grad = c.createRadialGradient(cx, cy, 8, cx, cy, R);
-      grad.addColorStop(0, "rgba(" + tc.beamA + "," + (0.42 * strength).toFixed(3) + ")");
-      grad.addColorStop(0.6, "rgba(" + tc.beamB + "," + (0.20 * strength).toFixed(3) + ")");
-      grad.addColorStop(1, "rgba(" + tc.beamB + ",0)");
-      c.fillStyle = grad;
-      c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, ang - u.beam, ang + u.beam); c.closePath(); c.fill();
-    }
-    c.save(); c.translate(cx, cy); c.rotate(ang);
-    c.fillStyle = tc.horn;
-    c.beginPath();
-    c.moveTo(-10, -7); c.lineTo(44, -20); c.lineTo(44, 20); c.lineTo(-10, 7);
-    c.closePath(); c.fill();
     c.restore();
 
-    c.save(); c.translate(cx, cy);
-    c.fillStyle = "#141210"; c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
-    c.fillStyle = powered ? tc.dotLive : (strength > 0.04 ? tc.dotCoast : tc.dotIdle);
-    c.beginPath(); c.arc(0, 0, 6, 0, Math.PI * 2); c.fill();
-    c.restore();
     drawRadarWeather(c, w, h, cx, cy, R);
+  }
+
+  function drawUnitModel(c, u, strength, tc, ang, pilotCol, spin) {
+    const dot = (x, y, r, col) => { c.fillStyle = col || pilotCol; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
+    const ring = (x, y, r, fill, stroke, lw) => {
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1.8; c.stroke(); }
+    };
+    const rrect = (x, y, w, h, fill, stroke, lw) => {
+      if (fill) { c.fillStyle = fill; c.fillRect(x, y, w, h); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1.8; c.strokeRect(x, y, w, h); }
+    };
+    const spinBlades = (rIn, rOut, n, col) => {
+      c.save(); c.rotate(spin);
+      c.strokeStyle = col; c.lineWidth = 1.7;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        c.beginPath(); c.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn); c.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut); c.stroke();
+      }
+      c.restore();
+    };
+
+    switch (u.id) {
+      case "av32": {
+        const glow = av32BulbGlow;
+        const pg = c.createLinearGradient(0, -60, 0, 60);
+        pg.addColorStop(0, glow > 0.15 ? "#b8241c" : "#8e1c16");
+        pg.addColorStop(0.55, "#741511");
+        pg.addColorStop(1, "#58100d");
+        rrect(-38, -60, 76, 120, pg, "#330908", 2.6);
+        c.fillStyle = "rgba(18, 12, 12, 0.75)";
+        for (const [sx, sy] of [[-31, -53], [31, -53], [-31, 53], [31, 53]]) dot(sx, sy, 2.2, "rgba(18,12,12,0.75)");
+        rrect(-25, -49, 50, 44, "#151111", "#410d0b", 2);
+        ring(0, -27, 13, null, "rgba(96, 74, 70, 0.35)", 1.6);
+        c.strokeStyle = "#8a221c"; c.lineWidth = 1.8;
+        for (let gy = -42; gy <= -12; gy += 7.5) { c.beginPath(); c.moveTo(-24, gy); c.lineTo(24, gy); c.stroke(); }
+        for (let gx = -16; gx <= 16; gx += 8) { c.beginPath(); c.moveTo(gx, -48); c.lineTo(gx, -6); c.stroke(); }
+        const lf = glow > 0.05
+          ? ("rgb(" + Math.round(145 + 110 * glow) + "," + Math.round(22 + 66 * glow) + "," + Math.round(18 + 26 * glow) + ")")
+          : "#68110e";
+        rrect(-24, 7, 48, 38, lf, "#3f0a08", 2);
+        if (glow > 0.04) {
+          const bg = c.createRadialGradient(0, 26, 2, 0, 26, 24);
+          bg.addColorStop(0, "rgba(255, 222, 152, " + (0.92 * glow).toFixed(2) + ")");
+          bg.addColorStop(0.45, "rgba(255, 92, 46, " + (0.76 * glow).toFixed(2) + ")");
+          bg.addColorStop(1, "rgba(190, 22, 16, 0)");
+          c.fillStyle = bg; c.fillRect(-22, 9, 44, 34);
+        }
+        c.strokeStyle = "rgba(42, 6, 6, 0.24)"; c.lineWidth = 1;
+        for (let rx = -16; rx <= 16; rx += 6.4) { c.beginPath(); c.moveTo(rx, 9); c.lineTo(rx, 43); c.stroke(); }
+        c.fillStyle = glow > 0.25 ? "#ffffff" : "#f2e7e0";
+        c.font = "800 13px ui-monospace, Menlo, Consolas, monospace";
+        c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText("FIRE", 0, 26.5);
+        c.textBaseline = "alphabetic";
+        return;
+      }
+
+      case "modulator": {
+        const rings = [
+          { r: 36, fill: "#b8c0c8", stroke: "#586068" },
+          { r: 29, fill: "#dde2e7", stroke: "#757e86" },
+          { r: 22, fill: "#c3cbd2", stroke: "#636b73" },
+          { r: 15, fill: "#eef1f4", stroke: "#89929a" }
+        ];
+        for (const rg of rings) ring(0, 0, rg.r, rg.fill, rg.stroke, 2);
+        c.strokeStyle = "rgba(48,54,60,0.45)"; c.lineWidth = 1.6;
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI * 0.5 + Math.PI * 0.25;
+          c.beginPath(); c.moveTo(Math.cos(a) * 15, Math.sin(a) * 15); c.lineTo(Math.cos(a) * 35, Math.sin(a) * 35); c.stroke();
+        }
+        ring(0, 0, 7.5, "#1f2328", "#687078", 1.2);
+        dot(0, 0, 4.2, powered ? (S.uvTone === "chime" ? "#8ad2ff" : tc.dotLive) : tc.dotIdle);
+        return;
+      }
+
+      case "chrysler": {
+        c.rotate(ang);
+        ring(0, 0, 24, null, "rgba(214, 196, 166, 0.30)", 2);
+        rrect(-46, -15, 48, 30, "#a5241c", "#48100d", 2);
+        rrect(-39, -11, 24, 6, "#261816", "#6c241d", 1);
+        rrect(-39, 5, 24, 6, "#261816", "#6c241d", 1);
+        rrect(0, -17, 13, 34, "#7e1d17", "#48100d", 1.8);
+        c.fillStyle = "#cc3528"; c.strokeStyle = "#f0c8b0"; c.lineWidth = 1.2;
+        for (const hy of [-19, -6, 7]) {
+          c.fillRect(13, hy, 31, 11); c.strokeRect(13, hy, 31, 11);
+          c.beginPath(); c.moveTo(13, hy + 5.5); c.lineTo(44, hy + 5.5); c.stroke();
+        }
+        dot(-22, 0, 4.5, powered ? "#ff7256" : (strength > 0.04 ? tc.dotCoast : "#4a221c"));
+        return;
+      }
+
+      case "sirenfall": {
+        // Original weathered cast-steel shelter tower horn with twin intake collar & jailbar rain mesh
+        c.rotate(ang);
+        ring(0, 0, 21, "#1e2022", "#52585e", 1.8);
+        rrect(-24, -12, 22, 24, "#3b3f42", "#1a1c1e", 1.8);
+        c.fillStyle = "#7a7468"; c.strokeStyle = "#2b2824"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-2, -10); c.lineTo(45, -22); c.lineTo(45, 22); c.lineTo(-2, 10); c.closePath(); c.fill(); c.stroke();
+        rrect(41, -21, 5, 42, "#191816", "#9a907e", 1.2);
+        c.strokeStyle = "#b8ab92"; c.lineWidth = 1.4;
+        for (const gy of [-12, 0, 12]) { c.beginPath(); c.moveTo(41, gy); c.lineTo(46, gy); c.stroke(); }
+        ring(0, 0, 12, "#161412", "#686155", 1.6);
+        dot(0, 0, 5.2);
+        return;
+      }
+
+      case "thunderbolt":
+      case "tbolt56":
+      case "tbolt1000": {
+        // Federal Signal Thunderbolt family: iconic long rectangular square-mouth horn + rear chopper + side Roots blower box
+        c.rotate(ang);
+        const body = u.id === "thunderbolt" ? "#d4a62a" : (u.id === "tbolt56" ? "#8a949c" : "#b89642");
+        const dark = u.id === "thunderbolt" ? "#6e5110" : (u.id === "tbolt56" ? "#3b4248" : "#5a481c");
+        const hi = u.id === "thunderbolt" ? "#f0ca5a" : (u.id === "tbolt56" ? "#b6c0c8" : "#d8b862");
+        // Side Roots blower feed pipe & offset blower unit
+        rrect(-30, 12, 22, 14, dark, hi, 1.4);
+        rrect(-12, 10, 10, 8, body, dark, 1.2);
+        // Rear rectangular chopper box
+        rrect(-26, -15, 26, 28, body, dark, 2);
+        // Solenoid damper block (present on 1000T 4/5 & 5/6, absent on single-tone 1000)
+        if (u.id !== "tbolt1000") {
+          rrect(-10, -22, 18, 8, u.id === "tbolt56" ? "#4e5862" : "#9c7218", dark, 1.4);
+        }
+        // Long square projector horn flaring sharply forward
+        c.fillStyle = body; c.strokeStyle = dark; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(0, -10); c.lineTo(48, -20); c.lineTo(48, 20); c.lineTo(0, 10); c.closePath(); c.fill(); c.stroke();
+        // Mouth lip + horizontal stiffening rib
+        rrect(44, -20, 4.5, 40, "#1c1812", hi, 1.2);
+        c.strokeStyle = dark; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(2, 0); c.lineTo(43, 0); c.stroke();
+        ring(-12, -1, 8, "#1b1814", hi, 1.4);
+        dot(-12, -1, 4.2);
+        return;
+      }
+
+      case "3t22": {
+        // Federal 3T22 "Cone of Death": 12 lower cones + 10 upper cones + 3 solenoid boxes
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          c.save(); c.rotate(a);
+          c.fillStyle = "#c49c36"; c.strokeStyle = "#544114"; c.lineWidth = 1.2;
+          c.beginPath(); c.moveTo(14, -3.5); c.lineTo(41, -7.2); c.lineTo(41, 7.2); c.lineTo(14, 3.5); c.closePath(); c.fill(); c.stroke();
+          c.restore();
+        }
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2 + 0.16;
+          c.save(); c.rotate(a);
+          c.fillStyle = "#d9b44a"; c.strokeStyle = "#5c4816"; c.lineWidth = 1.2;
+          c.beginPath(); c.moveTo(11, -3); c.lineTo(31, -6); c.lineTo(31, 6); c.lineTo(11, 3); c.closePath(); c.fill(); c.stroke();
+          c.restore();
+        }
+        // 3 distinctive 3T22 solenoid damper housings around stator
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2 - Math.PI / 6;
+          c.save(); c.rotate(a);
+          rrect(16, -6, 12, 12, "#383e42", "#9aa4aa", 1.2);
+          c.restore();
+        }
+        ring(0, 0, 17, "#282c30", "#c49c36", 2);
+        spinBlades(6, 14, 6, "rgba(232,196,92,0.55)");
+        ring(0, 0, 8, "#16181a", "#788086", 1.3);
+        dot(0, 0, 4.4);
+        return;
+      }
+
+      case "2001": {
+        // Federal Signal 2001-130: sleek white/cream square fiberglass horn + dark bullet nose cone inside throat
+        c.rotate(ang);
+        rrect(-28, -14, 24, 28, "#c2c7cc", "#50565c", 2);
+        c.fillStyle = "#e4e7ea"; c.strokeStyle = "#5b626a"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-4, -14); c.lineTo(44, -22); c.lineTo(44, 22); c.lineTo(-4, 14); c.closePath(); c.fill(); c.stroke();
+        // Dark interior mouth + signature central bullet nose cone
+        c.fillStyle = "#1c2024";
+        c.beginPath(); c.moveTo(4, -10); c.lineTo(41, -18); c.lineTo(41, 18); c.lineTo(4, 10); c.closePath(); c.fill();
+        c.fillStyle = "#8a929a"; c.strokeStyle = "#363c42"; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(6, -8); c.quadraticCurveTo(32, -5, 36, 0); c.quadraticCurveTo(32, 5, 6, 8); c.closePath(); c.fill(); c.stroke();
+        ring(-16, 0, 7, "#22262a", "#7c848c", 1.4);
+        dot(-16, 0, 3.8);
+        return;
+      }
+
+      case "e57": {
+        // German Hormann E57: wide charcoal-gray mushroom umbrella roof + 9 exhaust notches around rim
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * Math.PI * 2;
+          c.save(); c.rotate(a);
+          rrect(28, -4.5, 11, 9, "#24282c", "#6c747c", 1.1);
+          c.restore();
+        }
+        const mg = c.createRadialGradient(-8, -8, 4, 0, 0, 37);
+        mg.addColorStop(0, "#6e757c");
+        mg.addColorStop(0.55, "#42484e");
+        mg.addColorStop(1, "#25292d");
+        ring(0, 0, 36, mg, "#8a929a", 2.2);
+        ring(0, 0, 24, null, "rgba(255,255,255,0.14)", 1.2);
+        ring(0, 0, 12, "#2f3439", "#788088", 1.5);
+        dot(0, 0, 4.5);
+        return;
+      }
+
+      case "p50": {
+        // ACA P-50: massive long cream-yellow fiberglass Penetrator horn + huge rounded conical 50-HP rear shroud
+        c.rotate(ang);
+        // Huge rear 50-HP conical fiberglass motor shroud
+        c.fillStyle = "#c8a238"; c.strokeStyle = "#5a4612"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-4, -18); c.quadraticCurveTo(-48, -16, -48, 0); c.quadraticCurveTo(-48, 16, -4, 18); c.closePath(); c.fill(); c.stroke();
+        // Bolted central chopper collar
+        rrect(-6, -20, 12, 40, "#464b50", "#1c2024", 1.8);
+        // Long wide tapered Penetrator projector horn
+        c.fillStyle = "#e0bc4a"; c.strokeStyle = "#5a4612"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(6, -13); c.lineTo(50, -24); c.lineTo(50, 24); c.lineTo(6, 13); c.closePath(); c.fill(); c.stroke();
+        rrect(45, -23, 5, 46, "#1b1915", "#f2d87c", 1.2);
+        dot(-20, 0, 5);
+        return;
+      }
+
+      case "p15": {
+        // ACA P-15: smaller compact light-gray 15-HP Penetrator + stubby cylindrical direct-drive motor back
+        c.rotate(ang);
+        rrect(-28, -12, 24, 24, "#68727a", "#2e3438", 2);
+        rrect(-28, -9, 6, 18, "#4c545a", "#2e3438", 1.2);
+        c.fillStyle = "#aeb8c0"; c.strokeStyle = "#424a52"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-4, -10); c.lineTo(38, -18); c.lineTo(38, 18); c.lineTo(-4, 10); c.closePath(); c.fill(); c.stroke();
+        rrect(34, -17, 4, 34, "#1c2024", "#cfd8df", 1.1);
+        dot(-14, 0, 4.2);
+        return;
+      }
+
+      case "t121": {
+        // ASC Tempest T-121: 8 crisp flared silver-aluminum horns radiating evenly around dark ribbed stator
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          c.save(); c.rotate(a);
+          c.fillStyle = "#c8d0d8"; c.strokeStyle = "#4a525a"; c.lineWidth = 1.6;
+          c.beginPath(); c.moveTo(14, -4.5); c.lineTo(42, -9.5); c.lineTo(42, 9.5); c.lineTo(14, 4.5); c.closePath(); c.fill(); c.stroke();
+          rrect(38, -8.5, 4, 17, "#1e2226", "#dce2e8", 0.9);
+          c.restore();
+        }
+        ring(0, 0, 18, "#343a40", "#9aa4ae", 2);
+        spinBlades(5, 14, 8, "rgba(210,220,230,0.45)");
+        ring(0, 0, 7, "#1a1e22", "#78828c", 1.3);
+        dot(0, 0, 4);
+        return;
+      }
+
+      case "t128": {
+        // ASC Tempest T-128: rotating wide light-gray/white rectangular fiberglass horn with twin splitter vanes
+        c.rotate(ang);
+        rrect(-26, -15, 24, 30, "#7c848c", "#343a40", 2);
+        c.fillStyle = "#d4dbe2"; c.strokeStyle = "#4c545c"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-2, -15); c.lineTo(46, -24); c.lineTo(46, 24); c.lineTo(-2, 15); c.closePath(); c.fill(); c.stroke();
+        rrect(40, -22, 6, 44, "#1d2126", "#edf2f6", 1.1);
+        // Twin internal acoustic splitter vanes
+        c.strokeStyle = "#6a747e"; c.lineWidth = 1.8;
+        for (const vy of [-8, 8]) { c.beginPath(); c.moveTo(4, vy * 0.6); c.lineTo(43, vy); c.stroke(); }
+        dot(-14, 0, 4.5);
+        return;
+      }
+
+      case "hurricane": {
+        // ACA Hurricane 130 MKII: safety-yellow round exponential bell horn + boxy supercharged blower manifold
+        c.rotate(ang);
+        // Rear rectangular supercharged housing + dual side air intakes
+        rrect(-38, -17, 36, 34, "#c89c22", "#58420c", 2);
+        rrect(-30, -23, 18, 6, "#3a3e42", "#8a7024", 1.2);
+        rrect(-30, 17, 18, 6, "#3a3e42", "#8a7024", 1.2);
+        // Smooth curved exponential round fiberglass horn
+        c.fillStyle = "#e8be3a"; c.strokeStyle = "#5c460e"; c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(-2, -10);
+        c.quadraticCurveTo(24, -12, 48, -26);
+        c.quadraticCurveTo(54, 0, 48, 26);
+        c.quadraticCurveTo(24, 12, -2, 10);
+        c.closePath(); c.fill(); c.stroke();
+        // Curved round bell mouth lip
+        c.strokeStyle = "#221a0a"; c.lineWidth = 3.2;
+        c.beginPath(); c.moveTo(47, -24); c.quadraticCurveTo(53, 0, 47, 24); c.stroke();
+        ring(-20, 0, 8, "#221e14", "#f2d672", 1.4);
+        dot(-20, 0, 4.4);
+        return;
+      }
+
+      case "allertor": {
+        // ACA Allertor 125: iconic rounded beige/yellow bulbous cowling + lower flared intake + protruding upper oval horn
+        c.rotate(ang);
+        // Wide lower inverted intake shroud rim peeking around
+        ring(-4, 0, 26, "#8c7d52", "#463d24", 1.8);
+        // Bulbous fiberglass rear body
+        c.fillStyle = "#d8c47a"; c.strokeStyle = "#544820"; c.lineWidth = 2;
+        c.beginPath(); c.ellipse(-10, 0, 24, 18, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        // Protruding oval fiberglass projector mouth
+        c.fillStyle = "#e8d690"; c.strokeStyle = "#544820"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(2, -11); c.quadraticCurveTo(28, -17, 45, -15); c.quadraticCurveTo(50, 0, 45, 15); c.quadraticCurveTo(28, 17, 2, 11); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = "#1f1a10"; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(44, -13); c.quadraticCurveTo(49, 0, 44, 13); c.stroke();
+        dot(-14, 0, 4.4);
+        return;
+      }
+
+      case "superbanshee": {
+        // ACA Super Banshee: towering 5-louver concentric stacked teal-steel skirt rings + 4 radial tie rods
+        const rads = [40, 34, 28, 22, 16];
+        const cols = ["#4a5d62", "#687e84", "#556b70", "#768d94", "#8da4ab"];
+        rads.forEach((r, idx) => ring(0, 0, r, cols[idx], "#222c30", 1.6));
+        c.strokeStyle = "#c2d0d4"; c.lineWidth = 1.8;
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          c.beginPath(); c.moveTo(Math.cos(a) * 14, Math.sin(a) * 14); c.lineTo(Math.cos(a) * 40, Math.sin(a) * 40); c.stroke();
+        }
+        ring(0, 0, 11, "#20282c", "#a4b8be", 1.6);
+        dot(0, 0, 4.5);
+        return;
+      }
+
+      case "screamers10": {
+        // ACA Screamer S-10: compact vertical silver-gray fluted canister with 12 sharp perimeter port slots
+        ring(0, 0, 29, "#32383e", "#8e98a2", 2);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          c.save(); c.rotate(a);
+          rrect(20, -2.2, 10, 4.4, "#14181c", "#b8c2cc", 0.9);
+          c.restore();
+        }
+        ring(0, 0, 20, "#9aa4ae", "#3c4248", 1.8);
+        spinBlades(6, 17, 9, "rgba(30,36,42,0.5)");
+        ring(0, 0, 8, "#22262a", "#cfd8e0", 1.3);
+        dot(0, 0, 4);
+        return;
+      }
+
+      case "cyclone": {
+        // ACA Cyclone 125: massive 50-HP heavy bolted octagonal/cylindrical double-intake shroud + top motor frame
+        c.fillStyle = "#c2a238"; c.strokeStyle = "#4c3e12"; c.lineWidth = 2.4;
+        c.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          const x = Math.cos(a) * 42, y = Math.sin(a) * 42;
+          if (i) c.lineTo(x, y); else c.moveTo(x, y);
+        }
+        c.closePath(); c.fill(); c.stroke();
+        ring(0, 0, 32, "#2a2e32", "#7a6620", 2);
+        spinBlades(10, 29, 8, "rgba(218,184,72,0.55)");
+        // Heavy flat top-mounted 50-HP motor frame + 4 bolt flanges
+        rrect(-15, -15, 30, 30, "#50565c", "#d8be64", 1.8);
+        for (const [bx, by] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) dot(bx, by, 2, "#1c2024");
+        dot(0, 0, 5.2);
+        return;
+      }
+
+      case "model5": {
+        // Federal Model 5 / 7: 8 symmetrical radial bell-mouth ports peeking from under round gray/red weather hood
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          c.save(); c.rotate(a);
+          c.fillStyle = "#8a2b24"; c.strokeStyle = "#36120e"; c.lineWidth = 1.4;
+          c.beginPath(); c.moveTo(16, -4); c.lineTo(35, -7); c.lineTo(35, 7); c.lineTo(16, 4); c.closePath(); c.fill(); c.stroke();
+          c.restore();
+        }
+        ring(0, 0, 24, "#5c6268", "#22262a", 2);
+        ring(0, 0, 14, "#363b40", "#9aa2aa", 1.5);
+        dot(0, 0, 4.5);
+        return;
+      }
+
+      case "model5t": {
+        // Federal Model 5T / 7T: wider staggered two-tier 8/10-port dual-tone firehouse siren under riveted hood
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          c.save(); c.rotate(a);
+          c.fillStyle = "#9c3026"; c.strokeStyle = "#3a120e"; c.lineWidth = 1.2;
+          c.beginPath(); c.moveTo(18, -3.5); c.lineTo(38, -6); c.lineTo(38, 6); c.lineTo(18, 3.5); c.closePath(); c.fill(); c.stroke();
+          c.restore();
+        }
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + 0.2;
+          c.save(); c.rotate(a);
+          c.fillStyle = "#c24436"; c.strokeStyle = "#481812"; c.lineWidth = 1.1;
+          c.beginPath(); c.moveTo(14, -3); c.lineTo(29, -5.2); c.lineTo(29, 5.2); c.lineTo(14, 3); c.closePath(); c.fill(); c.stroke();
+          c.restore();
+        }
+        ring(0, 0, 22, "#4e545a", "#1e2226", 2);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; dot(Math.cos(a) * 16, Math.sin(a) * 16, 1.6, "#aeb6be"); }
+        ring(0, 0, 10, "#24282c", "#929aa2", 1.4);
+        dot(0, 0, 4.4);
+        return;
+      }
+
+      case "supersirex": {
+        // H.O.R. Super Sirex: heavy 1950s cast-iron rotating drum with TWO side-by-side flared steel trumpets
+        c.rotate(ang);
+        // Heavy rear cast-iron counterweight housing
+        rrect(-38, -16, 26, 32, "#3a4046", "#181c20", 2);
+        // Massive central cylindrical 7/10 drum
+        ring(-4, 0, 22, "#545c64", "#1d2226", 2.2);
+        // Dual protruding side-by-side steel trumpets
+        for (const ty of [-13, 13]) {
+          c.fillStyle = "#7c858e"; c.strokeStyle = "#262c30"; c.lineWidth = 1.8;
+          c.beginPath(); c.moveTo(10, ty - 5); c.lineTo(46, ty - 11); c.lineTo(46, ty + 11); c.lineTo(10, ty + 5); c.closePath(); c.fill(); c.stroke();
+          rrect(42, ty - 10, 4, 20, "#181c20", "#b8c2cc", 1);
+        }
+        ring(-4, 0, 10, "#22262a", "#98a2ac", 1.4);
+        dot(-4, 0, 4.4);
+        return;
+      }
+
+      case "n1a2": {
+        // Fire Signals Co. N1A2: vintage brass/copper-trimmed dark slotted 6/9 universal-motor drum
+        ring(0, 0, 31, "#2a221c", "#b88a44", 2.4);
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * Math.PI * 2;
+          c.save(); c.rotate(a);
+          rrect(21, -2.5, 9, 5, "#14100d", "#d4a456", 1);
+          c.restore();
+        }
+        ring(0, 0, 19, "#6a4c28", "#e2b86a", 1.8);
+        spinBlades(6, 16, 6, "rgba(232,192,112,0.7)");
+        ring(0, 0, 8, "#201812", "#c8984c", 1.3);
+        dot(0, 0, 4);
+        return;
+      }
+
+      case "redarrow": {
+        // Decot Red Arrow (1920s Sauk City): iconic handcrafted fire-red TRIANGULAR shroud with perforated acoustic holes
+        c.fillStyle = "#a8241c"; c.strokeStyle = "#480d0a"; c.lineWidth = 2.6;
+        c.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
+          const x = Math.cos(a) * 44, y = Math.sin(a) * 44;
+          if (i) c.lineTo(x, y); else c.moveTo(x, y);
+        }
+        c.closePath(); c.fill(); c.stroke();
+        // Perforated vent hole rows along the 3 triangular flanks
+        for (let i = 0; i < 3; i++) {
+          const a0 = (i / 3) * Math.PI * 2 - Math.PI / 2;
+          const a1 = ((i + 1) / 3) * Math.PI * 2 - Math.PI / 2;
+          const x0 = Math.cos(a0) * 33, y0 = Math.sin(a0) * 33;
+          const x1 = Math.cos(a1) * 33, y1 = Math.sin(a1) * 33;
+          for (let k = 1; k <= 4; k++) {
+            const f = k / 5;
+            dot(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 2.1, "#1e0908");
+          }
+        }
+        ring(0, 0, 14, "#241616", "#e06254", 1.8);
+        spinBlades(4, 11, 10, "rgba(232,120,104,0.6)");
+        dot(0, 0, 4.5);
+        return;
+      }
+
+      case "ms190":
+      case "ms290":
+      case "ms390": {
+        // Industrial red single-head motor sirens in progressive physical scale (40W mini -> 50W ribbed -> 120V heavy shop)
+        const sc = u.id === "ms190" ? 0.78 : (u.id === "ms290" ? 0.94 : 1.12);
+        c.save(); c.scale(sc, sc);
+        // Mounting feet / 4-bolt shop plate
+        if (u.id === "ms390") {
+          rrect(-26, -24, 52, 40, "#2c3034", "#687078", 1.6);
+          for (const [bx, by] of [[-21, -19], [21, -19], [-21, 11], [21, 11]]) dot(bx, by, 2.2, "#9ca4ac");
+        } else {
+          rrect(-22, -16, 44, 12, "#2a2e32", "#6a7278", 1.4);
+        }
+        // Rear cylindrical motor housing (finned on MS-390, ribbed collar on MS-290)
+        rrect(-14, -36, 28, 34, "#a8241c", "#48100d", 2);
+        if (u.id !== "ms190") {
+          c.strokeStyle = "#5c1410"; c.lineWidth = 1.6;
+          for (const fy of [-30, -24, -18]) { c.beginPath(); c.moveTo(-13, fy); c.lineTo(13, fy); c.stroke(); }
+        }
+        // Front circular red siren intake drum + black wire safety mesh facing LISTENER
+        ring(0, 12, 22, "#c62c22", "#4e100d", 2.2);
+        ring(0, 12, 16, "#161414", "#8a221b", 1.4);
+        c.save(); c.translate(0, 12); spinBlades(4, 14, 8, "rgba(220,76,60,0.75)"); c.restore();
+        // Wire cross-mesh guard
+        c.strokeStyle = "rgba(210, 214, 218, 0.55)"; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(-15, 12); c.lineTo(15, 12); c.moveTo(0, -3); c.lineTo(0, 27); c.stroke();
+        ring(0, 12, 9, null, "rgba(210,214,218,0.4)", 1);
+        dot(0, 12, 4.2);
+        c.restore();
+        return;
+      }
+
+      case "ms590":
+      case "ms590d": {
+        // Heavy 300W double-headed opposing twin-horn red industrial siren (symmetrical vs asymmetric 9/12 dual-tone)
+        const asym = u.id === "ms590d";
+        // Mounting base plate
+        rrect(-20, -22, 40, 44, "#2a2e32", "#6a7278", 1.8);
+        // Left & right flared red intake/exhaust heads
+        const lH = asym ? 15 : 18, rH = asym ? 21 : 18;
+        c.fillStyle = "#c22a20"; c.strokeStyle = "#4c100d"; c.lineWidth = 2;
+        // Left horn
+        c.beginPath(); c.moveTo(-14, -10); c.lineTo(-44, -lH); c.lineTo(-44, lH); c.lineTo(-14, 10); c.closePath(); c.fill(); c.stroke();
+        // Right horn
+        c.beginPath(); c.moveTo(14, -10); c.lineTo(44, -rH); c.lineTo(44, rH); c.lineTo(14, 10); c.closePath(); c.fill(); c.stroke();
+        // Mesh grilles on both ends
+        rrect(-46, -lH, 4.5, lH * 2, "#181616", "#b6bcc2", 1.2);
+        rrect(41.5, -rH, 4.5, rH * 2, "#181616", "#b6bcc2", 1.2);
+        // Center heavy motor barrel
+        rrect(-16, -15, 32, 30, "#9e2018", "#440e0b", 2);
+        if (asym) {
+          // Caution band marking dual-tone 9/12 head split
+          rrect(-3, -14, 6, 28, "#d6a62c", "#443008", 1);
+        }
+        dot(0, 0, 4.5);
+        return;
+      }
+
+      case "modela": {
+        // Federal Model A (1918): compact rounded vintage red swivel U-yoke siren with brass band
+        // Curved steel U-yoke swivel bracket
+        c.strokeStyle = "#868e96"; c.lineWidth = 3.5;
+        c.beginPath(); c.arc(0, -4, 28, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+        rrect(-12, -36, 24, 6, "#586068", "#262a2e", 1.2);
+        // Compact red bullet body + brass nameplate collar
+        rrect(-14, -22, 28, 28, "#a6221b", "#48100c", 2);
+        rrect(-14, -8, 28, 6, "#c89c42", "#5a4216", 1.2);
+        // Flared front louvered bell facing LISTENER
+        c.fillStyle = "#c42b22"; c.strokeStyle = "#48100c"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-14, 6); c.lineTo(-22, 26); c.lineTo(22, 26); c.lineTo(14, 6); c.closePath(); c.fill(); c.stroke();
+        rrect(-20, 22, 40, 5, "#181414", "#d89c42", 1.1);
+        dot(0, -14, 3.8);
+        return;
+      }
+
+      case "modell": {
+        // Federal Model L (1946): heavier dark industrial gray-red low-pitch motor siren with flared projector snout
+        rrect(-18, -32, 36, 32, "#6c2420", "#2c100e", 2);
+        c.strokeStyle = "#3a1412"; c.lineWidth = 1.6;
+        for (const cy of [-25, -18, -11]) { c.beginPath(); c.moveTo(-16, cy); c.lineTo(16, cy); c.stroke(); }
+        c.fillStyle = "#8a2d26"; c.strokeStyle = "#2c100e"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-16, 0); c.lineTo(-26, 30); c.lineTo(26, 30); c.lineTo(16, 0); c.closePath(); c.fill(); c.stroke();
+        rrect(-24, 25, 48, 6, "#161414", "#9e544c", 1.2);
+        dot(0, -16, 4.4);
+        return;
+      }
+
+      case "model2":
+      case "model2t": {
+        // Federal Model 2 / 2T: vertical brushed-steel "soup can" cylinder (5-port single vs taller stepped 4/5 dual-tone)
+        const dual = u.id === "model2t";
+        ring(0, 0, dual ? 30 : 25, "#383e44", "#9ca6b0", 2.2);
+        const ports = dual ? 9 : 5;
+        for (let i = 0; i < ports; i++) {
+          const a = (i / ports) * Math.PI * 2;
+          c.save(); c.rotate(a);
+          rrect(dual ? 20 : 16, -2.5, 9, 5, "#15181c", "#bcc4cc", 0.9);
+          c.restore();
+        }
+        ring(0, 0, dual ? 20 : 16, "#b4bcc4", "#4a525a", 1.8);
+        if (dual) {
+          ring(0, 0, 13, "#d4dce4", "#5c646c", 1.5);
+        }
+        spinBlades(5, dual ? 11 : 13, 5, "rgba(32,38,44,0.45)");
+        dot(0, 0, 4.2);
+        return;
+      }
+
+      case "modeld": {
+        // Federal Model D: compact heavy cast-gray motor bolted behind a wide circular conical megaphone funnel
+        rrect(-15, -34, 30, 28, "#586068", "#24282c", 2);
+        // Wide conical circular projector funnel pointing down to LISTENER
+        c.fillStyle = "#8a949e"; c.strokeStyle = "#2c3238"; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(-12, -6); c.lineTo(-32, 30); c.quadraticCurveTo(0, 38, 32, 30); c.lineTo(12, -6); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = "#181c20"; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(-30, 29); c.quadraticCurveTo(0, 37, 30, 29); c.stroke();
+        dot(0, -20, 4.2);
+        return;
+      }
+
+      case "model67": {
+        // Federal Signal Model 67: vintage chrome bullet fire-apparatus siren with glowing ruby-red roof warning beacon
+        // Rear chrome pedestal mount
+        rrect(-10, -40, 20, 16, "#7c848c", "#30363c", 1.8);
+        // Sleek tapered chrome bullet body
+        const bg = c.createLinearGradient(-22, 0, 22, 0);
+        bg.addColorStop(0, "#7c848c"); bg.addColorStop(0.35, "#eef2f6"); bg.addColorStop(0.65, "#cfd6de"); bg.addColorStop(1, "#626a72");
+        c.fillStyle = bg; c.strokeStyle = "#3a4048"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-16, -28); c.quadraticCurveTo(-24, 4, -20, 28); c.lineTo(20, 28); c.quadraticCurveTo(24, 4, 16, -28); c.closePath(); c.fill(); c.stroke();
+        // Slotted chrome front mouth
+        rrect(-18, 22, 36, 7, "#1a1e22", "#dce2e8", 1.4);
+        // Iconic glowing ruby-red glass warning light dome mounted on top of the bullet housing
+        if (powered || strength > 0.08) {
+          const lg = c.createRadialGradient(0, -4, 2, 0, -4, 22);
+          lg.addColorStop(0, "rgba(255, 120, 88, " + (0.75 * Math.max(strength, powered ? 0.8 : 0)).toFixed(2) + ")");
+          lg.addColorStop(1, "rgba(220, 32, 24, 0)");
+          c.fillStyle = lg; c.beginPath(); c.arc(0, -4, 22, 0, Math.PI * 2); c.fill();
+        }
+        ring(0, -4, 12, powered ? "#e83424" : "#7e1c16", "#dde2e8", 2.2);
+        dot(0, -4, 4.5, powered ? "#ffd29e" : (strength > 0.04 ? tc.dotCoast : "#4a120e"));
+        return;
+      }
+
+      case "q2b":
+      default: {
+        // Federal Signal Q2B: legendary mirror-chrome 14-port slotted fire-truck Q-Siren with red Q-hub + pedestal
+        rrect(-11, -44, 22, 16, "#7a828a", "#32383e", 1.8);
+        const cg = c.createRadialGradient(-10, -10, 4, 0, 0, 36);
+        cg.addColorStop(0, "#f4f7fa"); cg.addColorStop(0.6, "#c4ccd4"); cg.addColorStop(1, "#6c747e");
+        ring(0, 0, 34, cg, "#4a525a", 3);
+        ring(0, 0, 26, "#16181c", "#d6dce4", 1.4);
+        spinBlades(10, 25, 14, "rgba(186,196,208,0.45)");
+        // Classic 6-spoke chrome stator bars
+        c.strokeStyle = "#e6ebf0"; c.lineWidth = 2.6;
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          c.beginPath(); c.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); c.lineTo(Math.cos(a) * 26, Math.sin(a) * 26); c.stroke();
+        }
+        // Signature crimson Q-clutch center cap
+        ring(0, 0, 11, "#b8241c", "#e4e8ee", 1.8);
+        dot(0, 0, 4.6, powered ? "#ff7654" : (strength > 0.04 ? tc.dotCoast : "#4e1814"));
+        return;
+      }
+    }
   }
 
   function drawRadarWeather(c, w, h, cx, cy, R) {
@@ -6406,6 +7020,7 @@ try {
         }
         N.rootsG.gain.setTargetAtTime(0, tA, 0.08);
         N.v8G.gain.setTargetAtTime(0, tA, 0.08);
+        if (N.brakeG) N.brakeG.gain.setTargetAtTime(0, tA, 0.04);
       } else {
         // Mechanical signal controllers
         const full = activeRpsFull();
@@ -6473,7 +7088,18 @@ try {
           }
         }
         rps = simRpsNow();
+        if (!RM && rps > 0.2) rotorPhase = (rotorPhase + Math.min(18, rps * 0.22) * dt) % (Math.PI * 2);
         strength = Math.min(1, rps / Math.max(20, full * 0.85));
+
+        if (N.brakeG) {
+          if (brakeHeld && rps > 1.2) {
+            const bLoad = Math.min(1, rps / Math.max(18, full * 0.45));
+            N.brakeBp.frequency.setTargetAtTime(340 + 640 * bLoad, tA, 0.04);
+            N.brakeG.gain.setTargetAtTime(0.18 * bLoad, tA, 0.035);
+          } else {
+            N.brakeG.gain.setTargetAtTime(0, tA, 0.04);
+          }
+        }
 
         // Thunderbolt separate Roots blower rumble (idles during brief cut/growl!)
         const blowerAmt = (u.blowerTone > 0 && (powered || rps > 2)) ? (powered ? 0.14 : 0.07) * S.blowScale : 0;
@@ -6517,7 +7143,7 @@ try {
       const mMap = { attack: "ATTACK WAVE", rapid: "RAPID WAIL", altwail: "ALT WAIL (HI-LO)", pulse: "SOLENOID PULSE", hilo: "HI-LO SOLENOID" };
       statusEl.textContent = powered
         ? (mMap[S.mode] || (strength > 0.92 ? "FULL SPEED" : "SPINNING UP"))
-        : (strength > 0.03 ? "COASTING DOWN" : "STANDBY");
+        : (strength > 0.03 ? (brakeHeld ? "ROTOR BRAKE" : "COASTING DOWN") : "STANDBY");
     }
     scopeMode.textContent = active
       ? (S.shutter ? "SHUTTER CLOSED" : (u.av32 ? (av32StrobeOn ? "RED BULB FLASH" : "HORN LIVE") : (omni ? "360\u00B0 OMNI" : (S.rotateOn ? rpm.toFixed(rpm % 1 ? 1 : 0) + " RPM SWEEP" : "FIXED AIM"))))
