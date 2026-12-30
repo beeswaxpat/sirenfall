@@ -409,7 +409,7 @@ const ALT_SIREN = (() => {
     model5t:     { id: "model5t", va: 8, vb: 10, rpsFull: 57.5, rotRpm: 0, spinTauUp: 2.8, spinTauDown: 9.8, blow: 0.31, duty: 0.34, m1: 0.54, m2: 0.46, drive: 2.7, hp: 205, pk1: [920, 1.5, 4.7], pk2: [1860, 1.6, 3.5], pk3: [1580, 3.1], omni: true },
     model2:      { id: "model2", va: 5, vb: 0, rpsFull: 106.6, rotRpm: 0, spinTauUp: 1.5, spinTauDown: 5.2, blow: 0.22, duty: 0.37, m1: 0.96, m2: 0, drive: 2.3, hp: 260, pk1: [1120, 1.5, 4.3], pk2: [2240, 1.6, 3.2], pk3: [1840, 2.8], omni: true },
     model2t:     { id: "model2t", va: 4, vb: 5, rpsFull: 106.6, rotRpm: 0, spinTauUp: 1.6, spinTauDown: 5.5, blow: 0.24, duty: 0.36, m1: 0.55, m2: 0.45, drive: 2.4, hp: 235, pk1: [1020, 1.5, 4.5], pk2: [2100, 1.6, 3.3], pk3: [1760, 2.9], omni: true },
-    supersirex:  { id: "supersirex", va: 7, vb: 10, rpsFull: 57.5, rotRpm: 3, spinTauUp: 4.8, spinTauDown: 15.0, blow: 0.46, duty: 0.28, m1: 0.54, m2: 0.46, drive: 3.2, hp: 165, pk1: [820, 1.4, 5.2], pk2: [1680, 1.5, 3.9], pk3: [1450, 3.5] },
+    supersirex:  { id: "supersirex", va: 7, vb: 10, rpsFull: 57.5, rotRpm: 3, spinTauUp: 4.8, spinTauDown: 15.0, blow: 0.46, duty: 0.28, m1: 0.54, m2: 0.46, drive: 3.2, hp: 165, pk1: [820, 1.4, 5.2], pk2: [1680, 1.5, 3.9], pk3: [1450, 3.5], biDir: true },
     n1a2:        { id: "n1a2", va: 6, vb: 9, rpsFull: 83.33, rotRpm: 0, spinTauUp: 1.7, spinTauDown: 6.2, blow: 0.26, duty: 0.35, m1: 0.53, m2: 0.47, drive: 2.5, hp: 250, pk1: [1180, 1.5, 4.6], pk2: [2320, 1.6, 3.4], pk3: [1920, 3.0], omni: true },
     redarrow:    { id: "redarrow", va: 10, vb: 16, rpsFull: 57.5, rotRpm: 0, spinTauUp: 3.1, spinTauDown: 11.2, blow: 0.34, duty: 0.30, m1: 0.52, m2: 0.48, drive: 2.9, hp: 225, pk1: [1140, 1.5, 4.9], pk2: [2260, 1.6, 3.6], pk3: [1880, 3.2], omni: true },
     ms190:       { id: "ms190", va: 8, vb: 0, rpsFull: 125, rotRpm: 0, spinTauUp: 0.65, spinTauDown: 2.4, blow: 0.18, duty: 0.38, m1: 0.96, m2: 0, drive: 2.2, hp: 380, pk1: [1650, 1.5, 4.6], pk2: [3100, 1.5, 3.4], pk3: [2400, 3.2], omni: true },
@@ -7992,12 +7992,19 @@ function camHall(prints, after) {
     x.strokeStyle = "rgba(96,42,36,0.72)"; x.lineWidth = 0.35;
     for (const gy of [-0.13, -0.08]) { const p0 = P(axW + 0.012, gy, az0 + 0.03), p1 = P(axW + 0.012, gy, az1 - 0.03); x.beginPath(); x.moveTo(p0[0], p0[1]); x.lineTo(p1[0], p1[1]); x.stroke(); }
     for (const gz of [az0 + 0.075, az1 - 0.075]) { const p0 = P(axW + 0.012, -0.18, gz), p1 = P(axW + 0.012, ay1 - 0.025, gz); x.beginPath(); x.moveTo(p0[0], p0[1]); x.lineTo(p1[0], p1[1]); x.stroke(); }
-    // Bottom half: translucent dark red incandescent bulb cover
+    // Bottom half: translucent dark red incandescent bulb cover with vertical FIRE lettering on both sides beside the lens
     const lFill = "rgb(" + Math.round(58 + 46 * lK) + "," + Math.round(22 + 18 * lK) + "," + Math.round(20 + 16 * lK) + ")";
-    edge(camQ(x, P, [[axW + 0.012, ay0 + 0.03, az0 + 0.035], [axW + 0.012, -0.21, az0 + 0.035], [axW + 0.012, -0.21, az1 - 0.035], [axW + 0.012, ay0 + 0.03, az1 - 0.035]], lFill), "rgba(22,8,8,0.72)", 0.3);
+    edge(camQ(x, P, [[axW + 0.012, ay0 + 0.03, az0 + 0.055], [axW + 0.012, -0.21, az0 + 0.055], [axW + 0.012, -0.21, az1 - 0.055], [axW + 0.012, ay0 + 0.03, az1 - 0.055]], lFill), "rgba(22,8,8,0.72)", 0.3);
+    x.fillStyle = "rgba(232,222,214,0.68)";
+    for (const fz of [az0 + 0.028, az1 - 0.028]) {
+      for (const fy of [-0.232, -0.258, -0.284, -0.310]) {
+        const fp = P(axW + 0.012, fy, fz);
+        x.fillRect(fp[0] - 0.6, fp[1] - 0.5, 1.2, 0.9);
+      }
+    }
     c.av32 = [{
       lamp: P(axW + 0.018, -0.27, (az0 + az1) * 0.5),
-      lens: [P(axW + 0.018, ay0 + 0.03, az0 + 0.035), P(axW + 0.018, -0.21, az0 + 0.035), P(axW + 0.018, -0.21, az1 - 0.035), P(axW + 0.018, ay0 + 0.03, az1 - 0.035)],
+      lens: [P(axW + 0.018, ay0 + 0.03, az0 + 0.055), P(axW + 0.018, -0.21, az0 + 0.055), P(axW + 0.018, -0.21, az1 - 0.055), P(axW + 0.018, ay0 + 0.03, az1 - 0.055)],
       floor: P(XL + 0.45, YF + 0.05, 3.12),
       rScale: 1.0,
       offX: 5
@@ -8032,9 +8039,16 @@ function camHall(prints, after) {
     x.strokeStyle = "rgba(116,52,45,0.75)"; x.lineWidth = 0.32;
     for (const gy of [gy0 + 0.045, gy1 - 0.045]) { const a = P(gx0, gy, zW - 0.006), b = P(gx1, gy, zW - 0.006); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
     for (const gx of [gx0 + 0.058, gx1 - 0.058]) { const a = P(gx, gy0, zW - 0.006), b = P(gx, gy1, zW - 0.006); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
-    // Bottom red incandescent cover
-    const lx0 = ex0 + 0.036, lx1 = ex1 - 0.036, ly0 = ey0 + 0.032, ly1 = ey0 + 0.155;
+    // Bottom red incandescent cover with vertical FIRE lettering marks beside both sides of the lens
+    const lx0 = ex0 + 0.058, lx1 = ex1 - 0.058, ly0 = ey0 + 0.032, ly1 = ey0 + 0.155;
     edge(camQ(x, P, [[lx0, ly0, zW - 0.005], [lx1, ly0, zW - 0.005], [lx1, ly1, zW - 0.005], [lx0, ly1, zW - 0.005]], "rgb(112,38,34)"), "rgba(26,8,8,0.72)", 0.28);
+    x.fillStyle = "rgba(232,222,214,0.68)";
+    for (const fx of [ex0 + 0.029, ex1 - 0.029]) {
+      for (const fy of [ly1 - 0.018, ly1 - 0.044, ly1 - 0.070, ly1 - 0.096]) {
+        const fp = P(fx, fy, zW - 0.006);
+        x.fillRect(fp[0] - 0.55, fp[1] - 0.45, 1.1, 0.8);
+      }
+    }
     c.av32.push({
       lamp: P((lx0 + lx1) * 0.5, (ly0 + ly1) * 0.5, zW - 0.008),
       lens: [P(lx0, ly0, zW - 0.008), P(lx1, ly0, zW - 0.008), P(lx1, ly1, zW - 0.008), P(lx0, ly1, zW - 0.008)],
@@ -12151,9 +12165,9 @@ function frame(now) {
   if (built) {
     const tA = ctx.currentTime;
     if (ALT_SIREN) {
-      const omni = !!ALT_SIREN.omni, six = !!ALT_SIREN.six;
-      const face = omni ? 1 : (six ? (0.55 + 0.45 * Math.cos(hornAngle * 6)) : Math.cos(hornAngle));
-      const panVal = omni ? 0 : (six ? (0.35 * Math.sin(hornAngle * 6)) : (0.6 * Math.sin(hornAngle)));
+      const omni = !!ALT_SIREN.omni, six = !!ALT_SIREN.six, bi = !!ALT_SIREN.biDir;
+      const face = omni ? 1 : (six ? (0.55 + 0.45 * Math.cos(hornAngle * 6)) : (bi ? Math.cos(hornAngle * 2) : Math.cos(hornAngle)));
+      const panVal = omni ? 0 : (six ? (0.35 * Math.sin(hornAngle * 6)) : (bi ? (0.48 * Math.sin(hornAngle * 2)) : (0.6 * Math.sin(hornAngle))));
       N.dir.gain.setTargetAtTime(omni ? 0.92 : (0.55 + 0.45 * face), tA, 0.05);
       N.rotLp.frequency.setTargetAtTime(omni ? 4400 : (2600 + 1700 * face), tA, 0.05);
       N.dop.delayTime.setTargetAtTime(omni ? 0.012 : (0.012 + 0.0044 * face), tA, 0.06);
