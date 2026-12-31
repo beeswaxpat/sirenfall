@@ -23,7 +23,8 @@ Every control is drawn on one canvas: siren volume, distance, storm volume (all 
 
 A stay is one night with a running order. Something happens about every four or five minutes, one thing at a time, in an order that changes every night.
 
-- A nuclear blast beyond the city, 15 seconds into a first visit and at a different point on later nights, followed by waves of fallout ash
+- An F-3, F-4 or F-5 tornado night with live synthesized storm audio, skyline damage, automatic shutter closure and synced camera feeds
+- A nuclear blast beyond the city followed by waves of fallout ash
 - A distant siren across the skyline that answers your breaker and cuts out to listen, plus a dead-grid substation surge and distant crimson parachute flares behind the rooftops
 - A weathered shelter wall phone below the calendar that rings once a night
 - Bombers under searchlights, an early recon plane pass, a huge blimp and a second blast far off
@@ -50,6 +51,8 @@ The moon picture (`moon.jpg`) is made from NASA's Scientific Visualization Studi
 
 ## Recent updates and shoutouts
 
+- **Dec 31, 2026:** Added F-3, F-4 and F-5 tornado nights to the shelter with live synthesized storm audio, skyline damage, automatic shutter closure, synced camera feeds and early siren warning reactions. Grounded the city blocks down to a wet street plane and pushed the blood moon later so more of the night unfolds first.
+- **Dec 30, 2026:** Added a Rotor Brake to Federal Q2B and Model 67, made the H.O.R. Super Sirex bi-directional, mounted a second AV32 and an Edwards 270-SPO pull station beside the Cam 02 exit door, moved AV32 FIRE lettering vertically along both sides and added a LOW FX mode to `/siren`.
 - **Dec 28, 2026:** Rebuilt the Cam 04 rooftop siren in true 3D perspective (bolted square masthead platform, boxy rotator gearbox, offset red aviation beacon and flared rotating civil-defense horn), mounted a 1976 Space Age AV32 wall fire alarm on Cam 02 Hallway that pulses warm red when loaded from `/siren`, tuned the AV32 synth and faceplate to authentic 1976 specs (120 Hz saw+square horn, top metal grid and glowing bottom red FIRE bulb, from a returning `/siren` note writer), added a Bug Report toggle to `/siren#feedback` and added randomized early opening moments on return-visit shelter nights.
 - **Dec 27, 2026:** Expanded `/siren` to 36 live units with Federal Model D, Model 67, the 14-port Federal Q2B fire-truck siren and a Space Age AV32 strobe-and-horn indoor fire alarm, fixed 3T22 to 3,450 RPM (575/690 Hz), rebuilt the Chrysler V8 as a forward-facing 6-horn red Hemi cluster, upgraded Alt Wail to combine Hi-Lo + Attack and Pulse to snap both intake solenoids, added Federal Signal Modulator UltraVoice tones plus an exclusive Westminster Chime, added seasonal weather modes (Rain, Storm, Winter Snow and Clear) and raised the daily note limit to 5 with a reset countdown (from anonymous `/siren` community notes).
 - **Dec 21, 2026:** Expanded `/siren` to 32 live sirens across Civil Defense (23) and Factory & Mini (9) banks with ACA Super Banshee, Screamer S-10, Cyclone 125, MS-190/290/390/590 (single and dual tone) and Federal Models A and L, added Rapid Wail, Alt Wail and Pulse signals with adjustable Pulse/Hi-Lo speed, and built a separate 250 m Factory Grid (`/siren?mode=factory`) with warehouse acoustics (requested by Emerson / `ACAHurricane130MKII` on `airraidsirens.net`).
