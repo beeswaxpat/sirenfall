@@ -1298,6 +1298,7 @@ function sleepSound(on) { // the gates; and if the evening is in the window its 
   N.slR.gain.setTargetAtTime(on ? 0 : 1, n + (on ? 0.3 : 0), on ? 0.4 : 0.15);
   const B = BEFORE;
   if (on && B.snd) { if (B.wDuck) B.wDuck.gain.setTargetAtTime(1, n, 0.8); if (B.snd.vol) B.snd.vol.gain.setTargetAtTime(0, n, 0.5); } // (awake again, its own step sets both back)
+  if (on && TORN.snd) tornAudioStop();
   wxAudioT = -9; // the rain's level is worked out again at once
 }
 function setSleep(on) { // the switch
@@ -1521,29 +1522,61 @@ function drawAsh(t) {
   }
   g.restore();
 }
-const NIGHT = { on: false, first: false, kind: "b", dk: "m", bombAt: -1, moonAt: 300, bombOwed: false, t0: 0, deck: null, chainF: 0, bfF: 0, chain: false, bf: false, begun: false, plan: [], q: -1e9, qR: -1e9, upT: -1, pool: [], pi: 0, lastC: "", w: 0, bfSeen: false, log: [] }; // plan: the cards still to come, in order; q, qR: the last story second the sky, the room was busy; log: what was played and when
+/* ---------- TORNADO NIGHT (F-3 / F-4 / F-5 supercell, permanent skyline destruction, direct shelter hit & auto steel shutter slam) ----------
+   Runs on every visitor's very next visit via one-time sf.seenT flag (rolling F-3 / F-4 / F-5 in place of the opening nuke), then
+   rotates cleanly with all other night shapes. Local test: ?tornado=3|4|5 (optional &tat=SEC to jump to a moment, &warn=1 to pre-warn). */
+const TORN_LIVE = true;
+const TORN = {
+  on: false, test: false, ef: 4, u: -1, jump: -1, active: false, started: false, done: false, ruined: false,
+  fx: 0.10, depth: 1, carveX: 0, width: 0.06, lit: 0, litNext: 2.5, litEnd: 0, litX: 0.3,
+  arc: 0, arcNext: 5.5, arcEnd: 0, arcX: 0.2, arcY: 0.62, sparks: [], chunks: [], debris: null, smokes: [],
+  autoShut: false, dropped: false, lifted: false, lock: false, hitPlayed: false, cam5Thrown: false, cam5T: -9,
+  warned: false, warnPre: false, warnAt: -1, logged: false,
+  cityC: null, silC: null, flashC: null, bk: 0, bkT: -9, c: null, sc: 0,
+  snd: null, nextDebSnd: 0, nextBang: 0, superK: 0, rainTilt: 0, windMult: 1, lampFlick: 1
+};
+{
+  const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
+  const tm = lh ? q.match(/[?&]tornado(?:=([345]))?(?=&|$)/i) : null;
+  const rollEf = () => { const v = Math.random(); return v < 0.30 ? 3 : v < 0.65 ? 4 : 5; };
+  if (tm) {
+    TORN.on = TORN.test = true;
+    TORN.ef = tm[1] ? +tm[1] : rollEf();
+    const jm = q.match(/[?&]tat=(\d+(?:\.\d+)?)(?=&|$)/i);
+    if (jm) TORN.jump = Math.max(0, +jm[1]);
+    if (/[?&]warn=1(?=&|$)/i.test(q)) TORN.warnPre = true;
+  } else {
+    TORN.ef = rollEf();
+  }
+}
+function tornBusy() { return TORN.on && TORN.u >= 0 && TORN.u < 94; }
+function curSil() { return TORN.ruined && TORN.silC ? TORN.silC : BLAST.swapped && silAfterC ? silAfterC : silC; }
+const NIGHT = { on: false, first: false, kind: "b", dk: "m", bombAt: -1, moonAt: 300, lateMoon: false, bombOwed: false, t0: 0, deck: null, chainF: 0, bfF: 0, chain: false, bf: false, begun: false, plan: [], q: -1e9, qR: -1e9, upT: -1, pool: [], pi: 0, lastC: "", w: 0, bfSeen: false, log: [] }; // plan: the cards still to come, in order; q, qR: the last story second the sky, the room was busy; log: what was played and when
 {
   const q = location.search, lh = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]evtest=1\b/.test(q);
   const m = lh ? q.match(/[?&]night(?:=([a-z]+))?(?=&|$)/) : null;
-  const test = lh && /[?&](door|dark|blast|after|planes|blast2|blimp|hall|blood|hell|stay|giant|before|answering|surge|recon|crttease)(?=[=&]|$)/.test(q);
+  const test = lh && /[?&](door|dark|blast|after|planes|blast2|blimp|hall|blood|hell|stay|giant|before|answering|surge|recon|crttease|tornado)(?=[=&]|$)/.test(q);
   NIGHT.on = !test && (NIGHT_LIVE || !!m);
   if (NIGHT.on) {
-    let sb = "0", nk = "", sh = "0";
-    try { sb = localStorage.getItem("sf.blast") || "0"; nk = localStorage.getItem("sf.nk") || ""; sh = localStorage.getItem("sf.seenH") || "0"; } catch (e) {}
+    let sb = "0", nk = "", sh = "0", stn = "0";
+    try { sb = localStorage.getItem("sf.blast") || "0"; nk = localStorage.getItem("sf.nk") || ""; sh = localStorage.getItem("sf.seenH") || "0"; stn = localStorage.getItem("sf.seenT") || "0"; } catch (e) {}
     const want = m && m[1] ? m[1] : "";
     NIGHT.first = want ? want === "first" : sb !== "1";
-    const oth = ["b", "l", "m", "h"].filter(k => k !== nk);
-    NIGHT.kind = NIGHT.first || want === "bomb" ? "b" : want === "late" || want === "quiet" ? "l" : want === "moon" ? "m" : want === "slow" || want === "helllast" ? "h" : (sh !== "1" ? "h" : oth[Math.floor(Math.random() * oth.length)]); // returning visitors get the new slow-burn night once, then all 4 rotate without repeating
+    const oth = ["b", "l", "m", "h", "t"].filter(k => k !== nk);
+    NIGHT.kind = want === "tornado" ? "t" : want === "bomb" ? "b" : want === "late" || want === "quiet" ? "l" : want === "moon" ? "m" : want === "slow" || want === "helllast" ? "h" : want === "first" ? "b" : (TORN_LIVE && stn !== "1" ? "t" : NIGHT.first ? "b" : (sh !== "1" ? "h" : oth[Math.floor(Math.random() * oth.length)])); // every visitor gets Tornado Night on their very next visit, then all 5 rotate cleanly
+    if (NIGHT.kind === "t") { NIGHT.first = false; TORN.on = true; }
     let dk = ""; try { dk = localStorage.getItem("sf.dk") || ""; } catch (e) {}
     const dkF = lh ? (q.match(/[?&]dk=([nm])(?=&|$)/) || [])[1] : "";
-    NIGHT.dk = dkF || (NIGHT.first || NIGHT.kind === "l" || NIGHT.kind === "h" ? "m" : dk === "n" ? "m" : dk === "m" ? "n" : Math.random() < 0.5 ? "n" : "m"); // where the power fails: the morning, or the night (the two take turns)
-    NIGHT.bombAt = NIGHT.kind === "l" ? 420 + Math.random() * 40 : NIGHT.kind === "m" ? 1120 + Math.random() * 30 : NIGHT.kind === "h" ? 530 + Math.random() * 30 : -1; // "b": the bomb keeps its own early clock; "h": sky & room first, bomb ~9m
-    NIGHT.moonAt = NIGHT.kind === "l" ? NIGHT.bombAt + 130 : NIGHT.kind === "m" ? 225 : NIGHT.kind === "h" ? NIGHT.bombAt + 250 : 300;
+    NIGHT.dk = dkF || (NIGHT.first || NIGHT.kind === "l" || NIGHT.kind === "h" || NIGHT.kind === "t" ? "m" : dk === "n" ? "m" : dk === "m" ? "n" : Math.random() < 0.5 ? "n" : "m"); // where the power fails: the morning, or the night (the two take turns)
+    NIGHT.bombAt = NIGHT.kind === "l" ? 420 + Math.random() * 40 : NIGHT.kind === "m" ? 1120 + Math.random() * 30 : NIGHT.kind === "h" ? 530 + Math.random() * 30 : -1; // "b": the bomb keeps its own early clock; "t": tornado replaces the opening nuke
+    NIGHT.lateMoon = NIGHT.kind === "b" && !NIGHT.first && Math.random() < 0.75; // push Blood Moon back on 75% of return bomb nights so more RNG events breathe first
+    NIGHT.moonAt = NIGHT.kind === "t" ? 630 + Math.random() * 150 : NIGHT.lateMoon ? 570 + Math.random() * 180 : NIGHT.kind === "l" ? NIGHT.bombAt + 130 : NIGHT.kind === "m" ? 225 : NIGHT.kind === "h" ? NIGHT.bombAt + 250 : 300;
     NIGHT.opener = "";
-    if (!NIGHT.first && NIGHT.kind !== "b") {
-      // Every return visit without an opening bomb deals 1 guaranteed randomized early opener (0:32-1:00) so regulars never sit through a quiet start
+    if (NIGHT.kind === "t" || NIGHT.lateMoon || (!NIGHT.first && NIGHT.kind !== "b")) {
+      // Non-repeating RNG opener before Blood Moon (0:32-0:56 on quiet starts, ~1:16-1:42 on late-moon bomb nights, ~2:15-2:45 on Tornado Night)
       let prevOp = ""; try { prevOp = localStorage.getItem("sf.op") || ""; } catch (e) {}
-      const ops = ["recon", "flares", "surge", "phone"].filter(o => o !== prevOp);
+      const baseOps = NIGHT.lateMoon ? ["flares", "surge", "phone"] : ["recon", "flares", "surge", "phone"];
+      const ops = baseOps.filter(o => o !== prevOp);
       NIGHT.opener = ops[Math.floor(Math.random() * ops.length)];
       if (!want) try { localStorage.setItem("sf.op", NIGHT.opener); } catch (e) {}
     }
@@ -1585,7 +1618,11 @@ const BL_DROP = 0.85, BL_WAVE = 2.05, BL_LIFT = 7.6, BL_BUSY = 14; // after the 
   else if (force) BLAST.at = force[1] ? +force[1] : 15;
   else if (seen === "1") BLAST.at = Math.random() < 0.2 ? 30 + Math.random() * 90 : -1; // a return visit: once in a while it happens again
   else BLAST.at = 15; // a first visit: fifteen seconds in, every time
-  if (NIGHT.on) { // the long night: on a "b" night it is the first thing; on the others it is a card (nightPlay) and only its plates are made now; a test that opens late finds it already over
+  if (TORN.test || (NIGHT.on && NIGHT.kind === "t")) {
+    BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; BLAST.late = false;
+    if (!STORY.fast) { STORY.knock = false; STORY.card = false; STORY.cardAt = 1e9; }
+    if (TORN.test) STORY.blackout = STORY.fastDark;
+  } else if (NIGHT.on) { // the long night: on a "b" night it is the first thing; on the others it is a card (nightPlay) and only its plates are made now; a test that opens late finds it already over
     const T = NIGHT.t0;
     if (NIGHT.kind === "b") { const late = T > 45; BLAST.at = late ? -1 : NIGHT.first ? 15 : 20 + Math.random() * 20; if (late) BLAST.jump = T - 30; }
     else { BLAST.at = -1; if (T > NIGHT.bombAt + 5) BLAST.jump = Math.max(20, T - NIGHT.bombAt); else BLAST.late = true; }
@@ -1664,7 +1701,7 @@ let planeC = null;
   } else {
     let last = "0";
     try { last = localStorage.getItem("sf.raid") || "0"; localStorage.setItem("sf.raid", "0"); } catch (e) {}
-    if (!NIGHT.on && last !== "1" && !STORY.blackout) {
+    if (!NIGHT.on && !TORN.test && last !== "1" && !STORY.blackout) {
       if (BLAST.at >= 0) { if (Math.random() < RAID_ODDS_POST) { RAID.at = 0; RAID.post = true; } } // after the bomb, once it is quiet
       else if (BLAST.jump < 0 && !STORY.knock && Math.random() < RAID_ODDS_CITY) RAID.at = 8 + Math.random() * 6; // over the whole city
     }
@@ -1711,6 +1748,7 @@ function dayOwn(mode, key, bake) { // a black plate of our own when the page has
 }
 function dayPlates(bake) { // the city's black shape, and the rows from the third one forward: the far two rows stand in the morning haze
   const Z = BLAST2;
+  if (TORN.ruined && TORN.silC) return [TORN.silC, dayOwn("tornSil" + TORN.ef, TORN.silC, bake)];
   if (BLAST.swapped) return [Z.rv ? Z.rv.oldS : silAfterC, Z.hit ? dayOwn("silAfter2", silAfterC, bake && !Z.rv) : silPallC]; // after the far blast, its own broken front rows
   return [silC || dayOwn("sil", 0, bake), (nearM && nearM[2]) || dayOwn("near2", 0, bake && !!(silC || DAY.own.sil))];
 }
@@ -2372,7 +2410,7 @@ const BLIMP = { at: -1, u: -1, done: false, snd: null, c: null, bc: null, sil: n
   } else {
     let last = "0";
     try { last = localStorage.getItem("sf.blimp") || "0"; localStorage.setItem("sf.blimp", "0"); } catch (e) {}
-    if (!NIGHT.on && NEW_EVENTS_LIVE && last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && !STORY.knock && !STORY.blackout && Math.random() < BLIMP_ODDS_ELIG) { BLIMP.at = 10 + Math.random() * 10; STORY.cardAt = Math.max(STORY.cardAt, BLIMP.at + 175 * BL_TS); } // the broadcast waits until it has gone
+    if (!NIGHT.on && !TORN.test && NEW_EVENTS_LIVE && last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && !STORY.knock && !STORY.blackout && Math.random() < BLIMP_ODDS_ELIG) { BLIMP.at = 10 + Math.random() * 10; STORY.cardAt = Math.max(STORY.cardAt, BLIMP.at + 175 * BL_TS); } // the broadcast waits until it has gone
   }
 }
 // the hull: length, radius, rings, girders around, rib lines, height of its middle above the eye, the ground below the eye, the beam's half angle
@@ -2716,9 +2754,9 @@ function blimpGround(t) { // the ground lights' shafts: climb out from behind th
   const b = bc.getContext("2d"); b.globalCompositeOperation = "lighter"; b.setTransform(1, 0, 0, 1, 0, 0); b.drawImage(B.tc, 0, 0);
 }
 function blimpSilBake() { // the city in black, to cut the airship out where buildings stand in front. Only used small, so baked small
-  const B = BLIMP; B.silT = 0;
-  if (!L || B.done || B.silL === L) return;
-  B.sil = silC || bakeVariant("silS"); B.silL = L;
+  const B = BLIMP, cs = curSil(); B.silT = 0;
+  if (!L || B.done || (B.silL === L && (!cs || B.sil === cs))) return;
+  B.sil = cs || bakeVariant("silS"); B.silL = L;
 }
 function blimpPrep() { // everything that depends on the window's size. Made a few seconds in, while the hull is still out of sight; after a resize the old shape serves (scaled) until the new one is baked, a moment after the dragging stops
   const B = BLIMP;
@@ -2726,8 +2764,9 @@ function blimpPrep() { // everything that depends on the window's size. Made a f
   const { apW, apH } = L, sc = Math.min(DPR, 1.5) * 0.4, w = Math.ceil(apW * sc), h = Math.ceil(apH * sc);
   if (!B.c || B.c.width !== w || B.c.height !== h) { B.c = document.createElement("canvas"); B.c.width = w; B.c.height = h; B.c.sc = sc; B.hr = true; }
   if (!B.bc || B.bc.sc !== Math.min(1, 340 / apW) || B.bc.width !== Math.ceil(apW * Math.min(1, 340 / apW))) { const s2 = Math.min(1, 340 / apW); B.bc = document.createElement("canvas"); B.bc.width = Math.ceil(apW * s2); B.bc.height = Math.ceil(apH * s2); B.bc.sc = s2; B.tc = document.createElement("canvas"); B.tc.width = B.bc.width; B.tc.height = B.bc.height; }
-  if (B.silL !== L) {
-    if (silC) { B.sil = silC; B.silL = L; }
+  const cs = curSil();
+  if (B.silL !== L || (cs && B.sil !== cs)) {
+    if (cs) { B.sil = cs; B.silL = L; }
     else if (!B.sil) blimpSilBake();
     else if (B.silSeen !== L) { B.silSeen = L; clearTimeout(B.silT); B.silT = setTimeout(blimpSilBake, 400); }
   }
@@ -2928,7 +2967,7 @@ function stepBlimp(t, dt) {
   const B = BLIMP, st = STORY;
   if (B.at < 0 || B.done) return;
   if (B.u < 0) {
-    if (!built || st.clk < B.at || st.deadT >= 0 || st.boT >= 0 || blastBusy(t) || answBusy() || surgeBusy()) return;
+    if (!built || st.clk < B.at || st.deadT >= 0 || st.boT >= 0 || tornBusy() || blastBusy(t) || answBusy() || surgeBusy()) return;
     if (st.knock && st.knocked < 0) { B.at = -1; return; } // an agent's knock is coming: not this visit
     B.u = 0; if (!B.init) blimpInit(); B.snd = blimpDrone(); B.creakAt = 6;
     B.silT = setTimeout(blimpSilBake, 3000 + Math.random() * 2500); setTimeout(blimpPrep, 7000 + Math.random() * 2500); // the black shape of the city and the layers, made well before the hull shows (15 s), one after the other
@@ -3055,7 +3094,7 @@ function stepRaid(t, dt) {
   const R = RAID, st = STORY;
   if (R.at < 0 || R.done) return;
   if (R.u < 0) {
-    if (!built || st.clk < R.at || st.deadT >= 0 || st.boT >= 0 || answBusy() || surgeBusy()) return;
+    if (!built || st.clk < R.at || st.deadT >= 0 || st.boT >= 0 || tornBusy() || answBusy() || surgeBusy()) return;
     if (R.post) { // after the blast, once it has all settled: the shutter up, the warning on, any knock at the door over
       const B = BLAST;
       if (!B.lifted || B.lock || t - B.t0 < BL_LIFT + 12 || blast2Hold() || (B.radAt > -1e8 && B.radT < -1e8) || (B.radT > -1e8 && t - B.radT < 6) ||
@@ -3122,7 +3161,7 @@ function scudAt(x, y) { // how thick the scud is in front of a point of the sky 
 function drawRaid(t, flashA) {
   const R = RAID;
   if (R.u < 0 || !planeC || !R.zOf) return;
-  const { apW, apH } = L, yH = apH * RAID_HZ, cx = apW * 0.5, sil = BLAST.swapped && silAfterC ? silAfterC : silC;
+  const { apW, apH } = L, yH = apH * RAID_HZ, cx = apW * 0.5, sil = curSil();
   const lights = R.lights || 0, beams = [];
   // searchlights: soft pale shafts through the rain into the cloud base, behind the city
   if (lights > 0.01) {
@@ -3354,16 +3393,17 @@ function drawClutter(x, r, bx, by, bw, tone) {
 }
 
 function drawLot(x, r, bx, baseY, lw, col, ext) {
-  // a demolished lot: a low uneven mound of rubble and, sometimes, a stub of wall still standing
+  // a demolished lot: a low uneven mound of rubble grounded cleanly to the street floor
+  const botY = Math.max(baseY + ext, L.apH + 6);
   x.fillStyle = shade(col, -0.30);
   x.beginPath();
-  x.moveTo(bx, baseY + ext);
+  x.moveTo(bx, botY);
   const n = 5 + Math.floor(r() * 4);
   for (let i = 0; i <= n; i++) {
     const edge = i === 0 || i === n;
     x.lineTo(bx + lw * (i / n), baseY - (2 + r() * 7) * (edge ? 0.3 : 1));
   }
-  x.lineTo(bx + lw, baseY + ext);
+  x.lineTo(bx + lw, botY);
   x.closePath(); x.fill();
   if (r() < 0.7) {
     const sx = bx + lw * (0.15 + r() * 0.6), sw = 3 + r() * 5, sh = 6 + r() * 12;
@@ -3388,7 +3428,8 @@ function drawTallTower(x, r, ly, li, bx, top, bw, baseY, ext) {
   fg.addColorStop(1, "rgba(" + rgbOf(shade(ly.col, -0.25)) + ",1)");
   x.fillStyle = fg;
   const sb = r() < 0.7 ? bw * (0.55 + r() * 0.25) : bw, sbH = bh * (0.12 + r() * 0.1);
-  x.fillRect(bx, top + sbH, bw, bh - sbH + ext);
+  const botExt = Math.max(ext, L.apH - baseY + 6);
+  x.fillRect(bx, top + sbH, bw, bh - sbH + botExt);
   x.fillRect(bx + (bw - sb) / 2, top, sb, sbH + 1);
   // windows only where the tower is still solid to the eye, fading with height
   const wa = ly.winA || 0.09;
@@ -3491,23 +3532,23 @@ function roofAt(pts, wx) {
 }
 
 function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
-  // one building: a facade with floors and bays, dead glass, a side face where the view allows, and whatever happened to it
-  const bh = baseY - top, aw = L.apW, eyeY = L.apH * 0.52, near = li >= 3;
+  // one building: a facade with floors and bays, dead glass, grounded street-level frontage, a side face where the view allows, and whatever happened to it
+  const bh = baseY - top, aw = L.apW, ah = L.apH, eyeY = ah * 0.52, near = li >= 3, botY = Math.max(baseY + ext, ah + 6);
   const col = tint(ly.col, Math.round((r() - 0.5) * 8));
   x.save();
   if (o.lean) { x.translate(bx + bw / 2, baseY + ext); x.rotate(o.lean); x.translate(-(bx + bw / 2), -(baseY + ext)); }
   const pts = roofProfile(r, o, bx, top, bw, bh);
   const gx = near ? 9 : 7, gy = near ? 12 : 9, ww = near ? 3.4 : 2.6, wh = near ? 4.6 : 3.4;
 
-  // ---- side face: only in the near rows, on the side that faces the middle of the view, receding toward eye level
+  // ---- side face: only in the near rows, on the side that faces the middle of the view, grounded cleanly to the street floor
   const cx = bx + bw / 2, toward = aw / 2 - cx;
   if (near && o.side && Math.abs(toward) > aw * 0.05 && !o.lean) {
     const sgn = toward > 0 ? 1 : -1, sw = bw * (0.14 + r() * 0.1);
     const fx = sgn > 0 ? bx + bw : bx, f = Math.min(0.5, sw / Math.abs(toward));
     const yTop = roofAt(pts, sgn > 0 ? bx + bw - 0.5 : bx + 0.5), xFar = fx + sgn * sw;
-    const yTopFar = yTop + (eyeY - yTop) * f, yBaseFar = baseY + ext + (eyeY - baseY - ext) * f;
+    const yTopFar = yTop + (eyeY - yTop) * f;
     x.fillStyle = tint(col, bakeFlash ? 33 : 9); // in a flash the side that is turned to it is the bright one
-    x.beginPath(); x.moveTo(fx, yTop); x.lineTo(xFar, yTopFar); x.lineTo(xFar, yBaseFar); x.lineTo(fx, baseY + ext); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(fx, yTop); x.lineTo(xFar, yTopFar); x.lineTo(xFar, botY); x.lineTo(fx, botY); x.closePath(); x.fill();
     const wa = ly.winA * 0.8;
     for (let wy = yTop + 6; wy < baseY - 6; wy += gy) {
       for (const u of (sw > 12 ? [0.3, 0.7] : [0.5])) {
@@ -3516,13 +3557,13 @@ function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
     }
   }
 
-  // ---- front face
-  const fg = x.createLinearGradient(0, top, 0, baseY);
-  fg.addColorStop(0, col); fg.addColorStop(0.18, col); fg.addColorStop(1, shade(col, -0.25));
+  // ---- front face: extends cleanly down to the street floor so zero buildings ever hang in midair
+  const fg = x.createLinearGradient(0, top, 0, botY);
+  fg.addColorStop(0, col); fg.addColorStop(0.22, col); fg.addColorStop(0.84, shade(col, -0.26)); fg.addColorStop(1, shade(col, -0.45));
   x.fillStyle = fg;
-  x.beginPath(); x.moveTo(bx, baseY + ext);
+  x.beginPath(); x.moveTo(bx, botY);
   for (const p of pts) x.lineTo(p[0], p[1]);
-  x.lineTo(bx + bw, baseY + ext); x.closePath(); x.fill();
+  x.lineTo(bx + bw, botY); x.closePath(); x.fill();
   x.save(); x.clip(); // everything on the facade stays inside its outline
 
   if (li >= 2 && ly.winA > 0 && bw > 14) {
@@ -3543,7 +3584,7 @@ function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
       if (qS < 0.006 * boost) {
         const md = r();
         litWindows.push({ x: wx, y: wy, w: www + 0.2, h: whh + 0.2, a0: 0.28 + r() * 0.26, cool: r() < 0.16, mode: md < 0.72 ? 0 : (md < 0.92 ? 1 : 2), ph: r() * 6.28, sp: 0.5 + r() * 2.2, wDel: 2.0 + r() * 11.5, wDur: 24 + r() * 44, wOff: (r() - 0.5) * 0.22 });
-      } else if (li >= 3 && qS < 0.013 * boost) {
+      } else if (li >= 3 && qS < ((TORN.on || TORN.test) ? 0.042 : 0.013) * boost) {
         // dark near/mid apartments that wake up staggered when the siren breaker is pulled
         wakeWindows.push({ x: wx, y: wy, w: www + 0.2, h: whh + 0.2, a0: 0.34 + r() * 0.24, cool: r() < 0.18, ph: r() * 6.28, delay: 2.2 + r() * 9.8, wDel: 1.2 + r() * 4.2, hold: 18 + r() * 34, offAfter: r() < 0.65, wOff: (r() - 0.5) * 0.22 });
       }
@@ -3643,6 +3684,42 @@ function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
     x.stroke();
   }
   if (bakeLit) beforeDots(x, li, bx, top, bw, baseY);
+  // Street-level ground floor architecture on front rows (own deterministic stream so zero main RNG shift!)
+  if (near && bw > 22 && !o.shell) {
+    const qg = hashRng(Math.floor(bx * 59) + li * 701);
+    const gfY = baseY - 4, gfH = Math.max(22, botY - gfY);
+    // Darker recessed ground-floor concrete plinth + horizontal awning/lintel ledge
+    x.fillStyle = "rgba(2,3,6,0.34)";
+    x.fillRect(bx, gfY, bw, gfH);
+    const awA = bakeFlash ? 0.24 : 0.068;
+    x.fillStyle = "rgba(138,158,186," + awA + ")";
+    x.fillRect(bx + 1, gfY, bw - 2, 1.2);
+    x.fillStyle = "rgba(0,0,0,0.52)";
+    x.fillRect(bx, gfY + 1.2, bw, 2.8);
+    // Recessed shopfront / lobby bays, concrete pilasters & corrugated steel roll-down shutters
+    const nBays = clamp(Math.floor(bw / (li === 4 ? 22 : 17)), 2, 4);
+    const bayW = (bw - 6) / nBays;
+    for (let b = 0; b < nBays; b++) {
+      const rx = bx + 3 + b * bayW + 1.5, rw = bayW - 3;
+      if (rw < 6) continue;
+      const isDoor = b === Math.floor(nBays / 2) && qg() < 0.65;
+      const shutter = !isDoor && qg() < 0.58;
+      x.fillStyle = isDoor ? "rgba(1,2,4,0.72)" : "rgba(3,5,8,0.58)";
+      x.fillRect(rx, gfY + 4.5, rw, gfH * 0.72);
+      if (shutter) {
+        // Horizontal slats of a pulled steel security shutter
+        x.fillStyle = bakeFlash ? "rgba(120,138,166,0.16)" : "rgba(96,112,136,0.055)";
+        for (let sy = gfY + 6.5; sy < gfY + 19; sy += 2.6) x.fillRect(rx + 0.5, sy, rw - 1, 0.8);
+      } else if (!bakeAfter) {
+        // Faint dark wet transom glass bar at top of dark shopfront or doorway
+        x.fillStyle = bakeFlash ? "rgba(148,172,208,0.22)" : "rgba(116,136,166,0.065)";
+        x.fillRect(rx + 1, gfY + 5.2, rw - 2, 2.0);
+      }
+      // Faint wet stone/concrete pilaster edge catching overcast skylight
+      x.fillStyle = bakeFlash ? "rgba(128,148,178,0.14)" : "rgba(110,126,152,0.038)";
+      x.fillRect(rx - 1.2, gfY + 4, 1.0, gfH * 0.78);
+    }
+  }
   x.restore(); // clip
 
   // outside the outline: a mast that came down across the roof edge, rubble where a collapse spilled
@@ -3654,9 +3731,9 @@ function drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o) {
   if (o.collapsed && near) {
     const rx = o.flip ? bx - 4 : bx + bw * 0.4, rw = bw * 0.7;
     x.fillStyle = shade(col, -0.2);
-    x.beginPath(); x.moveTo(rx, baseY + ext);
+    x.beginPath(); x.moveTo(rx, botY);
     for (let i = 0; i <= 6; i++) x.lineTo(rx + rw * (i / 6), baseY - (i === 0 || i === 6 ? 1 : 3 + r() * 8));
-    x.lineTo(rx + rw, baseY + ext); x.closePath(); x.fill();
+    x.lineTo(rx + rw, botY); x.closePath(); x.fill();
   }
   if (bakeLit && (o.broken || o.collapsed || o.hole || o.shell)) beforeWhole(x, ly, li, bx, top, bw, baseY, ext, col);
   x.restore(); // lean
@@ -3669,18 +3746,20 @@ function bakeBackdrop(mode) {
   // "afterLo", "fireLo1", "fireLo2": small copies of the ruin, without and with each half of the fires, whose difference is the firelight
   // "near1".."near4": the intact city in black from that row forward, for the blast wave to pass behind; "silAfter2": the
   // same of the ruin, the rows that stood in front of the dust when the steel came down
-  const aw = L.apW, ah = L.apH, md = mode || "", nearK = md.startsWith("near") ? +md.slice(4) : md.startsWith("silAfter") && md.length > 8 ? +md.slice(8) : 0;
-  const sil = md === "sil" || md === "silS" || md.startsWith("silAfter") || nearK > 0;
-  // "flash", "afterFlash": the same city in the instant of a lightning flash: the cloud lit from inside, the mist between the rows
-  // glowing, every roof edge and wet face catching it, the fronts still dark. Laid over the night one, only where it is lighter
-  const flash = md === "flash" || md === "afterFlash";
+  const aw = L.apW, ah = L.apH, md = mode || "";
+  const tornM = md.match(/^torn(?:Sil|Flash)?([345])(?:_([1-4]))?$/), tornEf = tornM ? +tornM[1] : 0, fullTorn = md === "torn" + tornEf;
+  const nearK = md.startsWith("near") ? +md.slice(4) : md.startsWith("silAfter") && md.length > 8 ? +md.slice(8) : tornM && tornM[2] ? +tornM[2] : 0;
+  const sil = md === "sil" || md === "silS" || md.startsWith("silAfter") || md.startsWith("tornSil") || nearK > 0;
+  // "flash", "afterFlash", "tornFlash3..5": the same city in the instant of a lightning flash
+  const flash = md === "flash" || md === "afterFlash" || md.startsWith("tornFlash");
   const after = md === "after" || md === "afterFlash" || md.startsWith("silAfter") || md === "afterLo" || md.startsWith("fireLo"), lo = md === "afterLo" || md.startsWith("fireLo");
   const fireOn = md === "fireLo1" ? 1 : md === "fireLo2" ? 2 : 0, fullAfter = md === "after";
   const SS = lo ? 0.5 : md === "silS" ? 0.75 : nearK ? NEAR_SS : flash ? Math.min(1.5, Math.max(1, DPR)) : Math.min(2, Math.max(1.5, DPR)); // supersample for crispness
   bakeFlash = flash;
-  const rd = after ? hashRng(4242) : null, rf = after ? hashRng(9090) : null, fires = [];
+  const rd = after ? hashRng(4242) : tornEf ? hashRng(7331 + tornEf * 101) : null, rf = after ? hashRng(9090) : null, fires = [];
+  const tSmokes = fullTorn ? [] : null;
   let rq = rd; // the stream the cuts draw from: the ruin's own, but the far blast's new cuts take theirs apart so nothing else re-rolls
-  bakeAfter = after;
+  bakeAfter = after || tornEf > 0;
   beforeBakeMode(md);
   const c = document.createElement("canvas");
   c.width = Math.ceil(aw * SS); c.height = Math.ceil(ah * SS);
@@ -3746,9 +3825,10 @@ function bakeBackdrop(mode) {
       const qb = hashRng(8128), px = aw * 0.887, dy = ah * 0.506, pt = ah * 0.305, lw = Math.max(1.6, 3.4 * ps), sp = Math.max(6, 13 * ps), ax = aw * 0.772, span = aw * 0.27, mid = px + span / 2, lowY = dy - 3 * ps, g0 = aw * 0.925, g1 = aw * 0.966;
       const cab = cx => cx >= px ? lowY - (lowY - pt) * Math.pow((cx - mid) / (span / 2), 2) : pt + (dy - pt) * Math.pow((px - cx) / (px - ax), 1.22);
       x.fillStyle = x.strokeStyle = "rgba(" + rgbG + "," + (flash ? 0.92 : 0.72) + ")"; x.lineCap = "butt";
-      if (after) {
+      if (after || tornEf === 5) {
         for (const s of [-1, 1]) { const hgt = (gb - pt) * (0.22 + 0.3 * qb()); x.beginPath(); x.moveTo(px + s * sp / 2 - lw / 2, gb + 4); x.lineTo(px + s * sp / 2 - lw / 2, gb - hgt + 3 * qb()); x.lineTo(px + s * sp / 2 + lw / 2, gb - hgt - 4 * qb()); x.lineTo(px + s * sp / 2 + lw / 2, gb + 4); x.closePath(); x.fill(); }
       } else {
+        const g0t = tornEf === 4 ? aw * 0.84 : g0, g1t = tornEf === 4 ? aw * 0.99 : g1;
         for (const s of [-1, 1]) x.fillRect(px + s * sp / 2 - lw / 2, pt, lw, gb - pt + 4);
         for (const by of [pt + 2 * ps, pt + (dy - pt) * 0.42, dy + 4 * ps]) x.fillRect(px - sp / 2, by, sp, Math.max(1.2, 2 * ps));
         x.fillRect(px - sp / 2 - lw, pt - 2 * ps, sp + lw * 2, Math.max(1.2, 2 * ps)); // the saddle the cables go over
@@ -3757,22 +3837,31 @@ function bakeBackdrop(mode) {
         x.stroke();
         x.lineWidth = Math.max(0.5, 0.7 * ps); x.beginPath();
         for (let cx = ax + 7 * ps; cx < aw; cx += 7.5 * ps) { // the hangers: over the gap they hang loose, each a different length, a little off the plumb
-          const cy = cab(cx), gone = !bakeLit && cx > g0 && cx < g1, u = qb();
+          const cy = cab(cx), gone = !bakeLit && cx > g0t && cx < g1t, u = qb();
           if (dy - cy < 3) continue;
           x.moveTo(cx, cy); x.lineTo(cx + (gone ? (u - 0.5) * 3 : 0), gone ? cy + (dy - cy) * (0.3 + 0.55 * u) : dy);
         }
         x.stroke();
-        for (const [d0, d1] of (bakeLit ? [[ax, aw + 2]] : [[ax, g0], [g1, aw + 2]])) { x.fillRect(d0, dy, d1 - d0, Math.max(1.4, 2.2 * ps)); x.fillRect(d0, dy + 3.6 * ps, d1 - d0, Math.max(0.7, 1 * ps)); for (let cx = d0 + 3; cx < d1; cx += 6 * ps) x.fillRect(cx, dy, Math.max(0.6, 0.8 * ps), 3.6 * ps); }
-        x.lineWidth = Math.max(1.2, 2 * ps); x.beginPath(); x.moveTo(g0 - 1, dy + 1); x.lineTo(g0 + 9 * ps, dy + 8 * ps); if (!bakeLit) x.stroke(); // the last panel of the deck hanging down into the gap
+        for (const [d0, d1] of (bakeLit ? [[ax, aw + 2]] : [[ax, g0t], [g1t, aw + 2]])) { x.fillRect(d0, dy, d1 - d0, Math.max(1.4, 2.2 * ps)); x.fillRect(d0, dy + 3.6 * ps, d1 - d0, Math.max(0.7, 1 * ps)); for (let cx = d0 + 3; cx < d1; cx += 6 * ps) x.fillRect(cx, dy, Math.max(0.6, 0.8 * ps), 3.6 * ps); }
+        x.lineWidth = Math.max(1.2, 2 * ps); x.beginPath(); x.moveTo(g0t - 1, dy + 1); x.lineTo(g0t + 9 * ps, dy + 8 * ps); if (!bakeLit) x.stroke(); // the last panel of the deck hanging down into the gap
         if (bakeLit) beforeBridgeLights(x, ax, aw, dy, pt, px, ps, cab);
       }
     }
     for (const [sx, hk] of [[0.035, 0.8], [0.105, 1], [0.205, 0.9], [0.275, 1.15], [0.345, 0.85], [0.505, 0.7], [0.80, 0.8], [0.975, 0.75]]) {
       const tw = (17 + q() * 20) * ps, th0 = ah * (0.24 + q() * 0.12) * hk, gx0 = aw * sx + (q() - 0.5) * aw * 0.025 - tw / 2, tiers = Math.floor(q() * 3), t1 = 0.5 + q() * 0.22, t2 = 0.1 + q() * 0.08, sideK = q();
       let th = th0, torn = null, newlyTorn = false;
-      if (after) { // the bomb took the nearer ones down to stumps; the far blast, the ones around it
-        const hb = hashRng(Math.floor(sx * 9973) + 77), c1 = 1 - Math.min(1, Math.abs(sx - NUKE.x) / 0.62), c2 = B2HIT ? 1 - Math.min(1, Math.abs(sx - B2HIT.x) / 0.3) : 0, nz = (hb() - 0.5) * 0.2, hit = Math.max(c1 * 1.15, c2 * 1.3) + nz;
-        if (hit > 0.3) { th = th0 * clamp(1.05 - hit, 0.1, 0.8); torn = hb; newlyTorn = c1 * 1.15 + nz <= 0.3; } // newly: it stood through the first one, and the far blast is what takes it
+      if (after || tornEf) { // the bomb or tornado took distant high-rises down to jagged stepped stumps or erased them in the F-5 swath
+        const hb = hashRng(Math.floor(sx * 9973) + 77 + tornEf * 31);
+        if (tornEf) {
+          if (tornEf === 5 && sx > 0.16 && sx < 0.74) { th = th0 * (0.04 + 0.08 * hb()); torn = hb; } // F-5 Finger of God levels distant core skyscrapers nearly to the earth
+          else {
+            const tHit = tornEf === 5 ? 0.78 : tornEf === 4 ? (sx > 0.10 && sx < 0.76 ? 0.70 : 0.18) : (sx > 0.18 && sx < 0.56 ? 0.52 : 0.0);
+            if (tHit + (hb() - 0.5) * 0.18 > 0.30) { th = th0 * clamp(1.0 - tHit + (hb() - 0.5) * 0.15, 0.10, 0.76); torn = hb; }
+          }
+        } else {
+          const c1 = 1 - Math.min(1, Math.abs(sx - NUKE.x) / 0.62), c2 = B2HIT ? 1 - Math.min(1, Math.abs(sx - B2HIT.x) / 0.3) : 0, nz = (hb() - 0.5) * 0.2, hit = Math.max(c1 * 1.15, c2 * 1.3) + nz;
+          if (hit > 0.3) { th = th0 * clamp(1.05 - hit, 0.1, 0.8); torn = hb; newlyTorn = c1 * 1.15 + nz <= 0.3; } // newly: it stood through the first one, and the far blast is what takes it
+        }
       }
       const top = gb - th, fg = x.createLinearGradient(0, gb - th0, 0, gb);
       fg.addColorStop(0, "rgba(" + rgbG + ",0)"); fg.addColorStop(0.5, "rgba(" + rgbG + "," + 0.34 * gA + ")"); fg.addColorStop(1, "rgba(" + rgbG + "," + 0.46 * gA + ")");
@@ -3830,25 +3919,26 @@ function bakeBackdrop(mode) {
 
   const breakAt = (bx, top, bw, baseY, dmg) => {
     // what is left standing: a slanted, ragged break across the building, and nothing above it
-    const bh = baseY - top, keep = dmg.v > 0.8 ? 0.07 + 0.2 * dmg.f : 0.34 + 0.4 * dmg.f;
+    const bh = baseY - top;
+    const keep = dmg.tk !== undefined ? dmg.tk : (dmg.v > 0.8 ? 0.07 + 0.2 * dmg.f : 0.34 + 0.4 * dmg.f);
     const yL = baseY - bh * keep * (0.75 + 0.5 * dmg.s), yR = baseY - bh * keep * (1.25 - 0.5 * dmg.s);
     const n = Math.max(4, Math.round(bw / 5)), pts = [];
     for (let i = 0; i <= n; i++) { const q = i / n; pts.push([bx - 3 + (bw + 6) * q, yL + (yR - yL) * q + (rq() - 0.5) * Math.min(16, bh * 0.1)]); }
     let yT = Math.min(yL, yR);
-    if (dmg.b2 > 0.45) { // the far blast tore it: a torn top, a column or a corner left standing, bites out of it (its own stream, so nothing else re-rolls)
+    if (dmg.b2 > 0.45) { // jagged torn concrete edge with columns or corners left sticking up
       const j = hashRng(Math.floor(bx * 53) + 7), p2 = [], lo = baseY - 3;
       for (let i = 0; i < pts.length; i++) {
-        const [px, py] = pts[i], u = j(), up = u < 0.2 ? bh * (0.08 + 0.22 * j()) : 0; // a piece of wall or a corner still up: two points at one height, not a spire
-        let y = py + (j() - 0.5) * bh * 0.14 - up;
-        if (u > 0.82) y += bh * (0.05 + 0.12 * j());
+        const [px, py] = pts[i], u = j(), up = u < 0.22 ? bh * (0.08 + 0.22 * j()) : 0; // a piece of wall or a corner still up: two points at one height, not a spire
+        let y = py + (j() - 0.5) * bh * 0.15 - up;
+        if (u > 0.80) y += bh * (0.05 + 0.13 * j());
         p2.push([px, clamp(y, top + 2, lo)]);
-        if (i < pts.length - 1) { const nx = pts[i + 1]; p2.push([(px + nx[0]) / 2 + (j() - 0.5) * 2, clamp(up ? y + (j() - 0.5) * 3 : (py + nx[1]) / 2 + (j() - 0.35) * bh * 0.12, top + 2, lo)]); }
+        if (i < pts.length - 1) { const nx = pts[i + 1]; p2.push([(px + nx[0]) / 2 + (j() - 0.5) * 2, clamp(up ? y + (j() - 0.5) * 3 : (py + nx[1]) / 2 + (j() - 0.35) * bh * 0.13, top + 2, lo)]); }
       }
       pts.length = 0; for (const p of p2) { pts.push(p); yT = Math.min(yT, p[1]); }
     }
-    x.save(); x.beginPath(); x.moveTo(bx - 3, baseY + ext + 4);
+    x.save(); x.beginPath(); x.moveTo(bx - 3, Math.max(baseY + ext + 4, ah + 8));
     for (const p of pts) x.lineTo(p[0], p[1]);
-    x.lineTo(bx + bw + 3, baseY + ext + 4); x.closePath(); x.clip();
+    x.lineTo(bx + bw + 3, Math.max(baseY + ext + 4, ah + 8)); x.closePath(); x.clip();
     return { pts, top: yT, bh };
   };
   const breakEdge = (cut, bx, bw, baseY, col) => {
@@ -3862,27 +3952,106 @@ function bakeBackdrop(mode) {
   let skN = 0;
   const skel = (li, bx, bw, top, cut, col) => { // the frame left standing over the break: a few low bent columns with diagonal braces, some gone
     const h = hashRng(Math.floor(bx * 29) + li * 3);
-    if (skN >= 2 || li > 1 || h() > 0.55 || cut.top - top < 12) return;
+    const maxSk = tornEf === 5 ? 11 : tornEf === 4 ? 6 : tornEf === 3 ? 3 : 2;
+    const maxLi = tornEf >= 4 ? 3 : tornEf === 3 ? 2 : 1;
+    if (skN >= maxSk || li > maxLi || h() > (tornEf >= 4 ? 0.68 : 0.55) || cut.top - top < 12) return;
     skN++;
-    const lost = Math.min(cut.top - top, 8 + 4 * h()), nC = 3 + Math.floor(h() * 2), cols = []; // low and stubby: a few bent columns braced in diagonals, never a pole or a flat slab
-    for (let i = 0; i < nC; i++) { const cx = bx + 1.5 + (bw - 3) * (i / (nC - 1)) + (h() - 0.5) * 2, ty = cut.top + 3 - lost * (0.3 + 0.7 * h()), k1 = (h() - 0.5) * 3; cols.push([cx, cut.top + 4, cx + k1, (cut.top + 4 + ty) / 2, cx + k1 + (h() - 0.5) * 2.5, ty]); }
-    x.strokeStyle = shade(col, -0.45); x.lineCap = "butt"; x.lineWidth = li ? 1.1 : 0.85;
+    const lost = Math.min(cut.top - top, (tornEf >= 4 ? 12 : 8) + 6 * h()), nC = 3 + Math.floor(h() * 2), cols = []; // low and stubby: a few bent columns braced in diagonals, never a pole or a flat slab
+    for (let i = 0; i < nC; i++) { const cx = bx + 1.5 + (bw - 3) * (i / (nC - 1)) + (h() - 0.5) * 2, ty = cut.top + 3 - lost * (0.3 + 0.7 * h()), k1 = (h() - 0.5) * 3.5; cols.push([cx, cut.top + 4, cx + k1, (cut.top + 4 + ty) / 2, cx + k1 + (h() - 0.5) * 3.2, ty]); }
+    x.strokeStyle = shade(col, -0.45); x.lineCap = "butt"; x.lineWidth = li ? 1.15 : 0.85;
     for (const c of cols) { x.beginPath(); x.moveTo(c[0], c[1]); x.lineTo(c[2], c[3]); x.lineTo(c[4], c[5]); x.stroke(); }
-    x.lineWidth = li ? 0.8 : 0.6;
+    x.lineWidth = li ? 0.82 : 0.6;
     for (let i = 0; i < nC - 1; i++) {
       const a = cols[i], b = cols[i + 1];
       if (h() < 0.7) { x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[2], b[3]); x.stroke(); }
       if (h() < 0.6) { x.beginPath(); x.moveTo(b[2], b[3]); x.lineTo(a[4], a[5]); x.stroke(); }
     }
   };
-  const rubble = (bx, bw, baseY, col) => { // what came down, heaped at the foot of it
-    x.fillStyle = shade(col, -0.3); x.beginPath(); x.moveTo(bx - 6, baseY + ext);
-    const n = 6; for (let i = 0; i <= n; i++) x.lineTo(bx - 6 + (bw + 12) * (i / n), baseY - (i === 0 || i === n ? 1 : 3 + rq() * 9));
-    x.lineTo(bx + bw + 6, baseY + ext); x.closePath(); x.fill();
+  const rubble = (bx, bw, baseY, col) => { // what came down, heaped at the foot of it and grounded to the street
+    const botY = Math.max(baseY + ext, ah + 6);
+    x.fillStyle = shade(col, -0.3); x.beginPath(); x.moveTo(bx - 6, botY);
+    const n = 6; for (let i = 0; i <= n; i++) x.lineTo(bx - 6 + (bw + 12) * (i / n), baseY - (i === 0 || i === n ? 1 : 3 + rq() * (tornEf === 5 ? 11 : 9)));
+    x.lineTo(bx + bw + 6, botY); x.closePath(); x.fill();
   };
-  const damage = (li, cx, keep) => { // how hard the blast hit this building: harder toward it, harder in the far rows that faced it
+  const tornGroundScar = (li, bx, bw, baseY, col, erased) => {
+    // Carved-up earth, churned wet mud ridges, shattered concrete foundation slabs and twisted rebar where the Finger of God scoured the ground
+    const hs = hashRng(Math.floor(bx * 73) + li * 409 + tornEf * 19);
+    const moundH = erased ? (4 + hs() * 11) : (3 + hs() * 7), botY = Math.max(baseY + ext, ah + 6);
+    // Gouged wet dark earth & churned mud mound
+    x.fillStyle = li >= 3 ? "rgb(14,11,9)" : "rgb(18,16,15)";
+    x.beginPath();
+    x.moveTo(bx - 10, botY);
+    const steps = 7;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps, h2 = (i === 0 || i === steps) ? 0 : moundH * (0.35 + 0.85 * hs()) * Math.sin(u * Math.PI);
+      x.lineTo(bx - 10 + (bw + 20) * u, baseY + (erased ? 5 : 1) - h2);
+    }
+    x.lineTo(bx + bw + 10, botY); x.closePath(); x.fill();
+    // Subtle torn brown-gray mud/subsoil scour streaks across the churned earth
+    if (!sil && li >= 2) {
+      x.fillStyle = li >= 3 ? "rgba(42,33,25,0.42)" : "rgba(46,39,32,0.28)";
+      for (let k = 0; k < 3; k++) {
+        const sx = bx + hs() * bw * 0.7, sw = bw * (0.25 + hs() * 0.45);
+        x.fillRect(sx, baseY + (erased ? 3 : 0) - hs() * moundH * 0.45, sw, 1.5 + hs() * 2.2);
+      }
+    }
+    // Jagged broken concrete slab chunks & bent exposed rebar sticking up out of the leveled foundation
+    if (erased && li >= 2 && hs() < 0.78) {
+      const nSlabs = 2 + Math.floor(hs() * 3);
+      for (let k = 0; k < nSlabs; k++) {
+        const px = bx + hs() * bw, py = baseY + 2 - hs() * moundH * 0.65;
+        const slw = 5 + hs() * 11, slh = 2 + hs() * 4.5, ang = (hs() - 0.5) * 0.75;
+        x.save(); x.translate(px, py); x.rotate(ang);
+        x.fillStyle = shade(col, -0.18);
+        x.fillRect(-slw * 0.5, -slh * 0.5, slw, slh);
+        x.restore();
+      }
+      // Bent dark rebar spikes / snapped pole
+      x.strokeStyle = shade(col, -0.45); x.lineWidth = 0.9;
+      for (let k = 0; k < 3; k++) {
+        const rx = bx + 3 + hs() * Math.max(4, bw - 6), ry = baseY + 1 - hs() * moundH * 0.5;
+        x.beginPath(); x.moveTo(rx, ry + 3); x.lineTo(rx + (hs() - 0.5) * 6, ry - 4 - hs() * 9); x.stroke();
+      }
+    }
+  };
+  const damage = (li, cx, keep) => { // blast or tornado structural shear with unmistakable carved destruction corridors
     const a = rd(), b = rd(), c2 = rd();
     rq = rd;
+    if (tornEf) {
+      if (keep) return null; // preserve siren tower's foundation roof so the siren stays playable
+      const nx = cx / aw;
+      // Diagonal perspective swath: slightly shifted right on closer rows so you literally see a carved trail coming from far-left toward the shelter!
+      const swathCenter = (tornEf === 3 ? 0.35 : tornEf === 4 ? 0.43 : 0.46) + (li - 2) * 0.032;
+      const dist = Math.abs(nx - swathCenter);
+      if (tornEf === 3) {
+        // F-3: unmistakable carved notch through left-center city (flanks stay tall & intact so the destruction corridor jumps out!)
+        const halfW = 0.19;
+        if (dist > halfW + 0.04) return null;
+        const core = clamp(1 - dist / halfW, 0, 1);
+        const v = clamp(core * 1.15 + (a - 0.42) * 0.32, 0, 1);
+        if (v < 0.34) return null;
+        // Inside the F-3 bullseye, buildings drop to 20-52% jagged ruins; edges lose roofs/top floors
+        return { v, f: b, s: c2, o: true, b2: 0.72, v0: 0, tk: clamp(0.64 - 0.44 * core + (b - 0.5) * 0.22, 0.18, 0.76), erased: false };
+      } else if (tornEf === 4) {
+        // F-4: massive wide canyon of devastation (center blocks leveled to low rubble/stumps, outer flanks ragged half-towers)
+        const halfW = 0.34;
+        if (dist > halfW + 0.05) return null;
+        const core = clamp(1 - dist / halfW, 0, 1);
+        const v = clamp(core * 1.25 + (a - 0.38) * 0.28, 0, 1);
+        if (v < 0.26) return null;
+        const erased = core > 0.68 && a < 0.48 && li >= 2;
+        return { v, f: b, s: c2, o: true, b2: 0.88, v0: 0, tk: erased ? 0 : clamp(0.56 - 0.46 * core + (b - 0.5) * 0.20, 0.08, 0.64), erased };
+      } else {
+        // F-5 ("Finger of God"): massive scoured-earth annihilation swath!
+        // Center corridor (dist < 0.27) is WIPED CLEAN TO SCORCHED EARTH, MUD & RUBBLE SLABS so open sky & gouged ground show straight through!
+        // Flanks (0.27..0.52) are shredded jagged low concrete ruins & exposed twisted steel skeletons
+        const halfW = 0.48;
+        const core = clamp(1 - dist / halfW, 0, 1);
+        const v = clamp(0.42 + core * 0.95 + (a - 0.35) * 0.25, 0, 1);
+        const erased = dist < (li >= 3 ? 0.29 : 0.24) && (a < 0.86 || li === 4);
+        return { v, f: b, s: c2, o: true, b2: 0.98, v0: 0, tk: erased ? 0 : clamp(0.44 - 0.38 * core + (b - 0.45) * 0.22, 0.06, 0.50), erased };
+      }
+    }
     let v0 = -1, f = b, s = c2;
     if (!keep && li >= 1) { const close = 1 - Math.min(1, Math.abs(cx - aw * NUKE.x) / (aw * 1.1)); v0 = clamp(close * [0, 1, 1, 0.8, 0.6][li] * 1.2 + (a - 0.5) * 0.6, 0, 1); }
     if (B2HIT && !keep) { // the far blast: the buildings within a quarter of the window of it, the far rows hardest, from its own stream
@@ -3922,11 +4091,20 @@ function bakeBackdrop(mode) {
       // dead high-rises in the far rows, tall enough to lose their tops in the scud
       if (ly.tall && tallI < ly.tall.length && bx + bw > ly.tall[tallI]) {
         const tw = (li === 1 ? 18 : 30) + r() * 12, th = ah * (li === 1 ? 0.30 + r() * 0.10 : 0.36 + r() * 0.08);
-        const dmgT = rd ? damage(li, bx + tw / 2, false) : null, cutT = dmgT && dmgT.v > 0.45 ? breakAt(bx, baseY - th, tw, baseY, dmgT) : null;
-        drawTallTower(x, r, ly, li, bx, baseY - th, tw, baseY, ext);
-        if (bakeLit) beforeTall(x, ly, li, bx, baseY - th, tw, baseY, ext);
-        if (cutT && fullAfter && B2HIT && B2HIT.rec && !dmgT.o) B2HIT.rec.push({ x: bx, w: tw, top: baseY - th, base: baseY, pts: cutT.pts, li, col: ly.col, haze: ly.haze, tall: true }); // what the far blast broke off, for the collapse to animate
-        if (cutT) { breakEdge(cutT, bx, tw, baseY, ly.col); x.restore(); rubble(bx, tw, baseY, ly.col); if (dmgT.b2 > 0.6) skel(li, bx, tw, baseY - th, cutT, ly.col); }
+        const dmgT = rd ? damage(li, bx + tw / 2, false) : null;
+        if (dmgT && dmgT.erased) {
+          // Spend drawTallTower RNG identically by drawing into an empty clip, then paint carved-up mud & shattered foundation slab!
+          x.save(); x.beginPath(); x.rect(0, 0, 0, 0); x.clip();
+          drawTallTower(x, r, ly, li, bx, baseY - th, tw, baseY, ext);
+          x.restore();
+          tornGroundScar(li, bx, tw, baseY, ly.col, true);
+        } else {
+          const cutT = dmgT && dmgT.v > (tornEf ? 0.24 : 0.45) ? breakAt(bx, baseY - th, tw, baseY, dmgT) : null;
+          drawTallTower(x, r, ly, li, bx, baseY - th, tw, baseY, ext);
+          if (bakeLit) beforeTall(x, ly, li, bx, baseY - th, tw, baseY, ext);
+          if (cutT && fullAfter && B2HIT && B2HIT.rec && !dmgT.o) B2HIT.rec.push({ x: bx, w: tw, top: baseY - th, base: baseY, pts: cutT.pts, li, col: ly.col, haze: ly.haze, tall: true }); // what the far blast broke off, for the collapse to animate
+          if (cutT) { breakEdge(cutT, bx, tw, baseY, ly.col); x.restore(); if (tornEf >= 4) tornGroundScar(li, bx, tw, baseY, ly.col, false); else rubble(bx, tw, baseY, ly.col); if (dmgT.b2 > 0.6) skel(li, bx, tw, baseY - th, cutT, ly.col); }
+        }
         bx += tw + 6 + r() * 12; tallI++; continue;
       }
       // demolition lots: nothing stands here any more
@@ -3954,10 +4132,16 @@ function bakeBackdrop(mode) {
         const fq = r(); o.ftype = fq < 0.65 ? 0 : (fq < 0.83 ? 1 : 2);
       }
       const dmg = rd ? damage(li, bx + bw / 2, spansTower || o.fire) : null;
-      const cut = dmg && dmg.v > 0.45 ? breakAt(bx, top, bw, baseY, dmg) : null;
+      const erasedB = !!(dmg && dmg.erased);
+      const cut = !erasedB && dmg && dmg.v > (tornEf ? 0.24 : 0.45) ? breakAt(bx, top, bw, baseY, dmg) : null;
+      if (erasedB) { x.save(); x.beginPath(); x.rect(0, 0, 0, 0); x.clip(); }
       const res = drawBuilding(x, r, ly, li, bx, top, bw, baseY, ext, o);
+      if (erasedB) { x.restore(); tornGroundScar(li, bx, bw, baseY, ly.col, true); }
       if (cut && fullAfter && B2HIT && B2HIT.rec && !dmg.o && li <= 2 && baseY - top > ah * 0.1) B2HIT.rec.push({ x: bx, w: bw, top, base: baseY, pts: cut.pts, li, col: ly.col, haze: ly.haze, tall: false });
-      if (rd) burn(li, bx, bw, top, baseY, cut, dmg);
+      if (rf) burn(li, bx, bw, top, baseY, cut, dmg);
+      if (tSmokes && (cut || erasedB) && li >= 1 && li <= 3 && tSmokes.length < (tornEf === 5 ? 6 : tornEf === 4 ? 4 : 2) && (bx / aw) > 0.14 && (bx / aw) < 0.82) {
+        if (tSmokes.every(sm => Math.abs(sm.fx - (bx + bw * 0.5) / aw) > 0.10)) tSmokes.push({ fx: (bx + bw * 0.5) / aw, fy: (erasedB ? baseY - 4 : cut.top) / ah, ph: (bx * 0.017) % 1 });
+      }
       if (res && o.fire) anchors.smoke = res;
       // a second, thinner fire far across the city
       if (li === 1 && !anchors.smoke2 && bx > aw * 0.74 && bh > ah * 0.08) anchors.smoke2 = { x: bx + bw * 0.5, y: top };
@@ -3967,13 +4151,13 @@ function bakeBackdrop(mode) {
       // one cold smokestack on a wide mid-row roof
       if (wounds.stack > 0 && li === 3 && bw > 44 && !spansTower && r() < 0.25) {
         const sx = bx + bw * (0.25 + r() * 0.5), sh2 = ah * (0.12 + r() * 0.05);
-        x.fillStyle = shade(ly.col, -0.3); x.fillRect(sx - 2.2, top - sh2, 4.4, sh2); x.fillRect(sx - 3.2, top - sh2 - 2, 6.4, 3);
+        if (!erasedB) { x.fillStyle = shade(ly.col, -0.3); x.fillRect(sx - 2.2, top - sh2, 4.4, sh2); x.fillRect(sx - 3.2, top - sh2 - 2, 6.4, 3); }
         wounds.stack--;
       }
       // rooftop clutter, sparse
-      if (ly.clut && !o.broken && !o.collapsed && !o.lean && !o.setback && r() < ly.clut) drawClutter(x, r, bx, top, bw, shade(ly.col, -0.35));
-      if (li >= 1 && !o.broken && !o.collapsed && !o.lean && !o.setback && !o.fire && !spansTower) { const qk = hashRng(Math.floor(bx * 37) + li * 911); if (qk() < (li >= 3 ? 0.8 : 0.55)) roofKit(x, qk, bx, top, bw, shade(ly.col, li >= 3 ? -0.35 : -0.15), li >= 3); }
-      if (cut) { breakEdge(cut, bx, bw, baseY, ly.col); x.restore(); rubble(bx, bw, baseY, ly.col); if (dmg.b2 > 0.6) skel(li, bx, bw, top, cut, ly.col); }
+      if (!erasedB && ly.clut && !o.broken && !o.collapsed && !o.lean && !o.setback && r() < ly.clut) drawClutter(x, r, bx, top, bw, shade(ly.col, -0.35));
+      if (!erasedB && li >= 1 && !o.broken && !o.collapsed && !o.lean && !o.setback && !o.fire && !spansTower) { const qk = hashRng(Math.floor(bx * 37) + li * 911); if (qk() < (li >= 3 ? 0.8 : 0.55)) roofKit(x, qk, bx, top, bw, shade(ly.col, li >= 3 ? -0.35 : -0.15), li >= 3); }
+      if (cut) { breakEdge(cut, bx, bw, baseY, ly.col); x.restore(); if (tornEf >= 4) tornGroundScar(li, bx, bw, baseY, ly.col, false); else rubble(bx, bw, baseY, ly.col); if (dmg.b2 > 0.6) skel(li, bx, bw, top, cut, ly.col); }
       // remember the mid-ground rooftop the siren mast stands on
       if (spansTower && !towerFound) { towerBaseY = top; towerFound = true; }
       bx += Math.max(bw + 4 + r() * 10, (ly.wMax * (ly.gapK || 0.9)) * (0.55 + r() * 0.7));
@@ -4029,23 +4213,44 @@ function bakeBackdrop(mode) {
     if (hR) x.restore();
   });
 
-  // abandoned tower crane, mid-left, its load never set down
+  // abandoned tower crane, mid-left, its load never set down (snapped/buckled/vanished by tornado EF-3/4/5)
   const crx = aw * 0.15, crTop = ah * 0.30, crBase = ah * 0.62, hC = hideFor(1);
-  x.strokeStyle = "rgba(9,12,18,0.8)"; x.lineWidth = 1.6; x.lineCap = "round";
-  x.beginPath(); x.moveTo(crx, crBase); x.lineTo(crx, crTop); x.stroke();
-  x.lineWidth = 0.6;
-  for (let yy = crTop + 6; yy < crBase; yy += 7) { x.beginPath(); x.moveTo(crx - 2.2, yy); x.lineTo(crx + 2.2, yy); x.stroke(); }
-  x.lineWidth = 1.1;
-  x.beginPath(); x.moveTo(crx - aw * 0.045, crTop + 4); x.lineTo(crx + aw * 0.115, crTop + 4); x.stroke();
-  x.beginPath(); x.moveTo(crx, crTop - 8); x.lineTo(crx + aw * 0.11, crTop + 4); x.stroke();
-  x.beginPath(); x.moveTo(crx, crTop - 8); x.lineTo(crx - aw * 0.04, crTop + 4); x.stroke();
-  x.beginPath(); x.moveTo(crx, crTop - 8); x.lineTo(crx, crTop + 4); x.stroke();
-  const hkX = crx + aw * 0.08, hkLen = ah * 0.15;
-  x.lineWidth = 0.7;
-  x.beginPath(); x.moveTo(hkX, crTop + 4); x.lineTo(hkX + 1.5, crTop + 4 + hkLen); x.stroke();
-  x.fillStyle = "rgba(9,12,18,0.85)";
-  x.save(); x.translate(hkX + 1.5, crTop + 4 + hkLen); x.rotate(0.07); x.fillRect(-7, 0, 14, 4.5); x.restore();
-  if (bakeLit) beforeCraneLight(x, crx, crTop, aw);
+  if (tornEf === 5) {
+    // F-5: crane ripped clean away, only a twisted stub at the base
+    x.strokeStyle = "rgba(9,12,18,0.85)"; x.lineWidth = 1.6; x.lineCap = "round";
+    x.beginPath(); x.moveTo(crx, crBase); x.lineTo(crx + 6, crBase - ah * 0.055); x.lineTo(crx + 15, crBase - ah * 0.042); x.stroke();
+  } else if (tornEf === 4) {
+    // F-4: tower mast buckled halfway up, jib draped over mid-row roofs
+    const midY = crBase - (crBase - crTop) * 0.46;
+    x.strokeStyle = "rgba(9,12,18,0.85)"; x.lineWidth = 1.6; x.lineCap = "round";
+    x.beginPath(); x.moveTo(crx, crBase); x.lineTo(crx + 2, midY); x.lineTo(crx + aw * 0.075, midY + ah * 0.085); x.stroke();
+    x.lineWidth = 0.65;
+    for (let yy = midY + 6; yy < crBase; yy += 7) { x.beginPath(); x.moveTo(crx - 2, yy); x.lineTo(crx + 3, yy); x.stroke(); }
+  } else if (tornEf === 3) {
+    // F-3: mast stands slightly bent, boom snapped and hanging down
+    x.strokeStyle = "rgba(9,12,18,0.82)"; x.lineWidth = 1.6; x.lineCap = "round";
+    x.beginPath(); x.moveTo(crx, crBase); x.lineTo(crx + 4, crTop + ah * 0.03); x.stroke();
+    x.lineWidth = 0.6;
+    for (let yy = crTop + ah * 0.04; yy < crBase; yy += 7) { const dx = 4 * (1 - (yy - crTop) / (crBase - crTop)); x.beginPath(); x.moveTo(crx + dx - 2.2, yy); x.lineTo(crx + dx + 2.2, yy); x.stroke(); }
+    x.lineWidth = 1.1;
+    x.beginPath(); x.moveTo(crx - aw * 0.03, crTop + ah * 0.04); x.lineTo(crx + 4, crTop + ah * 0.03); x.lineTo(crx + aw * 0.068, crTop + ah * 0.14); x.stroke();
+  } else {
+    x.strokeStyle = "rgba(9,12,18,0.8)"; x.lineWidth = 1.6; x.lineCap = "round";
+    x.beginPath(); x.moveTo(crx, crBase); x.lineTo(crx, crTop); x.stroke();
+    x.lineWidth = 0.6;
+    for (let yy = crTop + 6; yy < crBase; yy += 7) { x.beginPath(); x.moveTo(crx - 2.2, yy); x.lineTo(crx + 2.2, yy); x.stroke(); }
+    x.lineWidth = 1.1;
+    x.beginPath(); x.moveTo(crx - aw * 0.045, crTop + 4); x.lineTo(crx + aw * 0.115, crTop + 4); x.stroke();
+    x.beginPath(); x.moveTo(crx, crTop - 8); x.lineTo(crx + aw * 0.11, crTop + 4); x.stroke();
+    x.beginPath(); x.moveTo(crx, crTop - 8); x.lineTo(crx - aw * 0.04, crTop + 4); x.stroke();
+    x.beginPath(); x.moveTo(crx, crTop - 8); x.lineTo(crx, crTop + 4); x.stroke();
+    const hkX = crx + aw * 0.08, hkLen = ah * 0.15;
+    x.lineWidth = 0.7;
+    x.beginPath(); x.moveTo(hkX, crTop + 4); x.lineTo(hkX + 1.5, crTop + 4 + hkLen); x.stroke();
+    x.fillStyle = "rgba(9,12,18,0.85)";
+    x.save(); x.translate(hkX + 1.5, crTop + 4 + hkLen); x.rotate(0.07); x.fillRect(-7, 0, 14, 4.5); x.restore();
+    if (bakeLit) beforeCraneLight(x, crx, crTop, aw);
+  }
   if (hC) x.restore();
 
   // ---- what little is still lit on the ground: two pools, one of them under the failing streetlight ----
@@ -4083,17 +4288,204 @@ function bakeBackdrop(mode) {
   if (hM) x.restore();
 
   if (fullAfter) afterFires = fires;
-  if (sil) { x.globalCompositeOperation = "source-in"; x.fillStyle = "#000"; x.fillRect(0, 0, aw, ah); bakeAfter = bakeFlash = false; return c; }
-  // ---- ground fog bed and grade ----
+  if (tSmokes) TORN.smokes = tSmokes;
+  if (sil) {
+    // Ground-level street plane silhouette along the bottom strip so sky glows never shine up from underneath street gaps
+    x.fillStyle = "#000";
+    x.fillRect(0, ah * (tornEf === 5 ? 0.945 : 0.92), aw, ah * 0.10);
+    x.globalCompositeOperation = "source-in"; x.fillStyle = "#000"; x.fillRect(0, 0, aw, ah); bakeAfter = bakeFlash = false; return c;
+  }
+
+  // ---- Grounded foreground wet streetscape: rain-slick avenue, curbs, utility poles, sagging lines, traffic arm & parked car silhouettes ----
+  if (!lo) {
+    const qs = hashRng(4419);
+    const curbY = ah * 0.932, roadY = ah * 0.895;
+    // Deep wet avenue plane grounding the base of all front street canyons
+    const rdG = x.createLinearGradient(0, roadY - ah * 0.03, 0, ah);
+    rdG.addColorStop(0, "rgba(4,6,10,0)");
+    rdG.addColorStop(0.32, "rgba(5,7,11,0.72)");
+    rdG.addColorStop(0.62, "rgba(4,6,10,0.92)");
+    rdG.addColorStop(1, "rgba(2,3,6,0.98)");
+    x.fillStyle = rdG;
+    x.fillRect(0, roadY - ah * 0.03, aw, ah - roadY + ah * 0.04);
+
+    // Subtle rain-slick curb line & wet asphalt sheen catching overcast skylight (brighter during lightning flashes)
+    const sheenA = flash ? 0.22 : (bakeLit ? 0.10 : 0.055);
+    x.fillStyle = "rgba(116,136,164," + sheenA + ")";
+    x.fillRect(0, curbY, aw, 1.1);
+    for (let i = 0; i < 16; i++) {
+      const px = qs() * aw, py = curbY + 2 + qs() * (ah - curbY - 3);
+      const pw = aw * (0.025 + qs() * 0.065), ph = 1.0 + qs() * 1.8;
+      x.fillStyle = "rgba(110,132,162," + (sheenA * (0.45 + 0.75 * qs())).toFixed(3) + ")";
+      x.fillRect(px, py, pw, ph);
+    }
+    // Warm amber reflection streak in wet pavement directly beneath the flickering dying streetlight
+    if (anchors.dying && !after && tornEf < 4) {
+      softBlob(x, anchors.dying.x, curbY + (ah - curbY) * 0.45, 24, "218,136,56", 0.075, 0.26);
+    }
+
+    // Quiet abandoned parked car silhouettes hugging the dark wet curb (swept away in tornado swath or blasted)
+    const cars = [0.09, 0.36, 0.77, 0.91];
+    for (let ci = 0; ci < cars.length; ci++) {
+      const cx0 = aw * (cars[ci] + (qs() - 0.5) * 0.03);
+      const inSwath = tornEf >= 4 && cx0 > aw * (tornEf === 5 ? 0.15 : 0.24) && cx0 < aw * (tornEf === 5 ? 0.80 : 0.65);
+      if (inSwath) continue;
+      const cw = clamp(aw * (0.024 + qs() * 0.009), 22, 38), ch = cw * 0.34, cy0 = curbY + 1.5;
+      const tilt = (tornEf === 3 && ci === 1) ? 0.16 : (after && ci === 2) ? -0.11 : 0;
+      x.save(); x.translate(cx0, cy0); x.rotate(tilt);
+      x.fillStyle = "#04060a";
+      x.beginPath();
+      x.moveTo(-cw * 0.50, 0);
+      x.lineTo(-cw * 0.48, -ch * 0.52);
+      x.lineTo(-cw * 0.28, -ch * 0.58);
+      x.lineTo(-cw * 0.16, -ch * 1.0);
+      x.lineTo(cw * 0.19, -ch * 1.0);
+      x.lineTo(cw * 0.33, -ch * 0.56);
+      x.lineTo(cw * 0.49, -ch * 0.48);
+      x.lineTo(cw * 0.50, 0);
+      x.closePath(); x.fill();
+      // Faint wet specular catchlight across car roof & hood
+      x.strokeStyle = "rgba(130,152,184," + (flash ? 0.28 : 0.075) + ")"; x.lineWidth = 0.8;
+      x.beginPath(); x.moveTo(-cw * 0.15, -ch * 0.98); x.lineTo(cw * 0.18, -ch * 0.98); x.stroke();
+      x.restore();
+    }
+
+    // Sparse cobra-head streetlights & wooden/steel utility poles along the avenue + thin sagging power lines
+    const poleXs = [aw * 0.055, anchors.dying ? anchors.dying.x : aw * 0.22, aw * 0.44, aw * 0.66, aw * 0.86, aw * 0.96];
+    const poleTops = [];
+    for (let pi = 0; pi < poleXs.length; pi++) {
+      const px = poleXs[pi], py = curbY + 4;
+      const inSwath = tornEf >= 3 && px > aw * (tornEf === 5 ? 0.16 : tornEf === 4 ? 0.24 : 0.26) && px < aw * (tornEf === 5 ? 0.78 : tornEf === 4 ? 0.65 : 0.52);
+      const snapped = (tornEf >= 4 && inSwath) || (after && pi === 3);
+      const lean = snapped ? (0.38 + qs() * 0.42) * (pi % 2 ? 1 : -1) : (inSwath ? 0.18 : (qs() - 0.5) * 0.025);
+      const ph = ah * (snapped ? (0.055 + qs() * 0.035) : (0.145 + qs() * 0.035));
+      const tx = px + Math.sin(lean) * ph, ty = py - Math.cos(lean) * ph;
+      x.strokeStyle = "#05070c"; x.lineCap = "round";
+      x.lineWidth = 2.0;
+      x.beginPath(); x.moveTo(px, py + 6); x.lineTo(tx, ty); x.stroke();
+      if (!snapped) {
+        // Curved cobra-head streetlamp arm or utility crossarm
+        if (pi === 1 || pi === 3 || pi === 4) {
+          const dir = pi % 2 ? 1 : -1, armW = 14 + qs() * 6;
+          x.lineWidth = 1.2;
+          x.beginPath(); x.moveTo(tx, ty + 2); x.quadraticCurveTo(tx + dir * armW * 0.55, ty - 5, tx + dir * armW, ty - 2); x.stroke();
+          x.fillStyle = "#06080d"; x.fillRect(tx + dir * armW - 2.5, ty - 3, 5, 2.2);
+        } else {
+          x.lineWidth = 1.3;
+          x.beginPath(); x.moveTo(tx - 7, ty + 4); x.lineTo(tx + 7, ty + 4); x.stroke();
+        }
+        poleTops.push({ x: tx, y: ty + 4, ok: true });
+      } else {
+        // Severed dangling power wire hanging down from snapped pole
+        x.strokeStyle = "rgba(7,10,15,0.72)"; x.lineWidth = 0.7;
+        x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(tx + 6, ty + 14, tx + 2, ty + 28); x.stroke();
+        poleTops.push({ x: tx, y: ty, ok: false });
+      }
+    }
+    // Delicate sagging catenary power lines spanning intact adjacent poles across the street gaps
+    x.strokeStyle = flash ? "rgba(18,24,34,0.72)" : "rgba(6,8,13,0.68)";
+    x.lineWidth = 0.7;
+    for (let pi = 0; pi < poleTops.length - 1; pi++) {
+      const a = poleTops[pi], b = poleTops[pi + 1];
+      if (!a.ok || !b.ok) continue;
+      for (const dy of [0, 4.5]) {
+        const mx = (a.x + b.x) * 0.5, sag = 9 + Math.abs(b.x - a.x) * 0.045;
+        x.beginPath(); x.moveTo(a.x, a.y + dy); x.quadraticCurveTo(mx, (a.y + b.y) * 0.5 + dy + sag, b.x, b.y + dy); x.stroke();
+      }
+    }
+
+    // One quiet dark cantilever traffic signal arm over the avenue (snapped in F-4/F-5)
+    if (tornEf < 4) {
+      const gx = aw * 0.74, gy = curbY + 4, gh = ah * 0.13, arm = aw * 0.055;
+      x.strokeStyle = "#05070c"; x.lineWidth = 2.1;
+      x.beginPath(); x.moveTo(gx, gy + 5); x.lineTo(gx, gy - gh); x.lineTo(gx - arm, gy - gh + 2); x.stroke();
+      x.fillStyle = "#04060a";
+      for (const f of [0.42, 0.84]) x.fillRect(gx - arm * f - 2, gy - gh + 2, 4, 8.5);
+    }
+  }
+  // ---- Finger of God ground scour trench: organic ragged carved-up wet earth, churned mud ridges, rubble flanks & snapped utility poles ----
+  if (tornEf >= 4 && !sil) {
+    const qe = hashRng(9217 + tornEf * 53);
+    const scX0 = aw * (tornEf === 5 ? 0.16 : 0.25), scX1 = aw * (tornEf === 5 ? 0.78 : 0.63);
+    const scY0 = ah * 0.59, scY1 = ah + 4;
+    // Organic ragged left & right edges (never straight geometric trapezoid borders!)
+    const stepsE = 14, edgeL = [], edgeR = [];
+    for (let i = 0; i <= stepsE; i++) {
+      const f = i / stepsE, y = scY0 + (scY1 - scY0) * f;
+      const baseL = scX0 + (scX1 - scX0) * 0.18 * (1 - f) - aw * 0.055 * f;
+      const baseR = scX1 - (scX1 - scX0) * 0.22 * (1 - f) + aw * 0.065 * f;
+      edgeL.push([baseL + (qe() - 0.5) * aw * 0.055, y]);
+      edgeR.push([baseR + (qe() - 0.5) * aw * 0.055, y]);
+    }
+    x.save();
+    x.beginPath();
+    x.moveTo(edgeL[0][0], edgeL[0][1]);
+    for (let i = 1; i <= stepsE; i++) x.lineTo(edgeL[i][0], edgeL[i][1]);
+    for (let i = stepsE; i >= 0; i--) x.lineTo(edgeR[i][0], edgeR[i][1]);
+    x.closePath();
+    const scarG = x.createLinearGradient(0, scY0, 0, scY1);
+    scarG.addColorStop(0, "rgba(14,13,12,0)");
+    scarG.addColorStop(0.24, "rgba(21,17,14," + (tornEf === 5 ? 0.52 : 0.24) + ")");
+    scarG.addColorStop(0.66, "rgba(26,20,16," + (tornEf === 5 ? 0.68 : 0.32) + ")");
+    scarG.addColorStop(1, "rgba(14,11,9," + (tornEf === 5 ? 0.78 : 0.38) + ")");
+    x.fillStyle = scarG;
+    x.fill();
+    x.clip();
+    // Soft blotchy wet mud/earth variations & rain-slick dark pools inside the scoured ground
+    for (let i = 0; i < (tornEf === 5 ? 28 : 14); i++) {
+      const mx = scX0 + qe() * (scX1 - scX0), my = scY0 + ah * (0.06 + qe() * 0.35);
+      const mr = 22 + qe() * 64;
+      softBlob(x, mx, my, mr, i % 3 === 0 ? "38,29,22" : i % 3 === 1 ? "10,9,8" : "24,28,32", 0.22 + qe() * 0.20, 0.28 + qe() * 0.22);
+    }
+    // Subtle cycloidal suction-vortex ground scour arcs (natural mud texture, never hard black wires)
+    for (let i = 0; i < (tornEf === 5 ? 18 : 8); i++) {
+      const fy = scY0 + ah * (0.10 + qe() * 0.28);
+      const fx = scX0 + qe() * (scX1 - scX0);
+      const rw = 26 + qe() * 76;
+      x.strokeStyle = i % 2 ? "rgba(48,38,29," + (0.16 + qe() * 0.14).toFixed(2) + ")" : "rgba(6,5,5," + (0.28 + qe() * 0.18).toFixed(2) + ")";
+      x.lineWidth = 2.0 + qe() * 3.5;
+      x.beginPath();
+      x.arc(fx, fy, rw * 0.5, 0.18 * Math.PI, 0.82 * Math.PI);
+      x.stroke();
+    }
+    // Scattered broken concrete slabs, upturned foundations & splintered beams across the scoured earth
+    for (let i = 0; i < (tornEf === 5 ? 48 : 20); i++) {
+      const px = scX0 + qe() * (scX1 - scX0), py = ah * (0.64 + qe() * 0.34);
+      x.fillStyle = i % 3 === 0 ? "rgba(48,44,40,0.44)" : "rgba(7,8,10,0.84)";
+      x.save(); x.translate(px, py); x.rotate((qe() - 0.5) * 1.2);
+      x.fillRect(-3 - qe() * 8, -1.5 - qe() * 2.5, 6 + qe() * 15, 2 + qe() * 4.5);
+      x.restore();
+    }
+    if (tornEf === 5) {
+      for (let i = 0; i < 6; i++) {
+        const px = scX0 + (0.1 + i * 0.16 + (qe() - 0.5) * 0.05) * (scX1 - scX0), py = ah * (0.74 + qe() * 0.20);
+        const tilt = (qe() < 0.5 ? -1 : 1) * (0.35 + qe() * 0.45), len = 18 + qe() * 24;
+        x.strokeStyle = "rgba(6,8,10,0.88)"; x.lineWidth = 1.7; x.lineCap = "round";
+        x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.sin(tilt) * len, py - Math.cos(tilt) * len); x.stroke();
+        const tx = px + Math.sin(tilt) * len * 0.84, ty = py - Math.cos(tilt) * len * 0.84;
+        x.lineWidth = 1.0;
+        x.beginPath(); x.moveTo(tx - 6 * Math.cos(tilt), ty - 6 * Math.sin(tilt)); x.lineTo(tx + 6 * Math.cos(tilt), ty + 6 * Math.sin(tilt)); x.stroke();
+      }
+    }
+    x.restore();
+    // Soft jagged rubble & dark debris banks feathered over BOTH left and right trench borders so the earth scar blends organically into the ruined blocks!
+    for (let i = 1; i < stepsE; i++) {
+      softBlob(x, edgeL[i][0], edgeL[i][1], 24 + qe() * 34, "8,10,13", 0.58 + qe() * 0.22, 0.52);
+      softBlob(x, edgeR[i][0], edgeR[i][1], 24 + qe() * 34, "8,10,13", 0.58 + qe() * 0.22, 0.52);
+    }
+  }
+
+  // ---- ground canyon mist & dark wet street anchoring (no bright bottom lightbox!) ----
   if (bakeLit) x.globalCompositeOperation = "source-atop";
-  const haze2 = x.createLinearGradient(0, ah * 0.74, 0, ah);
-  haze2.addColorStop(0, "rgba(140,152,170,0)");
-  haze2.addColorStop(1, "rgba(140,152,170,0.17)");
-  x.fillStyle = haze2; x.fillRect(0, ah * 0.74, aw, ah * 0.26);
+  const haze2 = x.createLinearGradient(0, ah * 0.76, 0, ah);
+  haze2.addColorStop(0, "rgba(110,126,148,0)");
+  haze2.addColorStop(0.52, "rgba(104,120,142,0.055)");
+  haze2.addColorStop(1, "rgba(5,7,11,0.34)");
+  x.fillStyle = haze2; x.fillRect(0, ah * 0.76, aw, ah * 0.24);
   if (!lo) noiseOver(x, aw, ah, 0.04, true); // the small plates are compared pixel for pixel: no random grain in them
-  // final grade: ground the near city, deepen the zenith
+  // final grade: ground the near city into the wet dark street, deepen the zenith
   const gr2 = x.createLinearGradient(0, farline, 0, ah);
-  gr2.addColorStop(0, "rgba(0,0,0,0)"); gr2.addColorStop(1, "rgba(0,0,0,0.16)");
+  gr2.addColorStop(0, "rgba(0,0,0,0)"); gr2.addColorStop(0.75, "rgba(0,0,0,0.14)"); gr2.addColorStop(1, "rgba(0,0,0,0.30)");
   x.fillStyle = gr2; x.fillRect(0, farline, aw, ah - farline);
   const gr3 = x.createLinearGradient(0, 0, 0, ah * 0.12);
   gr3.addColorStop(0, "rgba(0,0,0,0.16)"); gr3.addColorStop(1, "rgba(0,0,0,0)");
@@ -4108,7 +4500,8 @@ function bakeBackdrop(mode) {
     }
     litWindows.length = CAP;
   }
-  const WCAP = clamp(Math.round(9 * Math.sqrt((aw * ah) / (1459 * 540))), 4, 9);
+  const wBase = (TORN.on || TORN.test) ? 34 : 9;
+  const WCAP = clamp(Math.round(wBase * Math.sqrt((aw * ah) / (1459 * 540))), 4, wBase);
   if (wakeWindows.length > WCAP) {
     for (let i = wakeWindows.length - 1; i > 0; i--) {
       const j = Math.floor(r() * (i + 1));
@@ -4686,13 +5079,17 @@ function resize() {
   // moment after load so no frame is held up; all at once if they are on screen now. A visit with no blast bakes none of it.
   clearTimeout(variantT);
   silC = cityAfterC = silAfterC = fireL1 = fireL2 = nearM = silPallC = ruinSilC = null; blast2Reset();
+  TORN.cityC = TORN.silC = TORN.flashC = TORN.c = null; TORN.bk = 0;
   const steps = [];
   if (!BLAST.swapped) steps.push(() => { silC = bakeVariant("sil"); }, () => { nearM = [null, bakeVariant("near1"), bakeVariant("near2")]; },
     () => { if (nearM) nearM.push(bakeVariant("near3"), bakeVariant("near4")); });
+  if (TORN.on || TORN.test) {
+    steps.push(() => { TORN.cityC = bakeVariant("torn" + TORN.ef); }, () => { TORN.silC = bakeVariant("tornSil" + TORN.ef); }, () => { TORN.flashC = bakeVariant("tornFlash" + TORN.ef); TORN.bk = 3; });
+  }
   steps.push(() => { cityAfterC = bakeVariant("after"); if (!PUFFS) buildPuffs(); if (!dustC) dustC = buildDustTile(); }, () => { silAfterC = bakeVariant("silAfter"); silPallC = bakeVariant("silAfter2"); if (!BLAST.swapped) ruinSilC = bakeVariant("silAfter1"); },
     () => { const a = bakeVariant("afterLo"); fireL1 = lightDiff(a, bakeVariant("fireLo1")); fireL2 = lightDiff(a, bakeVariant("fireLo2")); });
-  if (BLAST.at >= 0 || BLAST.t0 > -1e8 || BLAST.jump >= 0 || BLAST.late || ANSW.test || RSURGE.test || RECON.test || NIGHT.on) {
-    if (BLAST.t0 > -1e8 || BLAST.jump >= 0 || (BLAST.at >= 0 && BLAST.at - BLAST.on < 4) || ANSW.test || RSURGE.test || RECON.test) steps.forEach(f => f());
+  if (BLAST.at >= 0 || BLAST.t0 > -1e8 || BLAST.jump >= 0 || BLAST.late || ANSW.test || RSURGE.test || RECON.test || TORN.on || TORN.test || NIGHT.on) {
+    if (BLAST.t0 > -1e8 || BLAST.jump >= 0 || (BLAST.at >= 0 && BLAST.at - BLAST.on < 4) || ANSW.test || RSURGE.test || RECON.test || TORN.test) steps.forEach(f => f());
     else { let si = 0; const run = () => { if (!L) return; steps[si++](); if (si < steps.length) variantT = setTimeout(run, 120); }; variantT = setTimeout(run, 400); }
   }
   {
@@ -4776,6 +5173,7 @@ function drawVeils(t, flashA, bF) {
 function flashPlate(t) {
   // the city as a lightning flash shows it: made once a moment after load (and again once the city is broken), never while the
   // bomb is busy, so no frame of that is held up. Until it is there the old plain lift does the job
+  if (TORN.ruined && TORN.flashC) return TORN.flashC;
   const st = BLAST.swapped ? (B2HIT ? 2 : 1) : 0;
   if (flashC && flashC.L === L && flashC.st === st) return flashC;
   const hold = (BLAST.t0 > -1e8 && t - BLAST.t0 < BL_BUSY) || (BLAST.at >= 0 && BLAST.t0 < -1e8 && BLAST.at - BLAST.on < 6) || BLAST2.rv || (BLAST2.on && BLAST2.ph === 1 && !BLAST2.hit); // the bomb's own fourteen seconds, the six before it, and the far blast from its light to the end of its reveal
@@ -4796,10 +5194,11 @@ function drawCity(t, amp, dt, flashA) {
   drawBackdrop(t, flashA);
   drawHellHeat(t);
   // everything that drifts takes its pace from the weather
-  fogPh += dt * (0.7 + 0.6 * WX.k + 0.6 * WX.gust);
-  cloudPh += dt * (0.6 + 1.2 * WX.k + 0.8 * WX.gust) * SX.sp;
-  rainPhF += dt * 300 * (0.75 + 0.45 * WX.k + 0.4 * WX.gust) * SX.sp;
-  rainPhN += dt * 540 * (0.75 + 0.45 * WX.k + 0.5 * WX.gust) * SX.sp;
+  const tWind = TORN.windMult || 1;
+  fogPh += dt * (0.7 + 0.6 * WX.k + 0.6 * WX.gust) * tWind;
+  cloudPh += dt * (0.6 + 1.2 * WX.k + 0.8 * WX.gust) * SX.sp * (1 + (tWind - 1) * 1.4);
+  rainPhF += dt * 300 * (0.75 + 0.45 * WX.k + 0.4 * WX.gust) * SX.sp * (1 + (tWind - 1) * 0.55);
+  rainPhN += dt * 540 * (0.75 + 0.45 * WX.k + 0.5 * WX.gust) * SX.sp * (1 + (tWind - 1) * 0.65);
 
   // lightning: the city as the flash shows it, laid over the night one only where it is lighter (the cloud lit from inside, the mist
   // between the rows glowing, the roof edges white, the fronts still black), strongest on the side the strike is on; a thin
@@ -4903,6 +5302,7 @@ function drawCity(t, amp, dt, flashA) {
   drawAnsweringSky(t);
   drawSurgeSky(t, dt);
   drawFlaresSky(t, dt);
+  drawTornAfterSmoke(t);
   // siren head on the mast: horn bell + rotor housing on a trunnion yoke
   const tw2 = anchors.tower, tx = tw2.x, tt = tw2.topY;
   const yaw = hornYaw(), sy = Math.sin(yaw), cy2 = Math.cos(yaw);
@@ -5034,8 +5434,8 @@ function drawCity(t, amp, dt, flashA) {
   drawBlastWind(t);
 
   // far rain sheet
-  // sheet lean: calm rain falls near straight, a gust drives it sideways
-  const rk = SX.eff(WX.k), rg = RM ? 0 : WX.gust * SX.k, rsh = 0.03 + 0.10 * rk + 0.22 * rg;
+  // sheet lean: calm rain falls near straight, a gust or approaching supercell drives it sideways
+  const rk = SX.eff(WX.k), rg = RM ? 0 : WX.gust * SX.k, rsh = 0.03 + 0.10 * rk + 0.22 * rg + (TORN.rainTilt || 0);
   if (rainFar) {
     const chF = rainFar.height, oyF = RM ? 0 : rainPhF % chF, rwF = rainFar.width;
     g.save(); g.transform(1, 0, -rsh * 0.7, 1, rsh * 0.7 * apH * 0.5, 0);
@@ -5065,7 +5465,8 @@ function drawCity(t, amp, dt, flashA) {
   const sirenEl = sirenOnT > 0 ? t - sirenOnT : -1;
   for (let wi = 0; wi < litWindows.length; wi++) {
     const wn = litWindows[wi];
-    if (BLAST.swapped) break; // the last lights in the city went out with the blast
+    if (BLAST.swapped || TORN.ruined) break; // the last lights in the city went out with the blast or tornado
+    if (TORN.carveX > 0.01 && wn.x < TORN.carveX * apW) continue;
     let a = wn.a0 * (1 - bF);
     if (HELL.k > 0.01) { a *= 1 - smooth01((HELL.k - (0.1 + 0.7 * ((Math.abs(wn.ph) * 7.31) % 1))) / 0.05); if (a < 0.004) continue; } // Hell puts the last of them out, one at a time
     { // through the night they go out, one at a time: each has its minute, stutters for a few seconds, and is gone. One in eight comes back for a while
@@ -5086,10 +5487,37 @@ function drawCity(t, amp, dt, flashA) {
       drawWinWatcher(wn, wkS * clamp(a * 2.2, 0.25, 1));
     }
   }
-  // Dark apartments that flick on one by one when the siren wakes them up, then someone steps to the window
-  if (sirenEl > 0 && !BLAST.swapped && HELL.k < 0.2) {
+  // Dark apartments that flick on one by one when the siren wakes them up, then someone steps to the window (or evacuates during Tornado Night!)
+  if (sirenEl > 0 && !BLAST.swapped && !TORN.ruined && HELL.k < 0.2) {
+    const tWarn = TORN.on && TORN.warned && TORN.warnAt > 0 ? (t - TORN.warnAt) : -1;
     for (let wi = 0; wi < wakeWindows.length; wi++) {
       const wn = wakeWindows[wi];
+      if (TORN.carveX > 0.01 && wn.x < TORN.carveX * apW) continue;
+      if (tWarn >= 0) {
+        // Wordless tornado evacuation: rapid staggered lights on -> silhouette glances out at storm -> shifts across room -> light clicks OFF as they leave for cover!
+        const del = (wn.delay * 0.55) % 6.5;
+        const hold = 7.5 + (wn.hold % 8.5);
+        const dOn = tWarn - del;
+        if (dOn < 0 || dOn > hold) continue;
+        const onEnv = smooth01(dOn / 0.16) * (dOn > hold - 0.18 ? smooth01((hold - dOn) / 0.18) : 1);
+        const a = Math.min(0.95, wn.a0 * 1.95) * (1 - bF) * onEnv;
+        if (a < 0.01) continue;
+        const col = wn.cool ? "172,212,255" : "255,204,132";
+        softBlob(g, wn.x + wn.w / 2, wn.y + wn.h / 2, wn.w * 3.4, col, a * 0.24, 1);
+        g.fillStyle = "rgba(" + col + "," + a.toFixed(3) + ")";
+        g.fillRect(wn.x, wn.y, wn.w, wn.h);
+        // Subtle grounded watcher glancing out (0.5..3.2s), then shifting sideways away from window (3.2..hold-0.8s)
+        if (dOn >= 0.45 && dOn < hold - 0.6) {
+          const moveK = smooth01((dOn - 3.0) / 2.2);
+          const dir = (wi % 2 ? 1 : -1);
+          const origOff = wn.wOff || 0;
+          wn.wOff = origOff + dir * 0.28 * moveK;
+          const wkS = smooth01((dOn - 0.45) / 0.6) * (1 - 0.72 * smooth01((dOn - (hold - 2.0)) / 1.4));
+          drawWinWatcher(wn, wkS * clamp(a * 2.1, 0.3, 1));
+          wn.wOff = origOff;
+        }
+        continue;
+      }
       const dOn = sirenEl - wn.delay;
       if (dOn < 0) continue;
       if (wn.offAfter && dOn > wn.hold) continue;
@@ -5104,6 +5532,30 @@ function drawCity(t, amp, dt, flashA) {
         const wkS = smooth01((dOn - wn.wDel) / 0.9) * (wn.offAfter ? smooth01((wn.hold - dOn) / 1.1) : 1);
         drawWinWatcher(wn, wkS * clamp(a * 2.1, 0.3, 1));
       }
+    }
+  }
+  // Post-tornado wordless aftermath: if you pulled the siren early, a few dim amber survivor lights cautiously flicker back on in surviving lower floors!
+  if (TORN.ruined && TORN.warned && TORN.u >= 83 && HELL.k < 0.2) {
+    const postU = TORN.u - 83;
+    const swList = wakeWindows.length ? wakeWindows : litWindows;
+    let shownS = 0;
+    for (let wi = 0; wi < swList.length && shownS < 7; wi++) {
+      const wn = swList[wi];
+      // Only surviving lower floors / outer flank masonry (never floating in empty sky where F-5 erased a building!)
+      const nx = wn.x / apW, ny = wn.y / apH;
+      const inFlank = TORN.ef === 5 ? (nx < 0.17 || nx > 0.77 || ny > 0.84) : TORN.ef === 4 ? (nx < 0.16 || nx > 0.74 || ny > 0.80) : (ny > 0.72 || nx < 0.18 || nx > 0.62);
+      if (!inFlank || ny < 0.62) continue;
+      const delayS = 2.0 + shownS * 1.4;
+      shownS++;
+      const el = postU - delayS;
+      if (el < 0) continue;
+      // Cautious dim amber flashlight/lantern glow flickering on gently
+      const flickS = el < 0.8 ? (Math.sin(t * 24 + wi) > -0.2 ? 0.8 : 0.2) : (0.86 + 0.14 * Math.sin(t * 1.6 + wn.ph));
+      const a = 0.42 * smooth01(el / 1.2) * flickS * (1 - bF);
+      if (a < 0.01) continue;
+      softBlob(g, wn.x + wn.w / 2, wn.y + wn.h / 2, wn.w * 2.8, "255,176,92", a * 0.16, 1);
+      g.fillStyle = "rgba(255,186,108," + a.toFixed(3) + ")";
+      g.fillRect(wn.x, wn.y, wn.w, wn.h);
     }
   }
 
@@ -5129,6 +5581,7 @@ function drawCity(t, amp, dt, flashA) {
   hotFog(0.13, o3, apH * 0.80, fh * 0.8);
   fogFlare(0.6, o3, apH * 0.80, fh * 0.8);
   // near rain sheet
+  if (TORN.active) { drawTornFunnel(t, dt, flashA); drawTornRain(t, dt, flashA); } // veiled consistently over mid-city/mast + torrential wind-driven rain curtains!
   if (rainNear) {
     const chN = rainNear.height, oyN = RM ? 60 : rainPhN % chN, rwN = rainNear.width;
     g.save(); g.transform(1, 0, -rsh, 1, rsh * apH * 0.5, 0);
@@ -5172,14 +5625,16 @@ function drawCity(t, amp, dt, flashA) {
     // light from outside comes through every gap between the slats, down the guides, under the bottom edge, and through the holes
     const sI = bF + 0.25 * (BLAST.t0 > -1e8 ? bG : 0) * (bT < BL_BUSY ? 1 : Math.max(0, 1 - (bT - BL_BUSY) / 6));
     if (sI > 0.01) drawSlatLight(t, bT, hgt, sI);
+    if (TORN.active && shutterPos > 0.25) drawTornSlatLight(t, hgt);
   }
 
   beforeWater(t);
   // rain on the glass: only where the shutter is not covering it
   const shEdge = shutterPos * apH;
   const glassOpen = shutterPos < 0.3;
-  if (glassOpen && droplets.length < 90 && Math.random() < (0.02 + 0.07 * rk) * (1 - hellK) * (1 - BEFORE.k) * (1 - 0.92 * ASH.k))
-    droplets.push({ x: Math.random() * apW, y: Math.random() * apH, r: 0.5 + Math.random() * 0.7, a: 0.04 + Math.random() * 0.06 });
+  const tRainBoost = TORN.active ? (1 + 2.8 * TORN.superK) : 1;
+  if (glassOpen && droplets.length < (TORN.active ? 150 : 90) && Math.random() < (0.02 + 0.07 * rk) * tRainBoost * (1 - hellK) * (1 - BEFORE.k) * (1 - 0.92 * ASH.k))
+    droplets.push({ x: Math.random() * apW, y: Math.random() * apH, r: 0.5 + Math.random() * (TORN.active ? 1.1 : 0.7), a: 0.04 + Math.random() * 0.07 });
   // a gust at squall strength throws a spatter across the glass all at once (suppressed in Hell or heavy ash)
   if (!RM && glassOpen && !WX.spatDone && WX.gust > 0.55 * WX.gustA && WX.k > 0.45 && BEFORE.k < 0.3 && hellK < 0.3 && ASH.k < 0.3) {
     WX.spatDone = true;
@@ -5187,8 +5642,8 @@ function drawCity(t, amp, dt, flashA) {
     for (let i = 0; i < n3 && droplets.length < 110; i++)
       droplets.push({ x: x0 + Math.random() * apW * 0.3, y: Math.random() * apH, r: 0.6 + Math.random() * 0.9, a: 0.06 + Math.random() * 0.07 });
   }
-  if (!RM && glassOpen && runnels.length < 14 && Math.random() < (0.03 + 0.12 * rk) * (1 - hellK) * (1 - BEFORE.k) * (1 - 0.92 * ASH.k))
-    runnels.push({ x: Math.random() * apW, y: Math.random() * apH * 0.2, sp: 15 + Math.random() * 30, ph: Math.random() * 6.28, ln: 16 + Math.random() * 42 });
+  if (!RM && glassOpen && runnels.length < (TORN.active ? 28 : 14) && Math.random() < (0.03 + 0.12 * rk) * tRainBoost * (1 - hellK) * (1 - BEFORE.k) * (1 - 0.92 * ASH.k))
+    runnels.push({ x: Math.random() * apW, y: Math.random() * apH * 0.25, sp: (TORN.active ? 32 : 15) + Math.random() * 36, ph: Math.random() * 6.28, ln: 18 + Math.random() * 48 });
   const wk = (t - wipeT) / 1.1;
   const bandX = wk >= 0 && wk <= 1.15 ? wk * (apW + 90) - 45 : null;
   if (bandX !== null) {
@@ -5204,7 +5659,7 @@ function drawCity(t, amp, dt, flashA) {
     wg2.addColorStop(1, "rgba(230,240,250,0.20)");
     g.fillStyle = wg2; g.fillRect(bandX - 40, 0, 50, apH);
   }
-  const sfC = clamp(RSURGE.flash * (1 - shutterPos), 0, 1);
+  const sfC = clamp(Math.max(RSURGE.flash, TORN.arc * 0.95) * (1 - shutterPos), 0, 1);
   const mixC = (a, b) => {
     let r = a[0] + (b[0] - a[0]) * hellK, gr = a[1] + (b[1] - a[1]) * hellK, bl = a[2] + (b[2] - a[2]) * hellK;
     if (sfC > 0.01) { r += (138 - r) * sfC * 0.78; gr += (226 - gr) * sfC * 0.78; bl += (255 - bl) * sfC * 0.85; }
@@ -5319,8 +5774,8 @@ const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gMode: "walk", gClose: false, gP
       if (ch && NIGHT.t0 < NIGHT.moonAt - 60) { BLOOD.on = BLOOD.stay = true; BLOOD.at = NIGHT.moonAt; }
       NIGHT.chain = ch; // (the plan keeps the eclipse night's shape even in a test that opens after it)
     }
-    else if (had !== "1") { BLOOD.on = BLOOD.stay = true; BLOOD.at = BLOOD_STAY; } // not yet seen whole: it comes to whoever stays
-    else if (last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && BLIMP.at < 0 && Math.random() < BLOOD_ODDS_ELIG) { BLOOD.on = true; BLOOD.at = 60 + Math.random() * 60; }
+    else if (!TORN.test && had !== "1") { BLOOD.on = BLOOD.stay = true; BLOOD.at = BLOOD_STAY; } // not yet seen whole: it comes to whoever stays
+    else if (!TORN.test && last !== "1" && BLAST.at < 0 && BLAST.jump < 0 && RAID.at < 0 && BLIMP.at < 0 && Math.random() < BLOOD_ODDS_ELIG) { BLOOD.on = true; BLOOD.at = 60 + Math.random() * 60; }
   }
   const sz = lh ? q.match(/[?&]bloodsize=(\d*\.?\d+)/) : null;
   if (sz) BLOOD.size = clamp(+sz[1], 1, 6);
@@ -5331,7 +5786,7 @@ const HELL = { k: 0, arc: 1, fix: -1, gfix: -1, gMode: "walk", gClose: false, gP
 }
 function bloodMoonOn() { const B = BLOOD; B.sw = true; if (MOON.fixP < 0) MOON.fixP = 0.5; if (!B.keep) MOON.size = B.size; MOON.calcT = -1e9; } // the moon becomes the eclipse's own: full, twice the size, lower
 function bloodBusy(t) { // something else has the window or the room: the stay's eclipse waits for it
-  if (beforeBusy() || ((NIGHT.kind === "l" || NIGHT.kind === "h") && NIGHT.bombOwed)) return true; // (on a late-bomb or slow-burn night it also waits for the bomb)
+  if (beforeBusy() || tornBusy() || ((NIGHT.kind === "l" || NIGHT.kind === "h") && NIGHT.bombOwed)) return true; // (on a late-bomb or slow-burn night it also waits for the bomb)
   const B = BLAST;
   return blastBusy(t) || (B.at >= 0 && B.t0 < -1e8) || (B.t0 > -1e8 && (!B.lifted || B.lock)) || (BLAST2.on && BLAST2.ph < 3) ||
     (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done) || answBusy() || surgeBusy();
@@ -5380,8 +5835,9 @@ function sfMark(k) { // one quiet count on this site that a rare event played (m
 function hellStep() {
   const H = HELL;
   if (!BLOOD.on || !L || (H.fix < 0 && BLOOD.s < 0)) { H.k = 0; return; }
-  const rs = BLAST.swapped ? silAfterC : null; // after the bomb it stands in the broken city: that city's own black shape and rows
-  if (BLAST.swapped && (!rs || BLAST2.rv)) return; // (its plates are still being made, or the far blast is still breaking the skyline)
+  const tornR = TORN.ruined && TORN.silC;
+  const rs = tornR ? TORN.silC : BLAST.swapped ? silAfterC : null; // after the tornado or bomb it stands in the broken city: that city's own black shape and rows
+  if ((TORN.ruined && !TORN.silC) || (BLAST.swapped && (!rs || BLAST2.rv))) return; // (its plates are still being made, or the far blast is still breaking the skyline)
   if (H.bL !== L || H.bS !== rs) { H.bL = L; H.bS = rs; H.st = 0; H.n = []; }
   if (H.st < 6 && !H.T) H.T = setTimeout(() => { H.T = 0; if (L && H.bL === L) hellBake(); }, H.st ? 140 : 500);
   const want = (H.fix >= 0 ? H.fix : smooth01((BLOOD.cover - 0.5) / 0.5) * (1 - DAY.k)) * (1 - (H.snuff || 0));
@@ -5411,7 +5867,7 @@ function hellStep() {
 function hellBake() { // one piece each call: the city's black shape, the four rows in front of it, then the plates
   const H = HELL;
   if (H.st === 0) { const s = H.bS || silC || dayOwn("sil", 0, true); if (!s) return; H.sil = s; H.st = 1; return; }
-  if (H.st <= 4) { NEAR_SS = H.sil.width / L.apW; try { H.n[H.st] = bakeVariant((H.bS ? "silAfter" : "near") + H.st); } finally { NEAR_SS = 1; } H.st++; return; }
+  if (H.st <= 4) { const pre = TORN.ruined && H.bS === TORN.silC ? ("tornSil" + TORN.ef + "_") : (H.bS ? "silAfter" : "near"); NEAR_SS = H.sil.width / L.apW; try { H.n[H.st] = bakeVariant(pre + H.st); } finally { NEAR_SS = 1; } H.st++; return; }
   hellCompose(); H.n = null; H.st = 6;
 }
 function hellFigure(x, cx, cy, s, f, v) { // a figure upright on a stake, plain black: broad at the shoulders, the head fallen to one side, arms and legs hanging clear. (cx, cy) the middle of the shoulders, s shoulder to foot, f the side the head falls to, v 0..1 varies it
@@ -6082,12 +6538,13 @@ function hellCompose() {
   for (const [xk, top, w] of [[0.085, 0.19, 0.0085], [0.265, 0.3, 0.006], [0.585, 0.15, 0.0095], [0.705, 0.32, 0.0055]]) tower(tx, aw * xk, ah * top, aw * w);
   cut(tx, sil); fx.drawImage(tc, 0, 0, aw, ah);
   wipe(tx); tx.strokeStyle = tx.fillStyle = "rgba(24,6,5,0.92)"; // along the far line: a wood of them, small with distance
+  const farFoot = TORN.ruined && H.bS === TORN.silC ? ah * 0.66 : ah * 0.565;
   for (let bx0 = aw * 0.004; bx0 < aw; bx0 += aw * (0.007 + q() * 0.02)) {
     const h = ah * (0.04 + q() * q() * 0.1), tp = q();
-    stake(tx, bx0, ah * 0.565, ah * 0.565 - h, Math.max(0.8, 1.1 * ps), (9 + q() * 3) * ps, tp < 0.6 ? 0 : 1, q() < 0.5 ? -1 : 1);
+    stake(tx, bx0, farFoot, ah * 0.565 - h, Math.max(0.8, 1.1 * ps), (9 + q() * 3) * ps, tp < 0.6 ? 0 : 1, q() < 0.5 ? -1 : 1);
   }
   cut(tx, near[1]); fx.drawImage(tc, 0, 0, aw, ah);
-  const mast = anchors.tower ? anchors.tower.x : -1e9;
+  const mast = anchors.tower ? anchors.tower.x : -1e9, stakeFoot = TORN.ruined && H.bS === TORN.silC ? 26 : 3;
   for (const [d, cnt, hMin, hMax, lw, sMin, sMax, col] of [[1, 9, 34, 62, 1.4, 16, 20, "rgb(15,4,3)"], [2, 6, 50, 88, 2, 23, 29, "rgb(7,2,2)"]]) { // on the roofs of the second and third rows: fewer, nearer
     const rf = roofOf(near[d], 150), used = [], kind = () => q() < 0.3 ? 0 : 1;
     wipe(tx); tx.strokeStyle = tx.fillStyle = col;
@@ -6098,10 +6555,10 @@ function hellCompose() {
       if (Math.abs(rf[i - 3] - ry) > 3 || Math.abs(rf[i + 3] - ry) > 3) continue; // a flat roof under it, not an edge or a mast
       used.push(bx0); placed++;
       const h = (hMin + q() * (hMax - hMin)) * ps;
-      stake(tx, bx0, ry + 3, ry - h, lw * ps, (sMin + q() * (sMax - sMin)) * ps, kind(), q() < 0.5 ? -1 : 1);
+      stake(tx, bx0, ry + stakeFoot, ry - h, lw * ps, (sMin + q() * (sMax - sMin)) * ps, kind(), q() < 0.5 ? -1 : 1);
       if (q() < 0.6) { // seldom alone
         const b2 = bx0 + (q() < 0.5 ? -1 : 1) * aw * (0.011 + q() * 0.007), i2 = clamp(Math.round(b2), 0, rf.length - 1);
-        if (Math.abs(rf[i2] - ry) < 3) { used.push(b2); stake(tx, b2, ry + 3, ry - h * (0.55 + q() * 0.3), lw * ps * 0.9, (sMin + q() * (sMax - sMin)) * ps * 0.92, kind(), q() < 0.5 ? -1 : 1); }
+        if (Math.abs(rf[i2] - ry) < 3) { used.push(b2); stake(tx, b2, ry + stakeFoot, ry - h * (0.55 + q() * 0.3), lw * ps * 0.9, (sMin + q() * (sMax - sMin)) * ps * 0.92, kind(), q() < 0.5 ? -1 : 1); }
       }
     }
     cut(tx, near[d + 1]); fx.drawImage(tc, 0, 0, aw, ah);
@@ -6501,7 +6958,7 @@ function drawMoon(t, flashA) { // in the backdrop: over the painted sky, under t
   const sk = Math.round(M.smoke * 8) / 8; // in steps, so the disc is made again only now and then
   M.tint = [1, 1 - 0.5 * sk, 1 - 0.68 * sk]; M.dim = 1 - 0.42 * sk;
   const day = 1 - DAY.k, fl = 1 - 0.75 * Math.min(1, flashA * 3);
-  const sil = BLAST.swapped ? silAfterC : (silC || dayOwn("sil", 0, true)); // the city's black shape: the bomb's, or one of our own made once
+  const sil = curSil() || dayOwn("sil", 0, true); // the city's black shape: tornado ruins, bomb ruins, or intact city
   if (day < 0.01 || !sil) { M.room = 0; return; }
   const { apW, apH } = L, u = moonNight(), dir = M.south ? -1 : 1;
   const mx = apW * (M.south ? 0.86 : 0.8) + dir * apW * 0.06 * u, my = apH * (0.12 + (BLOOD.sw ? BD_LOW : 0) + 0.07 * u * u), r = apW * 0.0042 * M.size;
@@ -6623,8 +7080,21 @@ function drawMoonRoom() { // in a clear spell the window's right reveal and the 
 function drawBackdrop(t, flashA) {
   // the painted city, or after the blast the same city broken; when light goes into the sky it goes only where the sky
   // shows, the buildings standing black in front of it
+  // live tornado skyline carving & permanent ruins (F-3 / F-4 / F-5)
   const { apW, apH } = L, B = BLAST, ruin = B.swapped && cityAfterC;
-  g.drawImage(ruin ? cityAfterC : cityC, 0, 0, apW, apH);
+  const tRuin = TORN.ruined && TORN.cityC;
+  if (ruin) g.drawImage(cityAfterC, 0, 0, apW, apH);
+  else if (tRuin) g.drawImage(TORN.cityC, 0, 0, apW, apH);
+  else {
+    g.drawImage(cityC, 0, 0, apW, apH);
+    if (TORN.carveX > 0.01 && TORN.cityC) {
+      const cx = Math.min(apW, TORN.carveX * apW);
+      g.save(); g.beginPath(); g.rect(0, 0, cx, apH); g.clip();
+      g.drawImage(TORN.cityC, 0, 0, apW, apH);
+      g.restore();
+    }
+  }
+  drawTornSupercell(t); // bruised green-slate supercell sky, lowering wall cloud & sheet-lightning backlight behind the skyline
   if (BLAST2.rv) blast2Reveal(t); // the far blast's broken skyline coming in outward from the spot
   drawHellSky(t); // Hell, on a blood moon: its light under the moon
   drawMoon(t, flashA); // tonight's moon, behind the cloud
@@ -7537,7 +8007,7 @@ function drawLampAndGlow(t, amp, flashA) {
   if (!RM && dj >= 0 && dj < 1.95) {
     jolt = dj < 0.07 ? 0.22 : dj < 0.18 ? 1.12 : dj < 0.5 ? 0.34 : dj < 0.62 ? 0.95 : dj < 1.12 ? 0.4 : dj < 1.27 ? 0.92 : dj < 1.65 ? 0.62 : 0.62 + 0.38 * (dj - 1.65) / 0.3;
   }
-  jolt *= blast2Jolt(t);
+  jolt *= blast2Jolt(t) * (TORN.lampFlick || 1);
   let dk = Math.max(0, (1 - lampDim * (1 - HELL.k) * Math.min(1, pwrLvl) * jolt) * 0.62) + deadK * 0.24 + 0.2 * HELL.k * (1 - deadK) + 0.14 * (HELL.gDim || 0) * (1 - deadK); // (in Hell the lamp fades out; during Closer Giant the shelter goes nearly pitch dark)
   dk = Math.min(0.95, dk + blimpDark(flashA)); // the window's spill on the room, darker while the hull blocks the sky (the lamp does not dim: that would read as the power failing)
   if (deadK > 0) dk = Math.max(0.12, dk - (flashA || 0) * 3.2 * deadK); // in the dark, each flash shows you the room
@@ -8466,8 +8936,92 @@ function camOwn(after) {
   camFinish(c, x, 55, 0.52, 0.05, 0.08);
   return c;
 }
+function camStreetThrown() {
+  // Cam 05 ripped off its bracket by the tornado: lying crooked & upside-down (~164 deg roll) in wet rubble & snapped tree branches,
+  // looking back upside-down at the devastated stormy city skyline through a hairline-cracked lens!
+  const [c, x] = camCanvas(), q = hashRng(6841);
+  // Paint the ruined city upside-down & tilted (~164 degrees!)
+  x.save();
+  x.translate(75, 55);
+  x.rotate(Math.PI - 0.27); // ~164.5 deg: unmistakably crooked & upside down!
+  x.translate(-75, -55);
+
+  // Bruised stormy night sky (now at the BOTTOM of the camera view because the camera is upside down!)
+  const sk = x.createLinearGradient(0, -15, 0, 74);
+  sk.addColorStop(0, "#090b0d"); sk.addColorStop(0.55, "#1f2428"); sk.addColorStop(1, "#3b4248");
+  x.fillStyle = sk; x.fillRect(-30, -25, 210, 100);
+  // Low heavy storm cloud bellies
+  for (let i = 0; i < 8; i++) softBlob(x, -10 + q() * 170, 5 + q() * 30, 18 + q() * 26, "7,9,11", 0.34 + q() * 0.22, 0.45);
+  // Jagged ruined skyline silhouettes along the inverted horizon (y = 58..64)
+  for (let tier = 0; tier < 2; tier++) {
+    x.fillStyle = tier === 0 ? "#24282d" : "#0e1013";
+    let bx = -22;
+    while (bx < 174) {
+      const bw = 6 + q() * 12, bh = (tier === 0 ? 12 : 8) + q() * (tier === 0 ? 22 : 16);
+      // Jagged sheared roof tops
+      x.beginPath();
+      x.moveTo(bx, 68);
+      x.lineTo(bx, 62 - bh * (0.4 + 0.6 * q()));
+      x.lineTo(bx + bw * 0.35, 62 - bh * (0.65 + 0.35 * q()));
+      x.lineTo(bx + bw * 0.72, 62 - bh * (0.25 + 0.5 * q()));
+      x.lineTo(bx + bw, 62 - bh * (0.35 + 0.45 * q()));
+      x.lineTo(bx + bw, 68);
+      x.closePath(); x.fill();
+      bx += bw + 1 + q() * 5;
+    }
+  }
+  // Wet broken asphalt & debris-choked street (now at the TOP of the frame!)
+  const gr = x.createLinearGradient(0, 62, 0, 130);
+  gr.addColorStop(0, "#1c1f22"); gr.addColorStop(0.45, "#0d0f11"); gr.addColorStop(1, "#050607");
+  x.fillStyle = gr; x.fillRect(-30, 62, 210, 75);
+  // Overturned dark car hull in the mid-street rubble
+  x.fillStyle = "#08090b";
+  x.save(); x.translate(46, 73); x.rotate(-0.18);
+  x.fillRect(-14, -5, 28, 9);
+  x.fillStyle = "rgba(180,190,200,0.12)"; x.fillRect(-12, -5, 24, 1.5);
+  x.restore();
+  // Fallen snapped power pole + loose sagging wire
+  x.strokeStyle = "#060708"; x.lineWidth = 2.1;
+  x.beginPath(); x.moveTo(118, 108); x.lineTo(106, 56); x.stroke();
+  x.lineWidth = 0.6;
+  x.beginPath(); x.moveTo(106, 58); x.quadraticCurveTo(84, 72, 62, 66); x.stroke();
+  x.restore();
+
+  // Foreground out-of-focus tangled storm-snapped tree branches & splintered debris wedging the fallen camera!
+  x.strokeStyle = "rgba(3,4,5,0.92)"; x.lineCap = "round";
+  const branches = [
+    [[-6, 108], [22, 82], [44, 62], 3.8],
+    [[22, 82], [38, 86], [56, 78], 2.0],
+    [[14, 90], [6, 68], [16, 48], 1.7],
+    [[156, 14], [126, 28], [104, 18], 3.2],
+    [[126, 28], [116, 46], [128, 58], 1.8],
+    [[-4, 16], [26, 22], [42, 10], 2.4]
+  ];
+  for (const [p0, p1, p2, lw] of branches) {
+    x.lineWidth = lw; x.beginPath(); x.moveTo(p0[0], p0[1]); x.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); x.stroke();
+    // Fine twigs
+    x.lineWidth = lw * 0.42;
+    x.beginPath(); x.moveTo(p1[0], p1[1]); x.lineTo(p1[0] + (p2[0] - p1[0]) * 0.6 + 6, p1[1] - 9); x.stroke();
+  }
+  // Wet rubble mound at bottom-left corner right under the fallen lens
+  x.fillStyle = "rgba(4,5,6,0.88)";
+  x.beginPath(); x.moveTo(-4, 114); x.lineTo(-4, 88); x.lineTo(18, 94); x.lineTo(38, 104); x.lineTo(54, 114); x.closePath(); x.fill();
+
+  // Subtle hairline cracked glass lens fracture radiating from upper-right rim
+  x.strokeStyle = "rgba(218,226,236,0.22)"; x.lineWidth = 0.55;
+  x.beginPath();
+  x.moveTo(148, 8); x.lineTo(128, 22); x.lineTo(116, 38); x.lineTo(106, 46);
+  x.moveTo(128, 22); x.lineTo(138, 44);
+  x.moveTo(128, 22); x.lineTo(108, 16);
+  x.stroke();
+
+  c.thrown = true;
+  camFinish(c, x, 46, 0.56, 0.05, 0.09);
+  return c;
+}
 function camPlate(ch) { // each camera's picture, painted the first time it is wanted: one from before the bomb, another from after it
   const P = CAM.pl, af = BLAST.swapped, sx = af ? "A" : "";
+  if (ch === 4 && TORN.cam5Thrown) return P.streetThrown || (P.streetThrown = camStreetThrown());
   if (ch === 1) { const pr = HALL.done && HALL.u >= 0, k = (pr ? "hallP" : "hall") + sx; return P[k] || (P[k] = camHall(pr, af)); }
   const k = ["", "", "stairs", "roof", "street", "own"][ch] + sx;
   return P[k] || (P[k] = [null, null, camStairs, camRoof, camStreet, camOwn][ch](af));
@@ -8601,14 +9155,19 @@ function drawFeed(c, t, flick) {
   flick = RM ? 0.94 : 0.93 + 0.03 * Math.sin(t * 1.7) * Math.sin(t * 0.53 + 1) + 0.012 * Math.random(); // a camera's picture holds steady: a slow breath in it, never a flutter
   const ch = CAM.ch, fa = curFlash, nm = DAY.on ? DAY.m : Math.max(0, STORY.clk) / 60, out = ch === 0 || ch >= 3, af = BLAST.swapped; // af: the bomb has been
   const label = () => { const px = Math.max(7, c.h * 0.07); g.save(); g.font = "700 " + px.toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace"; g.textAlign = "left"; g.textBaseline = "top"; g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(c.x + c.w * 0.04, c.y + c.h * 0.05, px * 1.7, px * 1.25); g.fillStyle = "rgba(228,228,228,0.62)"; g.fillText("0" + (ch + 1), c.x + c.w * 0.04 + px * 0.24, c.y + c.h * 0.05 + px * 0.16); g.restore(); };
-  if (t - CAM.sw < 0.24 || t < CAMEV.wipeUntil || (ch === 1 && HALL.u >= 0 && !HALL.done) || (ch === 4 && af && BLAST.t0 > -1e8 && t - BLAST.t0 < 46)) { drawSnow(c); label(); return; } // changing over; void vanish static wipe; the hall camera while someone is out there; the street camera after the bomb: nothing but snow
+  if (t - CAM.sw < 0.24 || t < CAMEV.wipeUntil || (ch === 1 && HALL.u >= 0 && !HALL.done) || (ch === 4 && af && BLAST.t0 > -1e8 && t - BLAST.t0 < 46) || (ch === 4 && TORN.cam5Thrown && t - TORN.cam5T < 1.8)) { drawSnow(c); label(); return; } // changing over; void vanish static wipe; hall event; street cam blast/tornado-tear snow
+  const tHit = TORN.active ? smooth01((TORN.u - 62) / 7) * (1 - smooth01((TORN.u - 78) / 5)) : 0;
+  const tShake = !RM && TORN.active ? ((out ? 0.55 * TORN.superK : 0) + (out ? 1.15 : 0.55) * tHit) : 0;
+  const jx = tShake > 0.05 ? Math.sin(t * 47.3 + ch) * tShake : 0;
+  const jy = tShake > 0.05 ? Math.cos(t * 53.7 + ch * 2) * tShake * 0.8 : 0;
   g.globalAlpha = flick;
-  g.drawImage(ch === 0 ? (STORY.doorOpen || STORY.knocked >= 0 || DOOR.cam ? feedOpenC : feedC) : camPlate(ch), c.x, c.y, c.w, c.h); // after a knock the door is never shut again
+  g.drawImage(ch === 0 ? (STORY.doorOpen || STORY.knocked >= 0 || DOOR.cam ? feedOpenC : feedC) : camPlate(ch), c.x + jx, c.y + jy, c.w, c.h); // after a knock the door is never shut again
   g.globalAlpha = 1;
-  g.save(); g.translate(c.x, c.y); g.scale(c.w / 150, c.h / 110); // from here in the plate's own 150 x 110 units
-  if (ch === 1 || ch === 2) { // indoors: the lamp is old; it sags now and then
-    const sag = RM ? 0 : Math.max(0, Math.sin(t * 0.23 + ch) * Math.sin(t * 0.71) - 0.8) * 1.1; // once in a long while, and slowly: never a flicker
-    if (sag > 0.01) { g.fillStyle = "rgba(0,0,0," + Math.min(0.22, sag).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
+  g.save(); g.translate(c.x + jx, c.y + jy); g.scale(c.w / 150, c.h / 110); // from here in the plate's own 150 x 110 units
+  if (ch === 1 || ch === 2) { // indoors: the lamp is old; it sags now and then (and dips subtly when the tornado passes overhead)
+    const tDip = tHit > 0.02 ? (0.06 + 0.16 * (1 - (TORN.lampFlick || 1))) * tHit : 0;
+    const sag = (RM ? 0 : Math.max(0, Math.sin(t * 0.23 + ch) * Math.sin(t * 0.71) - 0.8) * 1.1) + tDip;
+    if (sag > 0.01) { g.fillStyle = "rgba(0,0,0," + Math.min(0.28, sag).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
     if (ch === 1) { // the hall: your own lamp shows as a line of light under the shelter door (the LAMP knob and the power show on it)
       const u = camPlate(1).under, lv = STORY.deadT >= 0 ? 0 : clamp(lampDim * (1 - HELL.k) * Math.min(1, pwrLvl), 0, 1);
       if (u && lv > 0.02) {
@@ -8665,7 +9224,7 @@ function drawFeed(c, t, flick) {
           }
         }
       }
-      if (af && !RM) for (let i = 0; i < 7; i++) { const ph = t * (0.05 + 0.013 * i) + i * 1.7, mx = 63 + Math.sin(ph * 1.3 + i) * 16, my = 30 + ((ph * 9) % 34); g.fillStyle = "rgba(240,240,240," + (0.1 + 0.12 * Math.pow(Math.sin(ph * 3 + i), 2)).toFixed(3) + ")"; g.fillRect(mx, my, 0.55, 0.55); } // after the bomb: dust coming down through the lamp
+      if ((af || tHit > 0.15) && !RM) for (let i = 0; i < 7; i++) { const ph = t * (0.05 + 0.013 * i) + i * 1.7, mx = 63 + Math.sin(ph * 1.3 + i) * 16, my = 30 + ((ph * 9) % 34); g.fillStyle = "rgba(240,240,240," + ((af ? 1 : tHit * 0.8) * (0.1 + 0.12 * Math.pow(Math.sin(ph * 3 + i), 2))).toFixed(3) + ")"; g.fillRect(mx, my, 0.55, 0.55); } // after the bomb or overhead tornado tremor: dust coming down through the lamp
     } else { // the stairwell: three floors down there is one more lamp, for the first quarter of an hour; when it goes, everything below the top turn goes with it
       const plS = camPlate(2), lb = plS.lampB, d = (14 - nm) * 60, on = d > 8 ? 1 : d > 0 ? (RM || Math.sin(t * 29) * Math.sin(t * 6.7) > -0.3 + 0.08 * d ? 1 : 0.1) * (0.3 + d / 11) : 0;
       if (lb && on > 0.01) { softBlob(g, lb[0], lb[1], lb[2] * 3.4, "225,225,225", 0.2 * on * flick, 1); softBlob(g, lb[0], lb[1], lb[2] * 0.9, "245,245,245", 0.75 * on * flick, 1); }
@@ -8697,7 +9256,7 @@ function drawFeed(c, t, flick) {
           }
         }
       }
-      if (af && !RM) for (let i = 0; i < 8; i++) { const u = (t * 0.06 * (1 + i * 0.13) + i * 0.37) % 1, a = i * 0.9 + 0.4, r = 62 * Math.pow(1 - u, 1.6) + 3; g.fillStyle = "rgba(235,235,235," + (0.2 * (1 - u)).toFixed(3) + ")"; g.fillRect(84 + Math.cos(a) * r, 55 + Math.sin(a) * r * 0.8, 0.6, 0.6); } // after the bomb: dust sifting down the well
+      if ((af || tHit > 0.15) && !RM) for (let i = 0; i < 8; i++) { const u = (t * 0.06 * (1 + i * 0.13) + i * 0.37) % 1, a = i * 0.9 + 0.4, r = 62 * Math.pow(1 - u, 1.6) + 3; g.fillStyle = "rgba(235,235,235," + ((af ? 1 : tHit * 0.8) * 0.2 * (1 - u)).toFixed(3) + ")"; g.fillRect(84 + Math.cos(a) * r, 55 + Math.sin(a) * r * 0.8, 0.6, 0.6); } // after the bomb or overhead tremor: dust sifting down the well
     }
   } else if (ch === 3) { // the roof: the sky takes the lightning, bombers go over, then the tower and the horn in front of it all
     if (fa > 0.004) { g.fillStyle = "rgba(225,230,240," + Math.min(0.75, fa * 3.4).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
@@ -8705,6 +9264,29 @@ function drawFeed(c, t, flick) {
       const sf = RSURGE.flash;
       g.fillStyle = "rgba(160,226,255," + Math.min(0.45, sf * 0.28).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110);
       softBlob(g, 75 + (RSURGE.x - 0.5) * 90, 96, 62, "155,224,255", Math.min(0.62, 0.52 * sf), 0.55);
+    }
+    if (TORN.active) {
+      if (TORN.superK > 0.1) { g.fillStyle = "rgba(8,22,18," + (0.34 * TORN.superK).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
+      if (TORN.arc > 0.02) {
+        g.fillStyle = "rgba(115,224,255," + Math.min(0.48, TORN.arc * 0.34).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110);
+        softBlob(g, 75 + (TORN.arcX - 0.5) * 110, 96, 68, "120,230,255", Math.min(0.7, 0.58 * TORN.arc), 0.58);
+      }
+      if (TORN.lit > 0.04) { g.fillStyle = "rgba(195,216,228," + Math.min(0.55, TORN.lit * 0.42).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
+      // Restrained dark funnel / lowering wall-cloud mass sweeping behind the siren tower
+      const gmC = tornGeom(t);
+      if (gmC && gmC.touch > 0.05 && TORN.u < 83) {
+        const cxF = 18 + gmC.fx * 114, wF = clamp(gmC.wMid * 150 * (1 + 0.55 * gmC.approach), 6, 56);
+        const aF = (0.48 + 0.32 * gmC.approach) * gmC.touch * (1 - smooth01((TORN.u - 78) / 5));
+        const fgC = g.createLinearGradient(cxF - wF * 1.1, 0, cxF + wF * 1.1, 0);
+        fgC.addColorStop(0, "rgba(4,7,8,0)"); fgC.addColorStop(0.28, "rgba(3,5,6," + (aF * 0.85).toFixed(3) + ")");
+        fgC.addColorStop(0.72, "rgba(3,5,6," + (aF * 0.85).toFixed(3) + ")"); fgC.addColorStop(1, "rgba(4,7,8,0)");
+        g.fillStyle = fgC;
+        g.beginPath();
+        g.moveTo(cxF - wF * 1.35, 0); g.lineTo(cxF + wF * 1.35, 0);
+        g.lineTo(cxF + wF * 0.72, 110); g.lineTo(cxF - wF * 0.72, 110);
+        g.closePath(); g.fill();
+        softBlob(g, cxF, 12, wF * 1.8, "6,10,11", 0.52 * aF, 0.45);
+      }
     }
     if (ANSW.beacon > 0.02) {
       softBlob(g, 20, 94, 18, ANSW.morning ? "215,228,242" : "255,112,72", 0.24 * ANSW.beacon, 0.8);
@@ -8734,36 +9316,108 @@ function drawFeed(c, t, flick) {
       g.restore();
     }
     if (RAID.u >= 0 && !RAID.done) { g.fillStyle = "rgba(4,4,4,0.8)"; for (let i = 0; i < 6; i++) { const py = 118 - ((t * 7 + i * 41) % 150), px = 22 + ((i * 53) % 110) + Math.sin(i * 2.2) * 6; g.fillRect(px - 4, py, 8, 0.9); g.fillRect(px - 0.5, py - 2.4, 1, 4.6); g.fillRect(px - 1.5, py + 1.6, 3, 0.6); } }
+    const tiltRoof = af ? 0.07 : (TORN.ruined && TORN.ef >= 4 ? 0.045 : 0);
     if (af) { // after the bomb: its cloud comes over the sky from one side through the minutes; the tower stands a little out of true (or the bracket does)
       const u = clamp((t - BLAST.t0) / 420, 0, 1);
       for (let i = 0; i < 6; i++) softBlob(g, 158 - u * 76 + Math.sin(i * 2.4 + t * 0.03) * 16 - i * 9, 18 + i * 15, 34 + 30 * u, "9,9,9", 0.3 * (0.35 + 0.65 * u), 0.9);
-      g.save(); g.translate(75, 110); g.rotate(0.07); g.translate(-75, -110);
     }
+    if (tiltRoof) { g.save(); g.translate(75, 110); g.rotate(tiltRoof); g.translate(-75, -110); }
     g.drawImage(camPlate(3).tower, 0, 0, 150, 110);
     // True 3D worm's-eye rotating civil-defense siren head (rotator gearbox on tower, chopper drum, rear shroud & flared exponential horn synced to hornAngle)
-    drawCam4SirenHead(g, 75, 15.5, hornAngle, Math.min(1, fa * 3.0 + (RSURGE.flash || 0) * 0.6), clamp(simRpsNow() / 22, 0, 1));
+    drawCam4SirenHead(g, 75, 15.5, hornAngle, Math.min(1, fa * 3.0 + (RSURGE.flash || 0) * 0.6 + (TORN.lit || 0) * 0.6), clamp(simRpsNow() / 22, 0, 1));
     const pl = powered ? 0.5 + 0.5 * Math.sin(t * 5) : 0; // offset masthead red aviation beacon clear of the rotating horn
     if (powered) softBlob(g, 85.2, 11.1, 6.8, "255,64,42", 0.52 * pl, 1);
     g.fillStyle = powered ? "rgba(255,64,42," + (0.35 + 0.6 * pl).toFixed(2) + ")" : "rgba(255,64,42,0.16)"; g.beginPath(); g.arc(85.2, 11.1, 1.35, 0, 7); g.fill();
     { const on = Math.sin(t * 4.19 + 2.1) > 0.55; // and the light part way up the mast, blinking in step with the one outside
       if (on) softBlob(g, 75, 41.3, 4.5, "255,70,46", 0.4, 1);
       g.fillStyle = "rgba(255,70,46," + (on ? 0.8 : 0.06) + ")"; g.beginPath(); g.arc(75, 41.3, 1.1, 0, 7); g.fill(); }
-    if (af) g.restore();
+    if (tiltRoof) g.restore();
     g.strokeStyle = "rgba(225,225,225,0.22)"; g.lineWidth = 0.5; // rain coming down at the lens
     if (af || HELL.k > 0.5) { for (let i = 0; i < 10; i++) { const u = (t * (0.04 + 0.008 * i) + i * 0.31) % 1, a = i * 2.4 + Math.sin(t * 0.2 + i) * 0.3, r = 8 + 78 * u, sz = 0.4 + 1.5 * u; g.fillStyle = "rgba(235,235,235," + (0.3 * (1 - u * 0.5)).toFixed(3) + ")"; g.fillRect(75 + Math.cos(a) * r, 30 + Math.sin(a) * r * 0.8, sz, sz); } } // after the bomb it is ash that comes down at the lens, slowly
+    else if (TORN.active) {
+      g.lineWidth = 0.24;
+      for (let i = 0; i < 18; i++) {
+        const h1 = Math.abs(Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 269.5 + 183.3) * 43758.5453) % 1;
+        const rx = ((h1 * 170 + t * (92 + 34 * h2)) % 170) - 10, ry = ((h2 * 124 + t * (48 + 20 * h1)) % 124) - 7;
+        const len = 4.5 + h2 * 5.5;
+        g.strokeStyle = "rgba(216,226,236," + ((0.09 + 0.10 * h1) * (0.7 + 0.4 * TORN.superK)).toFixed(3) + ")";
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - len, ry + len * 0.52); g.stroke();
+      }
+    }
     else for (let i = 0; i < 7; i++) { const a = Math.random() * 6.283, r0 = 12 + Math.random() * 70, r1 = r0 + 5 + r0 * 0.14; g.beginPath(); g.moveTo(75 + Math.cos(a) * r0, 30 + Math.sin(a) * r0 * 0.8); g.lineTo(75 + Math.cos(a) * r1, 30 + Math.sin(a) * r1 * 0.8); g.stroke(); }
     const wo = clamp(Math.max(BLIMP.G || 0, 0.7 * (BLIMP.F || 0)), 0, 1); // the airship's lamp finds this lens too
     if (wo > 0.01) { g.fillStyle = "rgba(240,244,250," + (0.92 * wo).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
-  } else if (ch === 4) { // the street: the murk at the far end takes the lightning; the sign and the dead signal move in the wind
+  } else if (ch === 4) { // the street (or thrown crooked & upside-down in branches/rubble after the tornado hits!)
     const pl = camPlate(4);
-    const sfa = (CAMEV.test === "street" && CAMEV.streetFlashT >= 0 && t - CAMEV.streetFlashT < 1.8) ? Math.max(fa, 0.38 * (1 - Math.abs((t - CAMEV.streetFlashT) - 0.5) / 1.3)) : fa;
+    if (pl.thrown) {
+      // Thrown upside-down Cam 05 live atmospheric overlays: inverted lightning horizon, driving sideways rain, static tears & unwarned broken headlight!
+      const tFl = Math.max(fa, TORN.lit * 0.75, TORN.arc * 0.85);
+      if (tFl > 0.02) {
+        const rgb = TORN.arc > TORN.lit * 0.9 ? "135,228,255" : "215,228,240";
+        softBlob(g, 78, 86, 76, rgb, Math.min(0.68, tFl * 0.72), 0.55);
+      }
+      // Wordless unwarned consequence: lone sideways flickering broken car headlight in the overturned rubble
+      if (!TORN.warned) {
+        const sput = RM ? 0.75 : (Math.sin(t * 17.3) * Math.sin(t * 4.1 + 0.6) > -0.45 ? 0.85 : 0.14);
+        const hx = 104, hy = 34;
+        g.save();
+        g.globalCompositeOperation = "lighter";
+        // Cold wavering broken headlight cone cutting diagonally across wet rubble & branches
+        const cg = g.createRadialGradient(hx, hy, 1, hx - 28, hy + 18, 52);
+        cg.addColorStop(0, "rgba(240,244,250," + (0.62 * sput).toFixed(3) + ")");
+        cg.addColorStop(0.35, "rgba(208,218,232," + (0.24 * sput).toFixed(3) + ")");
+        cg.addColorStop(1, "rgba(180,194,210,0)");
+        g.fillStyle = cg;
+        g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx - 62, hy + 6); g.lineTo(hx - 48, hy + 46); g.closePath(); g.fill();
+        softBlob(g, hx, hy, 7.5, "244,248,255", 0.78 * sput, 1);
+        g.fillStyle = "rgba(255,255,255," + (0.92 * sput).toFixed(3) + ")";
+        g.beginPath(); g.arc(hx, hy, 1.5, 0, 7); g.fill();
+        g.restore();
+      }
+      // Heavy wind-whipped rain streaking diagonally across the crooked inverted lens (uncorrelated hairline drops)
+      g.lineWidth = 0.24;
+      for (let i = 0; i < 18; i++) {
+        const h1 = Math.abs(Math.sin(i * 143.3 + 91.1) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 211.7 + 47.9) * 43758.5453) % 1;
+        const rx = ((h1 * 170 + t * (84 + 28 * h2)) % 170) - 10, ry = ((h2 * 124 + t * (38 + 18 * h1)) % 124) - 7;
+        const len = 4.2 + h1 * 5.0;
+        g.strokeStyle = "rgba(214,224,234," + (0.09 + 0.10 * h2).toFixed(3) + ")";
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - len, ry + len * 0.58); g.stroke();
+      }
+      // Subtle intermittent damaged-cable horizontal glitch bar
+      if (!RM && Math.sin(t * 2.9 + Math.sin(t * 0.7) * 3) > 0.78) {
+        const gy = ((t * 47) % 104);
+        g.fillStyle = "rgba(230,235,240,0.22)"; g.fillRect(0, gy, 150, 2.2);
+        g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(0, gy + 2.2, 150, 1.4);
+      }
+    } else {
+    const sfa = (CAMEV.test === "street" && CAMEV.streetFlashT >= 0 && t - CAMEV.streetFlashT < 1.8) ? Math.max(fa, 0.38 * (1 - Math.abs((t - CAMEV.streetFlashT) - 0.5) / 1.3)) : Math.max(fa, TORN.lit * 0.7);
     if (sfa > 0.004 && pl.vp) softBlob(g, pl.vp[0], pl.vp[1], 60, "225,230,240", Math.min(0.8, sfa * 3.6), 0.7);
-    if (RSURGE.flash > 0.02 && pl.vp) {
-      const sf = RSURGE.flash;
+    const tArcC = Math.max(RSURGE.flash, TORN.arc);
+    if (tArcC > 0.02 && pl.vp) {
+      const sf = tArcC;
       softBlob(g, pl.vp[0], pl.vp[1], 66, "155,224,255", Math.min(0.76, sf * 0.82), 0.7);
       softBlob(g, pl.vp[0] - 8, pl.vp[1] + 24, 34, "155,224,255", 0.16 * sf, 1.4);
     }
     if (ANSW.beacon > 0.02 && pl.vp) softBlob(g, pl.vp[0] - 26, pl.vp[1] - 16, 16, ANSW.morning ? "215,228,242" : "255,108,68", 0.16 * ANSW.beacon, 0.8);
+    // Wordless town-warning evacuation on Cam 05: if siren pulled early, 2 tiny silhouettes hurry along the wet sidewalk & duck into a doorway!
+    if (TORN.active && TORN.warned && TORN.warnAt > 0 && TORN.u < 66) {
+      const dtW = t - TORN.warnAt;
+      if (dtW >= 1.5 && dtW < 11.5) {
+        for (let fi = 0; fi < 2; fi++) {
+          const el = dtW - (1.5 + fi * 2.4);
+          if (el < 0 || el > 5.8) continue;
+          const p = clamp(el / 5.5, 0, 1);
+          const fx = 66 - p * 23, fy = 78 + p * 6, fh = 7.2 + p * 1.4;
+          const bob = Math.abs(Math.sin(el * 7.5 + fi)) * 0.6;
+          const fa2 = smooth01(el / 0.6) * (1 - smooth01((el - 4.6) / 1.0));
+          g.fillStyle = "rgba(4,5,6," + (0.88 * fa2).toFixed(3) + ")";
+          g.beginPath(); g.arc(fx, fy - fh + bob, fh * 0.14, 0, 7); g.fill();
+          g.fillRect(fx - fh * 0.14, fy - fh * 0.82 + bob, fh * 0.28, fh * 0.56);
+          g.fillRect(fx - fh * 0.12, fy - fh * 0.28 + bob, fh * 0.10, fh * 0.28);
+          g.fillRect(fx + fh * 0.02, fy - fh * 0.28 + bob, fh * 0.10, fh * 0.28);
+        }
+      }
+    }
     // Looping Street void event: lone pitch-black void figure in the wet road during one lightning flash (rotates 3 distances), vanished on the next
     if (pl.roadFig && (CAMEV.streetSeen || camEvReady(CAMEV.streetAt, "street"))) {
       if (CAMEV.test === "street" && (CAMEV.streetFlashT < 0 || t - CAMEV.streetFlashT > 5.5)) CAMEV.streetFlashT = t;
@@ -8784,15 +9438,44 @@ function drawFeed(c, t, flick) {
     }
     if (pl.fires) for (const [fx, fy, fr] of pl.fires) { const fk = RM ? 0.5 : 0.5 + 0.5 * Math.sin(t * (1.6 + fx * 0.02) + fx) * Math.sin(t * 0.7 + fy); softBlob(g, fx, fy - fr * 0.55, fr * 1.7, "245,245,245", 0.04 + 0.1 * fk, 1.6); } // after the bomb: the fires breathe, slowly
     if (pl.lamp) { const [hx, hy, gx2, gy2, k] = pl.lamp, bz = RM ? 0.85 : Math.sin(t * 13 + Math.sin(t * 3.7) * 4) > -0.78 ? 1 : 0.18; softBlob(g, gx2, gy2, 5.4 * k, "238,242,248", 0.38 * bz, 0.42); softBlob(g, gx2 + 1.8, gy2 + 5.8 * k, 3.4 * k, "228,236,248", 0.20 * bz, 2.3); softBlob(g, hx, hy, 4.6 * k, "225,234,246", 0.18 * bz, 1); softBlob(g, hx, hy, 1.7 * k, "252,252,248", 0.9 * bz, 1); } // flickering streetlamp with misty halo and wet-asphalt reflection streak
-    const gu = RM ? 0 : 0.5 * WX.gust + 0.3 * WX.k, sw = RM ? 0.06 : (0.1 + 0.22 * gu) * Math.sin(t * 1.35) + 0.04 * Math.sin(t * 3.1 + 1), s2 = RM ? 0 : (0.06 + 0.12 * gu) * Math.sin(t * 0.9 + 2);
+    const tGu = TORN.active ? (0.85 + 0.95 * TORN.superK) : 0;
+    const gu = RM ? 0 : 0.5 * WX.gust + 0.3 * WX.k + tGu, sw = RM ? 0.06 : (0.1 + 0.26 * gu) * Math.sin(t * (1.35 + tGu * 1.4)) + 0.06 * Math.sin(t * 3.1 + 1), s2 = RM ? 0 : (0.06 + 0.18 * gu) * Math.sin(t * (0.9 + tGu * 1.2) + 2);
     if (pl.sign) { const [sx, sy, k] = pl.sign; g.save(); g.translate(sx, sy); g.rotate(sw); g.strokeStyle = "#040404"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-0.3 * k, 0); g.lineTo(-0.3 * k, 0.22 * k); g.moveTo(0.3 * k, 0); g.lineTo(0.3 * k, 0.22 * k); g.stroke(); g.fillStyle = "#070707"; g.fillRect(-0.5 * k, 0.22 * k, k, 0.62 * k); g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(-0.5 * k, 0.22 * k, k, 0.06 * k); g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(-0.36 * k, 0.4 * k, 0.72 * k, 0.07 * k); g.fillRect(-0.36 * k, 0.56 * k, 0.5 * k, 0.07 * k); g.restore(); } // a shop sign on its two chains: whatever it said is gone
     if (pl.sig) { const [sx, sy, k] = pl.sig; g.save(); g.translate(sx, sy); g.rotate(s2); g.fillStyle = "#050505"; g.fillRect(-0.03 * k, 0, 0.06 * k, 0.3 * k); g.fillRect(-0.17 * k, 0.3 * k, 0.34 * k, 0.95 * k); g.fillStyle = "rgba(255,255,255,0.07)"; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, (0.46 + 0.3 * i) * k, 0.09 * k, 0, 7); g.fill(); } g.restore(); } // the signal: three dead lenses
+    // Pre-throw Cam 05 tornado approach: looming dark funnel mass down the avenue + heavy sideways storm rain & debris flecks right before tear-off
+    if (TORN.active && TORN.u >= 18) {
+      const appS = smooth01((TORN.u - 18) / 48);
+      if (pl.vp) {
+        const vx = pl.vp[0], vy = pl.vp[1], fw = 6 + appS * (TORN.ef === 5 ? 36 : TORN.ef === 4 ? 26 : 18);
+        const fgS = g.createLinearGradient(vx - fw, 0, vx + fw, 0);
+        fgS.addColorStop(0, "rgba(4,6,8,0)"); fgS.addColorStop(0.32, "rgba(2,4,5," + (0.68 * appS).toFixed(3) + ")");
+        fgS.addColorStop(0.68, "rgba(2,4,5," + (0.68 * appS).toFixed(3) + ")"); fgS.addColorStop(1, "rgba(4,6,8,0)");
+        g.fillStyle = fgS;
+        g.beginPath(); g.moveTo(vx - fw * 1.25, 0); g.lineTo(vx + fw * 1.25, 0); g.lineTo(vx + fw * 0.72, vy + 14); g.lineTo(vx - fw * 0.72, vy + 14); g.closePath(); g.fill();
+      }
+      g.lineWidth = 0.24;
+      for (let i = 0; i < 18; i++) {
+        const h1 = Math.abs(Math.sin(i * 173.9 + 53.7) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 293.1 + 117.3) * 43758.5453) % 1;
+        const rx = ((h1 * 170 + t * (76 + 38 * appS + 26 * h2)) % 170) - 10, ry = ((h2 * 124 + t * (34 + 18 * h1)) % 124) - 7;
+        const len = 4.0 + (3.8 + 2.8 * appS) * h2;
+        g.strokeStyle = "rgba(214,224,234," + ((0.08 + 0.09 * h1) * (0.7 + 0.5 * appS)).toFixed(3) + ")";
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - len, ry + len * 0.48); g.stroke();
+      }
+      if (!RM && appS > 0.35) {
+        g.fillStyle = "rgba(4,5,6," + (0.62 * appS).toFixed(2) + ")";
+        for (let i = 0; i < 5; i++) { const dx = ((i * 41.3 + t * (82 + i * 11)) % 160) - 5, dy = 24 + ((i * 23 + Math.sin(t * 5 + i) * 9) % 62); g.fillRect(dx, dy, 1.8, 0.9); }
+      }
+    }
+    }
   } else if (ch === 5) { // your own window: the lamp knob, the shutter and the power all show on it; a flash lights the whole wall
     const pl5 = camPlate(5), Wq = pl5.win, OWq = pl5.otherWin, lv = STORY.deadT >= 0 ? 0 : clamp(lampDim * (1 - HELL.k) * Math.min(1, pwrLvl), 0, 1), sp = clamp(shutterPos, 0, 1);
-    if (fa > 0.004) { g.fillStyle = "rgba(215,222,235," + Math.min(0.5, fa * 2.2).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
+    const flOwn = Math.max(fa * 2.2, TORN.lit * 0.40);
+    if (flOwn > 0.008) { g.fillStyle = "rgba(215,222,235," + Math.min(0.5, flOwn).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
+    if (TORN.active && TORN.superK > 0.1) { g.fillStyle = "rgba(7,18,15," + (0.24 * TORN.superK).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
+    if (TORN.active && TORN.arc > 0.02) { g.fillStyle = "rgba(115,220,255," + Math.min(0.34, TORN.arc * 0.30).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
     if (af) softBlob(g, 75, 120, 74, "235,235,235", 0.07 + (RM ? 0.02 : 0.045 * Math.sin(t * 1.3) * Math.sin(t * 0.47)), 0.6); // after the bomb: the street burning below, its light moving on the wall
     // Looping Own-Building micro-event: one other window two floors below glows dim ~20 s (alternating empty vs dark void watcher inside), flickers and dies
-    if (!af && OWq && STORY.deadT < 0 && HELL.k < 0.1 && (CAMEV.ownT >= 0 || camEvReady(CAMEV.ownAt, "own"))) {
+    if (!af && !TORN.ruined && OWq && STORY.deadT < 0 && HELL.k < 0.1 && (CAMEV.ownT >= 0 || camEvReady(CAMEV.ownAt, "own"))) {
       if (CAMEV.ownT < 0) CAMEV.ownT = t;
       const dtO = t - CAMEV.ownT;
       if (dtO >= 22) {
@@ -8851,8 +9534,20 @@ function drawFeed(c, t, flick) {
       }
       if (sp > 0.02) { g.fillStyle = "#141414"; poly([tl, tr, r2, t2]); g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 0.3; for (let f = 0.12; f < sp; f += 0.17) { const a = mx(tl, bl, f), b = mx(tr, br, f); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } } // the steel coming down over it
     }
+    if (TORN.active) {
+      g.lineWidth = 0.22;
+      for (let i = 0; i < 14; i++) {
+        const h1 = Math.abs(Math.sin(i * 157.3 + 219.1) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 251.9 + 71.3) * 43758.5453) % 1;
+        const rx = ((h1 * 170 + t * (82 + 28 * h2)) % 170) - 10, ry = ((h2 * 124 + t * (40 + 18 * h1)) % 124) - 7;
+        const len = 3.8 + h2 * 4.5;
+        g.strokeStyle = "rgba(214,224,234," + ((0.07 + 0.08 * h1) * (0.7 + 0.4 * TORN.superK)).toFixed(3) + ")";
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - len, ry + len * 0.56); g.stroke();
+      }
+    }
     const bw = clamp(0.8 * (BLIMP.F || 0), 0, 0.6); if (bw > 0.01) { g.fillStyle = "rgba(235,240,250," + bw.toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); } // the airship's lamp crossing the wall
   } else if (ch === 0) {
+    if (TORN.active && TORN.lit > 0.08) softBlob(g, 4, 62, 54, "210,224,238", Math.min(0.14, TORN.lit * 0.12), 1.3);
+    if (tHit > 0.05) { g.fillStyle = "rgba(0,0,0," + (0.12 * tHit * (1 - (TORN.lampFlick || 1))).toFixed(3) + ")"; g.fillRect(0, 0, 150, 110); }
     if (af) softBlob(g, 2, 64, 62, "235,235,235", 0.09 + (RM ? 0.02 : 0.05 * Math.sin(t * 1.1) * Math.sin(t * 0.37)), 1.3); // the door after the bomb: something burning off to one side
     // Looping Door void event (v0: dark void silhouette drifting past outer doorway edge, v1: tall motionless void just inside the margin wiped by static)
     if (STORY.deadT < 0 && !DOOR.cam && (CAMEV.doorT >= 0 || camEvReady(CAMEV.doorAt, "door"))) {
@@ -9563,7 +10258,7 @@ function stepBefore(t, dt) {
   if (B.u < 0 ? (st.clk < 0 ? B.at < 40 : st.clk > B.at - 40) : B.u < E + 4) beforeBake(t);
   if (B.u < 0) {
     if (!built || !ctx || st.clk < B.at) return;
-    if (!B.plate || B.pL !== L || hallEvent(t) || (HALL.u >= 0 && !HALL.done) || strike || shutterTarget > 0.5 || shutterPos > 0.02 || shutterMoving || rotShown ||
+    if (!B.plate || B.pL !== L || tornBusy() || hallEvent(t) || (HALL.u >= 0 && !HALL.done) || strike || shutterTarget > 0.5 || shutterPos > 0.02 || shutterMoving || rotShown ||
       HELL.k > 0.001 || BLOOD.hide > 0.01 || (BLOOD.s >= 0 && BLOOD.clear > 0.01) || ctx.state !== "running" || document.visibilityState !== "visible") return;
     B.u = 0;
     if (st.blackout && st.boT < 0 && st.boAt < st.clk + E + 25) st.boAt = st.clk + E + 25; // the power holds until it is over
@@ -9613,7 +10308,7 @@ const HALL = { at: -1, test: false, limit: HALL_LIMIT, u: -1, done: false, sc: n
     if (!/[?&](blast|after|planes)\b/.test(q)) { BLAST.at = BLAST.at0 = -1; BLAST.jump = -1; RAID.at = -1; } // the hall alone, unless the test asks for another event too
     if (!/[?&]blimp\b/.test(q)) BLIMP.at = -1;
     STORY.blackout = STORY.fastDark; if (!STORY.fast) { STORY.knock = false; STORY.card = false; }
-  } else if (HALL_LIVE && !NIGHT.on) {
+  } else if (HALL_LIVE && !NIGHT.on && !TORN.test) {
     let seen = "0";
     try { seen = localStorage.getItem("sf.hall") || "0"; } catch (e) {}
     if (seen !== "1" || Math.random() < 1 / 3) HALL.at = HALL_AT0 + Math.random() * (HALL_AT1 - HALL_AT0);
@@ -9621,7 +10316,7 @@ const HALL = { at: -1, test: false, limit: HALL_LIMIT, u: -1, done: false, sc: n
 }
 function hallBusy(t) { return hallEvent(t) || !!strike || shutterMoving || (grab && grab.kind === "shutter") || rotShown; } // an event, or a moment's business (lightning, the shutter)
 function hallEvent(t) { // another event is on, or about to be
-  if (beforeBusy()) return true;
+  if (beforeBusy() || tornBusy()) return true;
   const st = STORY, B = BLAST;
   return blastBusy(t) || (B.at >= 0 && B.t0 < -1e8) || (B.t0 > -1e8 && (!B.lifted || B.lock)) || (B.radT > -1e8 && t - B.radT < RAD_RING + GEIGER_LEN + 2) ||
     (BLAST2.on && BLAST2.ph < 3) || (RAID.at >= 0 && !RAID.done) || (BLIMP.at >= 0 && !BLIMP.done) ||
@@ -10074,7 +10769,7 @@ function stepAnswering(t, dt, gap) {
   }
   // Golden-window reactive trigger: if visitor flips BREAKER ON during 1:15-3:45 on a quiet stretch, arm the Answering Siren once
   if (!A.test && !A.earlyDone && A.u < 0 && A.at < 0 && built && st.clk >= 75 && st.clk <= 225 && powered && S.vol > 0.08) {
-    if (!SLEEP.on && !SLEEP.want && !hallEvent(t) && !blastBusy(t) && !bloodBusy(t) && !nightHell() && !nightSky() && HELL.k <= 0.01 && st.boT < 0 && st.deadT < 0 && NIGHT.upT < 0 && !surgeBusy() && t - RSURGE.lastEnd > 18) {
+    if (!SLEEP.on && !SLEEP.want && !tornBusy() && !hallEvent(t) && !blastBusy(t) && !bloodBusy(t) && !nightHell() && !nightSky() && HELL.k <= 0.01 && st.boT < 0 && st.deadT < 0 && NIGHT.upT < 0 && !surgeBusy() && t - RSURGE.lastEnd > 18) {
       A.earlyDone = true; A.at = st.clk + 3.5; A.done = false;
     }
   }
@@ -10082,7 +10777,7 @@ function stepAnswering(t, dt, gap) {
   if (A.u < 0) {
     if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < A.at) return;
     if (SLEEP.on || SLEEP.want || rotShown || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
-    if (!A.test && (hallEvent(t) || blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || surgeBusy() || t - RSURGE.lastEnd < 16 || !!strike)) return;
+    if (!A.test && (tornBusy() || hallEvent(t) || blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || surgeBusy() || t - RSURGE.lastEnd < 16 || !!strike)) return;
     A.u = 0; A.cut = false; A.answered = false;
     A.morning = A.test ? A.morning : (globalThis.sfDayK || 0) > 0.35;
     const pre = A.preset || (A.morning ? "1C" : "1A");
@@ -10108,7 +10803,7 @@ function stepAnswering(t, dt, gap) {
 function drawAnsweringSky(t) {
   const A = ANSW;
   if (A.beacon < 0.01 || !L) return;
-  const { apW, apH } = L, mask = !BLAST.swapped ? ((nearM && nearM[1]) || silC) : silAfterC;
+  const { apW, apH } = L, mask = TORN.ruined && TORN.silC ? TORN.silC : !BLAST.swapped ? ((nearM && nearM[1]) || silC) : silAfterC;
   if (!mask) return;
   const sc = Math.min(1, 720 / apW), tw = Math.ceil(apW * sc), th = Math.ceil(apH * sc);
   if (!A.c || A.c.width !== tw || A.c.height !== th) { A.c = document.createElement("canvas"); A.c.width = tw; A.c.height = th; }
@@ -10174,7 +10869,7 @@ function stepSurge(t, dt, gap) {
     if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < S2.at) return;
     if (SLEEP.on || SLEEP.want || rotShown || shutterPos > 0.35 || shutterMoving || (grab && grab.kind === "shutter")) return;
     if (st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
-    if (!S2.test && (hallEvent(t) || blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || (globalThis.sfDayK || 0) > 0.35 || answBusy() || t - ANSW.lastEnd < 16 || !!strike)) return;
+    if (!S2.test && (tornBusy() || hallEvent(t) || blastBusy(t) || bloodBusy(t) || nightHell() || nightSky() || HELL.k > 0.01 || (globalThis.sfDayK || 0) > 0.35 || answBusy() || t - ANSW.lastEnd < 16 || !!strike)) return;
     S2.u = 0; S2.tripped = false; S2.sparks = []; S2.smoke = [];
     playRecloseSurge(S2.variant || "2A", S2.sector === 1 ? -1 : 1);
   }
@@ -10214,7 +10909,7 @@ function drawSurgeSky(t, dt) {
   const S2 = RSURGE;
   if (!L || (S2.flash < 0.01 && !S2.sparks.length && !S2.smoke.length)) return;
   const { apW, apH } = L;
-  const mask = !BLAST.swapped ? silC : silAfterC; // full skyline silhouette mask so every building stands solidly grounded with zero light leak under bases
+  const mask = curSil(); // full skyline silhouette mask so every building stands solidly grounded with zero light leak under bases
   if (!mask) return;
   const sc = Math.min(1, 720 / apW), tw = Math.ceil(apW * sc), th = Math.ceil(apH * sc);
   if (!S2.c || S2.c.width !== tw || S2.c.height !== th) { S2.c = document.createElement("canvas"); S2.c.width = tw; S2.c.height = th; }
@@ -10313,7 +11008,7 @@ const CRT_TEASE = { test: false, testAt: -1, testCh: 1, on: false, u: -1, dur: 3
     if (atM) RECON.fixAt = +atM[1];
   } else if (NIGHT.on && NIGHT.t0 < 40) {
     if (NIGHT.kind === "b") RECON.at = (NIGHT.first ? 48 : 54) + Math.random() * 12; // post-blast quiet gap (0:48-1:06)
-    else if (NIGHT.opener === "recon") RECON.at = 32 + Math.random() * 18; // return-visit early opener (0:32-0:50)
+    else if (NIGHT.opener === "recon") RECON.at = (NIGHT.kind === "t" ? 135 + Math.random() * 30 : 32 + Math.random() * 18); // post-tornado or return-visit early opener
   }
   if (tm) {
     CRT_TEASE.test = true; suppressTest();
@@ -10355,7 +11050,7 @@ function stepRecon(t, dt) {
   if (R.u < 0) {
     if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < R.at) return;
     if (SLEEP.on || SLEEP.want || rotShown || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
-    if (!R.test && (blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || surgeBusy() || (globalThis.sfDayK || 0) > 0.35)) return;
+    if (!R.test && (tornBusy() || blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || surgeBusy() || (globalThis.sfDayK || 0) > 0.35)) return;
     R.u = 0;
     if (!bomberSprite) buildBomberSprites();
     playReconPass();
@@ -10369,7 +11064,7 @@ function drawRecon(t, flashA) {
   const { apW, apH } = L, p = clamp(R.u / R.dur, 0, 1);
   const env = smooth01(R.u / 3.5) * (1 - smooth01((R.u - (R.dur - 4.5)) / 4.5));
   if (env < 0.005) return;
-  const sil = BLAST.swapped && silAfterC ? silAfterC : silC;
+  const sil = curSil();
   const tt = RM ? 6 : t;
 
   if (!beamC || beamC.width !== Math.ceil(apW * Math.min(1, 300 / apW))) {
@@ -10493,8 +11188,8 @@ const FLARES = {
     else PHONE.at = pv === "1" ? 1.2 : +pv;
   } else if (NIGHT.on) {
     PHONE.at = NIGHT.opener === "phone" && NIGHT.t0 < 40
-      ? 36 + Math.random() * 20 // return-visit early opener (0:36-0:56)
-      : 145 + Math.random() * 90; // rings once per night during the 2:25-3:55 rain trough
+      ? (NIGHT.kind === "t" ? 135 + Math.random() * 30 : NIGHT.kind === "b" ? 78 + Math.random() * 24 : 36 + Math.random() * 20)
+      : (NIGHT.kind === "t" ? 210 + Math.random() * 75 : 145 + Math.random() * 90); // rings once per night before Blood Moon
   }
   if (fm) {
     FLARES.test = true; suppressForTest();
@@ -10502,8 +11197,8 @@ const FLARES = {
     if (atM) FLARES.fixAt = +atM[1];
   } else if (NIGHT.on) {
     FLARES.at = NIGHT.opener === "flares" && NIGHT.t0 < 40
-      ? 34 + Math.random() * 18 // return-visit early opener (0:34-0:52)
-      : NIGHT.kind === "b" ? 310 + Math.random() * 190 : 195 + Math.random() * 120; // covers quiet 3:15-5:15 stretch on return nights
+      ? (NIGHT.kind === "t" ? 135 + Math.random() * 30 : NIGHT.kind === "b" ? 76 + Math.random() * 24 : 34 + Math.random() * 18)
+      : NIGHT.kind === "t" ? 290 + Math.random() * 90 : NIGHT.lateMoon ? 220 + Math.random() * 80 : NIGHT.kind === "b" ? 310 + Math.random() * 190 : 195 + Math.random() * 120;
   }
 }
 
@@ -10818,7 +11513,7 @@ function stepPhone(t, dt) {
   if (P.state === "idle") {
     if (!P.done && P.at >= 0 && built && ctx && ctx.state === "running" && document.visibilityState === "visible" && st.clk >= P.at) {
       if (!rotShown && st.boT < 0 && st.deadT < 0 && NIGHT.upT < 0) {
-        const busy = !P.test && (blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done) || (st.knocked >= 0 && t - st.knocked < 14) || answBusy() || surgeBusy());
+        const busy = !P.test && (tornBusy() || blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || (HALL.u >= 0 && !HALL.done) || (st.knocked >= 0 && t - st.knocked < 14) || answBusy() || surgeBusy());
         if (!busy) {
           P.state = "ringing"; P.u = 0; P.ringIdx = 0; P.ringActive = true;
           P.stopAudio = playPhoneBellBurst();
@@ -11102,7 +11797,7 @@ function stepFlares(t, dt) {
   if (F.u < 0) {
     if (!built || !ctx || ctx.state !== "running" || document.visibilityState !== "visible" || st.clk < F.at) return;
     if (SLEEP.on || SLEEP.want || rotShown || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0) return;
-    if (!F.test && (blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || surgeBusy() || (globalThis.sfDayK || 0) > 0.30)) return;
+    if (!F.test && (tornBusy() || blastBusy(t) || beforeBusy() || (BLAST2.on && BLAST2.ph < 3) || nightHell() || nightSky() || HELL.k > 0.01 || (RAID.u >= 0 && !RAID.done) || (BLIMP.u >= 0 && !BLIMP.done) || surgeBusy() || (globalThis.sfDayK || 0) > 0.30)) return;
     F.u = 0;
     spawnFlareSet();
   }
@@ -11167,7 +11862,7 @@ function drawFlaresSky(t, dt) {
   const F = FLARES;
   if (F.u < 0 || !L || !F.items.length) return;
   const { apW, apH } = L;
-  const mask = !BLAST.swapped ? silC : silAfterC;
+  const mask = curSil();
   if (!mask) return;
   const sc = Math.min(1, 760 / apW), tw = Math.ceil(apW * sc), th = Math.ceil(apH * sc);
   if (!F.c || F.c.width !== tw || F.c.height !== th) { F.c = document.createElement("canvas"); F.c.width = tw; F.c.height = th; }
@@ -11287,6 +11982,1072 @@ function drawFlaresRoom(t) {
   g.restore();
 }
 
+/* ---------- TORNADO NIGHT ENGINE (F-3 / F-4 / F-5 supercell, soft multi-vortex funnel, blue power flashes, debris silhouettes, auto-shutter slam) ---------- */
+let tornPuff = null;
+function getTornPuff() {
+  if (tornPuff) return tornPuff;
+  const mk = (rgb, stops) => {
+    const c = document.createElement("canvas"); c.width = c.height = 96;
+    const x = c.getContext("2d"), gr = x.createRadialGradient(48, 48, 0, 48, 48, 48);
+    for (const [o, a] of stops) gr.addColorStop(o, "rgba(" + rgb + "," + a + ")");
+    x.fillStyle = gr; x.fillRect(0, 0, 96, 96); return c;
+  };
+  return tornPuff = {
+    dark: mk("4,8,8", [[0, 0.94], [0.42, 0.72], [0.74, 0.28], [1, 0]]),
+    core: mk("2,4,5", [[0, 0.98], [0.48, 0.82], [0.80, 0.30], [1, 0]]),
+    mist: mk("30,48,43", [[0, 0.55], [0.45, 0.32], [0.78, 0.10], [1, 0]]),
+    lit:  mk("156,184,202", [[0, 0.45], [0.4, 0.24], [0.75, 0.08], [1, 0]]),
+    cyan: mk("88,228,255", [[0, 0.92], [0.24, 0.56], [0.58, 0.18], [1, 0]]),
+    cyanCore: mk("238,252,255", [[0, 1], [0.35, 0.65], [0.75, 0.16], [1, 0]])
+  };
+}
+function tornInitDebris() {
+  const T = TORN, ef = T.ef, r = hashRng(8421 + ef * 313);
+  const total = ef === 5 ? 84 : ef === 4 ? 62 : 44;
+  const cars = ef === 5 ? 5 : ef === 4 ? 3 : 2;
+  const maxFigs = ef === 5 ? 6 : ef === 4 ? 4 : 2;
+  const out = [];
+  for (let i = 0; i < total; i++) {
+    let kind = i < maxFigs ? 3 : i < maxFigs + cars ? 2 : (r() < 0.55 ? 0 : 1);
+    const figIdx = kind === 3 ? i : -1;
+    out.push({
+      kind, figIdx,
+      ang: r() * Math.PI * 2,
+      omega: (kind === 2 ? 1.55 : kind === 3 ? 1.85 : 2.1 + r() * 2.2) * (ef === 5 ? 1.2 : ef === 4 ? 1.08 : 0.98),
+      radK: kind === 3 ? (1.15 + r() * 1.15) : kind === 2 ? (1.05 + r() * 0.9) : (0.85 + r() * 1.45),
+      yFrac: kind === 3 ? (0.34 + r() * 0.46) : kind === 2 ? (0.45 + r() * 0.42) : (0.22 + r() * 0.74),
+      vy: (r() - 0.45) * 0.11,
+      sz: kind === 2 ? (1.0 + r() * 0.35) : kind === 3 ? (0.85 + r() * 0.35) : (0.7 + r() * 1.1),
+      rot: r() * 6.28, vr: (r() - 0.5) * (kind === 2 ? 2.4 : kind === 3 ? 3.2 : 8.5),
+      ph: r() * 6.28
+    });
+  }
+  T.debris = out;
+}
+function tornGeom(t) {
+  // Returns current funnel center X (0..1), top/bot Y (0..1), widths (in apW frac), perspective scale and touch factor (0..1)
+  const T = TORN, u = T.u, ef = T.ef;
+  if (u < 6 || u > 86) return null;
+  const touch = u < 16 ? smooth01((u - 8) / 7.5) : u < 79 ? 1 : 1 - smooth01((u - 79) / 6.5);
+  // Crossing skyline 16..56s (0.10 -> 0.70), pause 56..57.5s, turn straight toward center window 57.5..70s
+  let fx, depth = 1.0;
+  if (u < 16) {
+    fx = 0.08 + 0.03 * smooth01((u - 8) / 8);
+  } else if (u < 56) {
+    const p = (u - 16) / 40;
+    fx = 0.11 + 0.58 * p + 0.014 * Math.sin(p * Math.PI * 3.2);
+  } else if (u < 70) {
+    const a = smooth01((u - 56) / 13.5);
+    const accel = Math.pow(a, 1.85);
+    fx = 0.69 + (0.50 - 0.69) * smooth01((u - 56) / 9.5);
+    depth = Math.max(0.10, 1.0 - 0.90 * accel);
+  } else if (u < 79) {
+    // Directly overhead / engulfing window behind closed steel shutter
+    const p = (u - 70) / 9;
+    fx = 0.50 + 0.18 * p;
+    depth = 0.10 + 0.25 * p;
+  } else {
+    const p = (u - 79) / 7;
+    fx = 0.68 + 0.24 * p;
+    depth = 0.35 + 0.65 * p;
+  }
+  const pScale = 1.0 / Math.max(0.16, depth); // 1.0 at mid-city -> 6.25 right at the shelter glass!
+  const baseTop = ef === 5 ? 0.245 : ef === 4 ? 0.145 : 0.084;
+  const baseMid = ef === 5 ? 0.175 : ef === 4 ? 0.082 : 0.036;
+  const baseBot = ef === 5 ? 0.148 : ef === 4 ? 0.064 : 0.025;
+  const approach = clamp((1 - depth) / 0.90, 0, 1);
+  const yTop = 0.12 - 0.18 * approach;
+  const yBot = (0.64 + 0.03 * (ef - 3)) * touch + 0.16 * (1 - touch) + 0.52 * Math.pow(approach, 1.45);
+  return {
+    fx, depth, approach, pScale, touch, yTop, yBot,
+    wTop: baseTop * pScale, wMid: baseMid * pScale, wBot: baseBot * pScale
+  };
+}
+function stepTorn(t, dt, gap) {
+  const T = TORN;
+  if (!T.on || T.done) {
+    T.superK = Math.max(0, T.superK - dt * 0.06);
+    T.rainTilt = Math.max(0, T.rainTilt - dt * 0.25);
+    T.windMult = 1 + Math.max(0, (T.windMult - 1) - dt * 0.8);
+    T.lampFlick = 1;
+    T.lit = Math.max(0, T.lit - dt * 4);
+    T.arc = Math.max(0, T.arc - dt * 4);
+    return;
+  }
+  // Wait for sound click (or local jump test) so the viewer experiences the dread immediately upon entering!
+  if (T.u < 0) {
+    if (T.jump >= 0) {
+      T.u = T.jump; T.started = T.active = true;
+      if (T.warnPre) { T.warned = true; T.warnAt = t - 20; if (!powered) { powered = true; leverTh = leverThT = ON_TH; sirenOnT = t - 20; } }
+      if (T.u >= 18) T.carveX = Math.min(0.95, 0.12 + 0.60 * clamp((T.u - 16) / 40, 0, 1));
+      if (T.u >= 68.8 && T.u < 81) { T.autoShut = T.dropped = T.lock = true; shutterPos = shutterTarget = 1; }
+      if (T.u >= 70.5) { T.ruined = true; T.carveX = 1.05; T.hitPlayed = true; }
+      if (T.u >= 73.5) { T.cam5Thrown = true; T.cam5T = t - (T.u - 73.5); }
+      if (T.u >= 81) { T.dropped = T.hitPlayed = T.lifted = true; T.lock = false; shutterPos = shutterTarget = 0; }
+      if (T.u >= 88) { T.done = true; T.active = false; }
+      if (!T.debris) tornInitDebris();
+    } else if (built && STORY.clk >= 0) {
+      if (T.warnPre && !powered) { setPower(true); leverThT = ON_TH; }
+      T.u = 0; T.started = T.active = true;
+      if (!T.debris) tornInitDebris();
+      if (!T.test) try { localStorage.setItem("sf.seenT", "1"); } catch (e) {}
+    } else return;
+  }
+  if (!T.debris) tornInitDebris();
+  if (T.bk < 3 && L && !T.cityC) {
+    T.cityC = bakeVariant("torn" + T.ef); T.silC = bakeVariant("tornSil" + T.ef); T.flashC = bakeVariant("tornFlash" + T.ef); T.bk = 3;
+  }
+  if (gap > 0.2) { T.litEnd += gap; T.arcEnd += gap; }
+  T.u += dt;
+  const u = T.u, ef = T.ef;
+
+  // Track town-warning breaker pull anytime before the funnel has finished tearing the core skyline (u < 36s)
+  if (!T.warned && powered && u < 36) { T.warned = true; T.warnAt = t; }
+
+  // Supercell buildup -> peak -> slow clearing
+  const buildK = smooth01(u / 11);
+  const clearK = u > 83 ? 1 - smooth01((u - 83) / 14) : 1;
+  T.superK = buildK * clearK;
+
+  const gm = tornGeom(t);
+  const prox = gm ? clamp(gm.approach, 0, 1) : 0;
+  const activeCore = u >= 12 && u <= 81 ? 1 : u < 12 ? smooth01((u - 3) / 9) : 1 - smooth01((u - 81) / 8);
+
+  // Push rain sideways and whip clouds + wind hard
+  T.rainTilt = (0.16 + 0.28 * activeCore + 0.42 * prox) * (ef === 5 ? 1.25 : ef === 4 ? 1.1 : 0.95) * clearK;
+  T.windMult = 1 + (1.4 * activeCore + 2.8 * prox) * (ef === 5 ? 1.3 : ef === 4 ? 1.12 : 0.95) * clearK;
+  WX.k = Math.max(WX.k, (0.48 + 0.46 * activeCore) * clearK);
+  if (nextStrikeT < t + 10 && u < 86) nextStrikeT = t + 14 + Math.random() * 14; // let the supercell's own lightning lead
+
+  if (gm) {
+    T.fx = gm.fx; T.depth = gm.depth; T.width = gm.wMid;
+    // Live skyline carving right inside the swirling base as the tornado grinds left-to-right!
+    if (u >= 15 && u <= 60 && !T.ruined) {
+      T.carveX = Math.max(T.carveX, clamp(gm.fx + gm.wBot * 0.15, 0, 0.96));
+    }
+    if (u >= 69.5 && !T.ruined) { T.ruined = true; T.carveX = 1.05; }
+  }
+
+  // Sheet lightning backlighting the dark supercell & funnel silhouette
+  if (u >= 4 && u < 84) {
+    if (u >= T.litNext) {
+      const dur = 0.18 + Math.random() * 0.34;
+      T.litEnd = t + dur;
+      T.litX = clamp((gm ? gm.fx : 0.25) + (Math.random() - 0.5) * 0.32, 0.08, 0.92);
+      const baseGap = ef === 5 ? 1.5 : ef === 4 ? 2.1 : 2.8;
+      T.litNext = u + (baseGap * (1 - 0.55 * prox)) + Math.random() * (ef === 5 ? 1.8 : 2.5);
+      if (built && u < 20 && Math.random() < 0.45) playThunder(0.45 + 0.25 * (ef - 3));
+    }
+    if (t < T.litEnd) {
+      const rem = (T.litEnd - t) / 0.32;
+      const flutter = RM ? 1 : (0.65 + 0.35 * Math.sin(t * 68));
+      T.lit = clamp(rem * (0.65 + 0.35 * prox) * flutter, 0, 1);
+    } else T.lit = Math.max(0, T.lit - dt * 7);
+  } else T.lit = Math.max(0, T.lit - dt * 5);
+
+  // Turquoise-blue electrical power flashes as the vortex chews power lines & substations
+  if (u >= 13 && u < 79.5 && gm) {
+    if (u >= T.arcNext) {
+      const dur = 0.24 + Math.random() * 0.42;
+      T.arcEnd = t + dur;
+      T.arcX = clamp(gm.fx + (Math.random() - 0.5) * Math.min(0.18, gm.wBot * 1.1), 0.06, 0.94);
+      T.arcY = clamp(gm.yBot - 0.02 - Math.random() * 0.06, 0.52, 0.84);
+      const gapBase = ef === 5 ? 1.6 : ef === 4 ? 2.3 : 3.4;
+      T.arcNext = u + gapBase * (1 - 0.52 * prox) + Math.random() * 2.2;
+      // Spawn copper-green & cyan-white electrical sparks tossing upward into the vortex collar
+      const nSp = ef === 5 ? 18 : ef === 4 ? 13 : 9;
+      for (let i = 0; i < nSp && T.sparks.length < 48; i++) {
+        T.sparks.push({
+          x: T.arcX + (Math.random() - 0.5) * 0.02,
+          y: T.arcY + (Math.random() - 0.5) * 0.015,
+          vx: (Math.random() - 0.5) * 0.16,
+          vy: -(0.06 + Math.random() * 0.22),
+          age: 0, life: 0.35 + Math.random() * 0.55,
+          green: Math.random() < 0.42
+        });
+      }
+      if (typeof playTornArc === "function") playTornArc(T.arcX * 2 - 1, 0.55 + 0.45 * prox);
+    }
+    if (t < T.arcEnd) {
+      const rem = (T.arcEnd - t) / 0.36;
+      const buzz = RM ? 1 : (0.58 + 0.42 * Math.abs(Math.sin(t * 75)));
+      T.arc = clamp(rem * (0.72 + 0.28 * prox) * buzz, 0, 1);
+    } else T.arc = Math.max(0, T.arc - dt * 8);
+  } else T.arc = Math.max(0, T.arc - dt * 6);
+
+  // Update sparks
+  for (const sp of T.sparks) {
+    sp.age += dt;
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.vy += 0.28 * dt;
+  }
+  if (T.sparks.length) T.sparks = T.sparks.filter(sp => sp.age < sp.life);
+
+  // Advance helical orbiting debris
+  if (!RM && T.debris && gm) {
+    for (const d of T.debris) {
+      d.ang += d.omega * dt * (1 + 0.55 * prox);
+      d.rot += d.vr * dt;
+      d.yFrac += d.vy * dt;
+      if (d.yFrac < 0.16) { d.yFrac = 0.88; } else if (d.yFrac > 0.94) { d.yFrac = 0.20; }
+    }
+  }
+
+  // Camera shake & lamp swing/flicker escalating sharply on direct shelter approach & overhead hit
+  const overhead = u >= 68.5 && u <= 79.5 ? Math.sin(Math.PI * clamp((u - 68.5) / 11, 0, 1)) : 0;
+  const shakePow = Math.max(prox * 0.72, overhead) * (ef === 5 ? 1.35 : ef === 4 ? 1.05 : 0.80);
+  if (!RM && shakePow > 0.08) {
+    shakeT = t; shakeDur = 0.24; shakeAmp = 6.2 * shakePow * clamp(Math.min(W, H) / 700, 0.8, 1.5);
+    if (Math.random() < 0.25 * shakePow) BLAST.swingV += (Math.random() - 0.5) * 0.12 * shakePow;
+  }
+  if (!RM && (prox > 0.35 || overhead > 0.1)) {
+    const fProb = 0.08 + 0.28 * Math.max(prox, overhead);
+    if (Math.sin(t * 23 + Math.sin(t * 7.3) * 3) > 1 - fProb * 2) {
+      T.lampFlick = 0.28 + 0.52 * Math.abs(Math.sin(t * 41));
+    } else T.lampFlick = Math.min(1, T.lampFlick + dt * 6);
+  } else T.lampFlick = 1;
+
+  // Automatic steel blast shutter slam right before direct impact (u = 68.5s)
+  if (!T.dropped && u >= 68.5) {
+    T.dropped = true;
+    T.autoShut = shutterTarget < 0.5;
+    T.lock = true;
+    if (T.autoShut) {
+      BLAST.fast = true; shutterTarget = 1;
+      playRelease(); playShutterRun(true, 0.56);
+    }
+    if (!RM) {
+      BLAST.swingV += 0.24 * (ef === 5 ? 1.25 : 1);
+      spawnDust(Math.round((ef === 5 ? 140 : 95) * clamp(W * H / 921600, 0.6, 1.5)));
+    }
+  }
+  // Overhead debris bangs against steel shutter & roof + Cam 05 ripped off wall at u = 73.5s
+  if (u >= 70.0 && u <= 78.5 && !T.hitPlayed && u >= 71.2) {
+    T.hitPlayed = true;
+    if (!RM) {
+      shakeT = t; shakeDur = 1.25; shakeAmp = (ef === 5 ? 11.5 : ef === 4 ? 9.0 : 6.8) * clamp(Math.min(W, H) / 700, 0.85, 1.5);
+      BLAST.swingV += 0.32;
+      spawnDust(Math.round(110 * clamp(W * H / 921600, 0.6, 1.5)));
+    }
+    if (built) playSlam(ef === 5 ? 1.15 : 0.92);
+  }
+  if (!T.cam5Thrown && u >= 73.5) {
+    T.cam5Thrown = true; T.cam5T = t;
+    if (built && radioOn && crtShown() && STORY.deadT < 0) playStaticBurst(0, 0.85, 0.045);
+  }
+  // Shutter slowly lifts after direct hit passes (u = 81.0s), revealing the permanent ruined skyline
+  if (!T.lifted && u >= 81.0) {
+    T.lifted = true;
+    if (T.autoShut && shutterTarget > 0.5) {
+      shutterTarget = 0; playRelease(); playShutterRun(false, 1.75);
+      WX.gustA = 0.85; WX.gust0 = t; WX.gustT = t + 6; WX.spatDone = false;
+    } else T.lock = false;
+  }
+  if (T.lock && T.lifted && (shutterPos < 0.002 || u > 84.5)) T.lock = false;
+
+  // Periodic structural tearing cracks while crossing the skyline & heavy bangs against the steel shutter while overhead!
+  if (built && u >= 17 && u <= 79.5) {
+    if (u >= T.nextDebSnd) {
+      const close = u >= 64.5 && u <= 79.0;
+      playTornDebris(close ? (Math.random() - 0.5) * 0.9 : (T.fx * 2 - 1) * 0.72, close, ef);
+      T.nextDebSnd = u + (close ? (0.55 + Math.random() * 1.15) : (1.6 + Math.random() * 2.4));
+    }
+  }
+  tornAudioStep(t, gm, overhead);
+
+  if (u >= 98) {
+    T.done = true; T.active = false; T.lock = false;
+    tornAudioStop();
+  }
+}
+
+/* ---- 4-Layer Live Web Audio Tornado Synth (Freight-train sub-bass, roaring waterfall tear, window-seal pressure whistle, synced transformer arcs & structural snaps) ---- */
+function tornAudioInit() {
+  if (!built || !ctx || !N.ambE || TORN.snd) return;
+  const ac = ctx, t0 = ac.currentTime + 0.02, nb = noiseKept(4.8), stops = [];
+  const extBus = new GainNode(ac, { gain: 0.0001 }); extBus.connect(N.ambE); // outdoor layers: auto-muffled by the steel shutter!
+  const intBus = new GainNode(ac, { gain: 0.0001 }); intBus.connect(interiorOut(0)); // indoor floor shudder & guide whistle!
+  const pan = new StereoPannerNode(ac, { pan: -0.55 }); pan.connect(extBus);
+
+  // Layer 1: Sub-bass freight-train / jet-engine throb (dual detuned subs + soft-clipped harmonics + churning LP rumble)
+  const subG = new GainNode(ac, { gain: 0.0001 }); subG.connect(intBus);
+  const subClip = new WaveShaperNode(ac, { curve: shaperCurve(v => Math.tanh(2.4 * v)) });
+  const subBp = new BiquadFilterNode(ac, { type: "bandpass", frequency: 92, Q: 0.85 });
+  const subHarmG = new GainNode(ac, { gain: 0.42 });
+  subClip.connect(subBp).connect(subHarmG).connect(subG);
+  for (const f of [31.5, 36.8]) {
+    const o = new OscillatorNode(ac, { type: "sine", frequency: f });
+    const lfo = new OscillatorNode(ac, { frequency: f < 34 ? 0.55 : 0.78 });
+    const lg = new GainNode(ac, { gain: 2.2 });
+    lfo.connect(lg).connect(o.frequency);
+    o.connect(subG); o.connect(subClip);
+    o.start(t0); lfo.start(t0); stops.push(o, lfo);
+  }
+  const rumSrc = new AudioBufferSourceNode(ac, { buffer: nb, loop: true });
+  const rumLp1 = new BiquadFilterNode(ac, { type: "lowpass", frequency: 145, Q: 0.7 });
+  const rumLp2 = new BiquadFilterNode(ac, { type: "lowpass", frequency: 190, Q: 0.6 });
+  const rumMod = new GainNode(ac, { gain: 0.72 });
+  const rumLfo = new OscillatorNode(ac, { frequency: 2.15 });
+  const rumLfoG = new GainNode(ac, { gain: 0.28 });
+  rumLfo.connect(rumLfoG).connect(rumMod.gain);
+  const rumG = new GainNode(ac, { gain: 0.0001 });
+  rumSrc.connect(rumLp1).connect(rumLp2).connect(rumMod).connect(rumG).connect(intBus);
+  rumSrc.start(t0, 0.3); rumLfo.start(t0); stops.push(rumSrc, rumLfo);
+
+  // Layer 2: Stereo-panned roaring waterfall & debris-tear wall of sound (goes through N.ambE -> muffled when shutter drops!)
+  const roarSrc = new AudioBufferSourceNode(ac, { buffer: nb, loop: true });
+  const roarBp1 = new BiquadFilterNode(ac, { type: "bandpass", frequency: 380, Q: 0.62 });
+  const roarBp2 = new BiquadFilterNode(ac, { type: "bandpass", frequency: 1180, Q: 0.52 });
+  const roarG1 = new GainNode(ac, { gain: 0.0001 });
+  const roarG2 = new GainNode(ac, { gain: 0.0001 });
+  roarSrc.connect(roarBp1).connect(roarG1).connect(pan);
+  roarSrc.connect(roarBp2).connect(roarG2).connect(pan);
+  roarSrc.start(t0, 1.7); stops.push(roarSrc);
+
+  // Layer 3: High-pressure screaming window-seal & shutter-guide wind whistle
+  const whSrc = new AudioBufferSourceNode(ac, { buffer: nb, loop: true });
+  const whBp1 = new BiquadFilterNode(ac, { type: "bandpass", frequency: 920, Q: 10.5 });
+  const whBp2 = new BiquadFilterNode(ac, { type: "bandpass", frequency: 1640, Q: 13.0 });
+  const whL1 = new OscillatorNode(ac, { frequency: 0.29 }), whL1g = new GainNode(ac, { gain: 195 });
+  const whL2 = new OscillatorNode(ac, { frequency: 0.19 }), whL2g = new GainNode(ac, { gain: 260 });
+  whL1.connect(whL1g).connect(whBp1.frequency);
+  whL2.connect(whL2g).connect(whBp2.frequency);
+  const whG = new GainNode(ac, { gain: 0.0001 });
+  whSrc.connect(whBp1).connect(whG);
+  whSrc.connect(whBp2).connect(whG);
+  whG.connect(intBus);
+  whSrc.start(t0, 2.9); whL1.start(t0); whL2.start(t0); stops.push(whSrc, whL1, whL2);
+
+  TORN.snd = { extBus, intBus, pan, subG, rumG, rumLp1, roarBp1, roarBp2, roarG1, roarG2, whBp1, whBp2, whG, stops };
+}
+function tornAudioStop() {
+  const S2 = TORN.snd;
+  if (!S2 || !ctx) return;
+  TORN.snd = null;
+  const now = ctx.currentTime;
+  try {
+    S2.extBus.gain.cancelScheduledValues(now); S2.extBus.gain.setTargetAtTime(0.0001, now, 0.35);
+    S2.intBus.gain.cancelScheduledValues(now); S2.intBus.gain.setTargetAtTime(0.0001, now, 0.35);
+  } catch (e) {}
+  setTimeout(() => {
+    for (const nd of S2.stops) { try { nd.stop(); } catch (e) {} }
+    try { S2.extBus.disconnect(); S2.intBus.disconnect(); } catch (e) {}
+  }, 1600);
+}
+function tornAudioStep(t, gm, overhead) {
+  const T = TORN;
+  if (!built || !ctx || SLEEP.on || !T.active || T.u > 92) { if (T.snd) tornAudioStop(); return; }
+  if (!T.snd) tornAudioInit();
+  const S2 = T.snd;
+  if (!S2) return;
+  const now = ctx.currentTime, u = T.u, ef = T.ef;
+  const efScale = ef === 5 ? 1.24 : ef === 4 ? 1.02 : 0.80;
+  const prox = gm ? gm.approach : 0;
+  // Envelope: ominous early build (0..14s) -> grinding skyline roar (14..56s) -> terrifying peak charge & overhead pass (56..80s) -> receding tail (80..91s)
+  const build = smooth01(u / 10);
+  const tail = u > 79 ? 1 - smooth01((u - 79) / 11) : 1;
+  const env = build * tail;
+  const peak = Math.max(prox, overhead);
+
+  S2.extBus.gain.setTargetAtTime(Math.max(0.0001, env * efScale), now, 0.14);
+  S2.intBus.gain.setTargetAtTime(Math.max(0.0001, env * efScale), now, 0.14);
+  const panVal = clamp((T.fx * 2 - 1) * 0.72, -0.78, 0.78);
+  S2.pan.pan.setTargetAtTime(panVal, now, 0.18);
+
+  // Layer 1: Freight-train sub-bass throb (huge & physical at peak, clean through N.comp)
+  S2.subG.gain.setTargetAtTime(0.08 + 0.14 * smooth01((u - 8) / 12) + 0.34 * peak, now, 0.16);
+  S2.rumG.gain.setTargetAtTime(0.18 + 0.28 * smooth01((u - 6) / 12) + 0.68 * peak, now, 0.16);
+  S2.rumLp1.frequency.setTargetAtTime(115 + 95 * peak, now, 0.20);
+
+  // Layer 2: Roaring waterfall & debris tear wall
+  S2.roarG1.gain.setTargetAtTime(0.14 + 0.30 * smooth01((u - 10) / 14) + 0.62 * peak, now, 0.16);
+  S2.roarG2.gain.setTargetAtTime(0.05 + 0.16 * smooth01((u - 14) / 16) + 0.44 * peak, now, 0.16);
+  S2.roarBp1.frequency.setTargetAtTime(290 + 260 * peak, now, 0.22);
+  S2.roarBp2.frequency.setTargetAtTime(920 + 780 * peak, now, 0.22);
+
+  // Layer 3: Screaming window-seal & shutter-guide wind whistle
+  const whAmt = clamp(0.006 + 0.022 * smooth01((u - 24) / 24) + 0.095 * peak * (0.7 + 0.3 * shutterPos), 0.0001, 0.14);
+  S2.whG.gain.setTargetAtTime(whAmt, now, 0.18);
+  S2.whBp1.frequency.setTargetAtTime(840 + 360 * peak, now, 0.28);
+  S2.whBp2.frequency.setTargetAtTime(1480 + 520 * peak, now, 0.28);
+}
+function playTornArc(panX, power) {
+  // Synced Layer 4a: High-voltage electric transformer arc explosion (60/120 Hz plasma buzz + sharp crackle + muffled far thump)
+  if (!built || !ctx || !N.ambE || SLEEP.on) return;
+  const ac = ctx, t0 = ac.currentTime + 0.01, dur = 0.26 + Math.random() * 0.22, nb = noiseKept(1.6);
+  const out = new StereoPannerNode(ac, { pan: clamp(panX * 0.72, -0.8, 0.8) }); out.connect(N.ambE);
+  // 120 Hz plasma buzz
+  const osc = new OscillatorNode(ac, { type: "sawtooth", frequency: 120 + (Math.random() - 0.5) * 8 });
+  const bp = new BiquadFilterNode(ac, { type: "bandpass", frequency: 680 + Math.random() * 480, Q: 1.6 });
+  const og = new GainNode(ac, { gain: 0.0001 });
+  og.gain.setValueAtTime(0.0001, t0);
+  og.gain.linearRampToValueAtTime(0.24 * power, t0 + 0.015);
+  og.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+  osc.connect(bp).connect(og).connect(out); osc.start(t0); osc.stop(t0 + dur + 0.03);
+  // High-voltage arc snap
+  const cr = new AudioBufferSourceNode(ac, { buffer: nb });
+  const hp = new BiquadFilterNode(ac, { type: "bandpass", frequency: 2400 + Math.random() * 1200, Q: 1.1 });
+  const cg = new GainNode(ac, { gain: 0.0001 });
+  cg.gain.setValueAtTime(0.0001, t0);
+  cg.gain.exponentialRampToValueAtTime(0.22 * power, t0 + 0.004);
+  cg.gain.exponentialRampToValueAtTime(0.0005, t0 + dur * 0.7);
+  cr.connect(hp).connect(cg).connect(out); cr.start(t0, Math.random() * 0.9); cr.stop(t0 + dur + 0.03);
+  // Transformer oil-tank thump
+  const th = new OscillatorNode(ac, { frequency: 82 });
+  th.frequency.exponentialRampToValueAtTime(34, t0 + 0.16);
+  const tg = new GainNode(ac, { gain: 0.0001 });
+  tg.gain.setValueAtTime(0.0001, t0);
+  tg.gain.linearRampToValueAtTime(0.22 * power, t0 + 0.008);
+  tg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.22);
+  th.connect(tg).connect(out); th.start(t0); th.stop(t0 + 0.25);
+}
+function playTornDebris(panX, close, ef) {
+  // Synced Layer 4b: Distant structural timber/concrete snapping OR terrifying close-range debris slamming the steel shutter & rattling slats!
+  if (!built || !ctx || SLEEP.on) return;
+  const ac = ctx, t0 = ac.currentTime + 0.01, nb = noiseKept(1.6), k = ef === 5 ? 1.25 : ef === 4 ? 1.02 : 0.80;
+  if (close) {
+    const out = interiorOut(clamp(panX, -0.75, 0.75));
+    // Heavy dull concrete/steel impact thud
+    const th = new OscillatorNode(ac, { frequency: 74 + Math.random() * 28 });
+    th.frequency.exponentialRampToValueAtTime(32, t0 + 0.18);
+    const tg = new GainNode(ac, { gain: 0.0001 });
+    tg.gain.setValueAtTime(0.0001, t0);
+    tg.gain.exponentialRampToValueAtTime(0.42 * k, t0 + 0.005);
+    tg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.24);
+    th.connect(tg).connect(out); th.start(t0); th.stop(t0 + 0.26);
+    // Steel shutter slat clatter burst
+    if (slatBuf) {
+      for (let i = 0; i < 4; i++) {
+        const at = t0 + i * (0.04 + Math.random() * 0.04);
+        const s = new AudioBufferSourceNode(ac, { buffer: slatBuf, playbackRate: 0.65 + Math.random() * 0.55 });
+        const bp = new BiquadFilterNode(ac, { type: "bandpass", frequency: SLAT_F[Math.floor(Math.random() * SLAT_F.length)], Q: 7 });
+        const gn = new GainNode(ac, { gain: (0.14 - i * 0.024) * k });
+        s.connect(bp).connect(gn).connect(out); s.start(at);
+      }
+    }
+  } else {
+    // Distant structural snapping & tearing across the skyline
+    const out = new StereoPannerNode(ac, { pan: clamp(panX, -0.75, 0.75) }); out.connect(N.ambE);
+    const sn = new AudioBufferSourceNode(ac, { buffer: nb });
+    const bp = new BiquadFilterNode(ac, { type: "bandpass", frequency: 520 + Math.random() * 640, Q: 1.4 });
+    const gn = new GainNode(ac, { gain: 0.0001 });
+    gn.gain.setValueAtTime(0.0001, t0);
+    gn.gain.exponentialRampToValueAtTime(0.18 * k, t0 + 0.006);
+    gn.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.16);
+    sn.connect(bp).connect(gn).connect(out); sn.start(t0, Math.random() * 0.9); sn.stop(t0 + 0.19);
+  }
+}
+
+function drawTornSupercell(t) {
+  const T = TORN;
+  if (T.superK < 0.005 || !L) return;
+  const { apW, apH } = L, k = T.superK * (1 - 0.75 * HELL.k);
+  if (k < 0.005) return;
+  const mask = (T.ruined && T.silC) ? T.silC : silC;
+  // 1. Bruised dark green-slate supercell sky wash behind the skyline
+  g.save();
+  const sg = g.createLinearGradient(0, 0, 0, apH * 0.62);
+  sg.addColorStop(0, "rgba(4,12,9," + (0.72 * k).toFixed(3) + ")");
+  sg.addColorStop(0.45, "rgba(10,26,20," + (0.58 * k).toFixed(3) + ")");
+  sg.addColorStop(0.82, "rgba(20,44,34," + (0.44 * k).toFixed(3) + ")");
+  sg.addColorStop(1, "rgba(12,24,19,0)");
+  g.fillStyle = sg; g.fillRect(0, 0, apW, apH * 0.66);
+
+  // 2. Cold white-green sheet lightning blooming behind the funnel & skyline
+  if (T.lit > 0.01) {
+    const lx = T.litX * apW, ly = apH * 0.34;
+    g.globalCompositeOperation = "lighter";
+    softBlob(g, lx, ly, apW * 0.46, "132,174,178", 0.56 * T.lit * k, 0.52);
+    softBlob(g, lx, ly + apH * 0.06, apW * 0.24, "204,232,240", 0.48 * T.lit * k, 0.45);
+    g.globalCompositeOperation = "source-over";
+  }
+
+  // Re-stamp the dark skyline silhouette cleanly in front of the supercell sky glow
+  if (mask) {
+    if (!T.ruined && T.carveX > 0.01 && T.silC) {
+      const cx = Math.min(apW, T.carveX * apW);
+      g.save(); g.beginPath(); g.rect(0, 0, cx, apH); g.clip();
+      g.globalAlpha = 0.85 * k; g.drawImage(T.silC, 0, 0, apW, apH);
+      g.restore();
+      g.save(); g.beginPath(); g.rect(cx, 0, apW - cx, apH); g.clip();
+      g.globalAlpha = 0.85 * k; g.drawImage(mask, 0, 0, apW, apH);
+      g.restore();
+    } else {
+      g.globalAlpha = 0.85 * k; g.drawImage(mask, 0, 0, apW, apH);
+    }
+    g.globalAlpha = 1;
+  }
+
+  // 3. Massive lowering rotating wall cloud hanging across the top ceiling
+  const gm = tornGeom(t);
+  const wcx = (gm ? gm.fx : 0.22) * apW;
+  const wDrop = (0.14 + 0.14 * (T.ef - 3) * 0.5 + (gm ? 0.10 * gm.approach : 0)) * apH * k;
+  const pf = getTornPuff();
+  for (let i = 0; i < 9; i++) {
+    const ph = ((t * 0.09 + i * 0.17) % 1) - 0.5;
+    const bx = wcx + ph * apW * 1.15;
+    const by = apH * (0.04 + (i % 3) * 0.04) + wDrop * 0.25;
+    const rw = apW * (0.24 + (i % 4) * 0.08), rh = apH * (0.11 + (i % 3) * 0.045);
+    g.globalAlpha = (0.48 + 0.24 * k) * (1 - Math.abs(ph) * 0.9);
+    g.drawImage(i % 3 === 0 ? pf.mist : pf.dark, bx - rw, by - rh, rw * 2, rh * 2);
+  }
+  g.globalAlpha = 1;
+  g.restore();
+}
+
+function drawTornCar(ctx2, cx, cy, sz, rot, alpha) {
+  ctx2.save();
+  ctx2.translate(cx, cy); ctx2.rotate(rot);
+  ctx2.fillStyle = "rgba(4,7,8," + alpha.toFixed(3) + ")";
+  const l = sz * 8.5, h = sz * 3.2;
+  ctx2.beginPath();
+  ctx2.moveTo(-l * 0.5, h * 0.35);
+  ctx2.lineTo(-l * 0.48, -h * 0.08);
+  ctx2.lineTo(-l * 0.25, -h * 0.14);
+  ctx2.lineTo(-l * 0.10, -h * 0.52);
+  ctx2.lineTo(l * 0.20, -h * 0.52);
+  ctx2.lineTo(l * 0.34, -h * 0.12);
+  ctx2.lineTo(l * 0.50, -h * 0.04);
+  ctx2.lineTo(l * 0.48, h * 0.35);
+  ctx2.closePath();
+  ctx2.fill();
+  ctx2.restore();
+}
+function drawTornFigure(ctx2, cx, cy, sz, rot, alpha) {
+  // Subtle, distant, non-graphic dark ink silhouette glimpsed briefly in lightning flashes
+  ctx2.save();
+  ctx2.translate(cx, cy); ctx2.rotate(rot);
+  ctx2.fillStyle = "rgba(4,6,8," + alpha.toFixed(3) + ")";
+  ctx2.strokeStyle = ctx2.fillStyle; ctx2.lineCap = "round";
+  const h = sz * 5.8;
+  // Tiny head
+  ctx2.beginPath(); ctx2.arc(0, -h * 0.44, h * 0.11, 0, 7); ctx2.fill();
+  // Torso
+  ctx2.lineWidth = Math.max(0.85, h * 0.19);
+  ctx2.beginPath(); ctx2.moveTo(0, -h * 0.30); ctx2.lineTo(0, h * 0.10); ctx2.stroke();
+  // Limbs (natural tumbling pose, zero gore)
+  ctx2.lineWidth = Math.max(0.65, h * 0.11);
+  ctx2.beginPath();
+  ctx2.moveTo(0, -h * 0.22); ctx2.lineTo(-h * 0.32, -h * 0.34);
+  ctx2.moveTo(0, -h * 0.20); ctx2.lineTo(h * 0.30, -h * 0.06);
+  ctx2.moveTo(0, h * 0.08); ctx2.lineTo(-h * 0.22, h * 0.44);
+  ctx2.moveTo(0, h * 0.08); ctx2.lineTo(h * 0.26, h * 0.38);
+  ctx2.stroke();
+  ctx2.restore();
+}
+
+function drawTornFunnel(t, dt, flashA) {
+  const T = TORN;
+  if (!T.active || !L) return;
+  const gm = tornGeom(t);
+  if (!gm || gm.touch < 0.01) return;
+  const { apW, apH } = L, ef = T.ef;
+  const sc = Math.min(0.55, 640 / apW), tw = Math.ceil(apW * sc), th = Math.ceil(apH * sc);
+  if (!T.c || T.c.width !== tw || T.c.height !== th) {
+    T.c = document.createElement("canvas"); T.c.width = tw; T.c.height = th; T.sc = sc;
+  }
+  const x = T.c.getContext("2d"), pf = getTornPuff();
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, tw, th);
+  x.setTransform(sc, 0, 0, sc, 0, 0);
+
+  const fx = gm.fx * apW, yTop = gm.yTop * apH, yBot = gm.yBot * apH;
+  const Hfun = Math.max(20, yBot - yTop);
+  const wTop = gm.wTop * apW, wMid = gm.wMid * apW, wBot = gm.wBot * apW;
+  const lit = clamp(Math.max(T.lit, flashA * 3.8), 0, 1), arc = T.arc;
+  // Real tornado geometry: F-5 is a massive straight/leaning monolithic wedge, F-4 a heavy slightly bowed stovepipe/cone, F-3 a gently curved classic cone (NEVER wavy snake S-bends!)
+  const swayAmp = (ef === 5 ? 0.0025 : ef === 4 ? 0.009 : 0.020) * apW * Math.min(2.0, gm.pScale) * (1 - 0.55 * gm.approach);
+  const N = 28;
+  const sx = new Float32Array(N), sy = new Float32Array(N), sr = new Float32Array(N), srL = new Float32Array(N), srR = new Float32Array(N);
+
+  for (let i = 0; i < N; i++) {
+    const s = i / (N - 1);
+    // Single slow natural curve (F-3/F-4) or heavy steady tilt (F-5) — zero sinusoidal corkscrew wiggle
+    const slowArc = Math.sin(s * Math.PI) * swayAmp * (0.45 + 0.55 * Math.sin(t * (ef === 5 ? 0.45 : ef === 4 ? 0.65 : 0.90) - s * 1.1));
+    const lean = (T.u < 56 ? (ef === 5 ? -0.024 : -0.032) : -0.008) * apW * Math.pow(1 - s, 1.15);
+    sx[i] = fx + slowArc + lean;
+    sy[i] = yTop + Hfun * s;
+    const collar = Math.pow(1 - s, ef === 5 ? 2.1 : 2.6);
+    const baseFlare = Math.pow(s, 3.6);
+    const taper = ef === 5 ? (1 - 0.14 * s) : ef === 4 ? (1 - 0.34 * s) : (1 - 0.54 * s);
+    const baseR = (wMid * taper * (1 - collar) + wTop * collar) + wBot * 0.28 * baseFlare;
+    // Independent asymmetric left & right flanks (rear-flank inflow vs forward rain curtain) with subtle non-wavy organic variation
+    const asymL = (ef === 5 ? 1.07 : 1.04) + (RM ? 0 : 0.028 * Math.sin(s * 3.8 - t * 2.1 + 0.6) + 0.014 * Math.cos(s * 7.2 + t * 3.4));
+    const asymR = (ef === 5 ? 0.94 + 0.14 * Math.pow(s, 1.4) : 0.97 + 0.06 * s) + (RM ? 0 : 0.026 * Math.sin(s * 4.3 + t * 2.4 + 2.5) + 0.014 * Math.cos(s * 6.5 - t * 2.9));
+    srL[i] = Math.max(3.5, baseR * asymL);
+    srR[i] = Math.max(3.5, baseR * asymR);
+    sr[i] = (srL[i] + srR[i]) * 0.5;
+  }
+
+  // 0. Broad back-lit rain-wrapped condensation shroud enveloping the tornado flanks into the supercell
+  const wrapA = (ef === 5 ? 0.58 : ef === 4 ? 0.38 : 0.24) * gm.touch;
+  for (let i = 0; i < N; i += 2) {
+    const rx = sr[i] * (ef === 5 ? 1.85 : 1.55), ry = Hfun * 0.14;
+    x.globalAlpha = wrapA * (0.55 + 0.45 * (i / N));
+    x.drawImage(pf.mist, sx[i] - rx, sy[i] - ry, rx * 2, ry * 2);
+  }
+
+  // 1. Feathered monolithic dark condensation body (edges dissolve organically into rain mist — ZERO crisp cutout vector outline!)
+  const drawTrunkPoly = (scaleW, fillStyle) => {
+    x.beginPath();
+    x.moveTo(sx[0] - srL[0] * scaleW, sy[0]);
+    for (let i = 1; i < N; i++) x.lineTo(sx[i] - srL[i] * scaleW, sy[i]);
+    for (let i = N - 1; i >= 0; i--) x.lineTo(sx[i] + srR[i] * scaleW, sy[i]);
+    x.closePath();
+    x.fillStyle = fillStyle;
+    x.fill();
+  };
+  // Soft rain-wrapped atmospheric outer penumbra
+  const penGr = x.createLinearGradient(fx - wMid * 1.38, 0, fx + wMid * 1.38, 0);
+  penGr.addColorStop(0, "rgba(7,14,14,0)");
+  penGr.addColorStop(0.22, "rgba(6,12,12,0.55)");
+  penGr.addColorStop(0.50, "rgba(3,7,8,0.72)");
+  penGr.addColorStop(0.78, "rgba(6,12,12,0.55)");
+  penGr.addColorStop(1, "rgba(7,14,14,0)");
+  x.globalAlpha = (0.55 + 0.20 * gm.approach) * gm.touch;
+  drawTrunkPoly(1.28, penGr);
+  // Heavy pitch-dark charcoal vortex core fading smoothly into misty edges (zero hard silhouette line against lightning!)
+  const bGr = x.createLinearGradient(fx - wMid * 1.16, 0, fx + wMid * 1.16, 0);
+  const rimLum = Math.round(12 + 22 * lit);
+  bGr.addColorStop(0, "rgba(" + rimLum + "," + Math.round(rimLum * 1.28) + "," + Math.round(rimLum * 1.22) + ",0)");
+  bGr.addColorStop(0.14, "rgba(5,9,10,0.86)");
+  bGr.addColorStop(0.32, "rgba(2,4,5,0.98)");
+  bGr.addColorStop(0.68, "rgba(2,4,5,0.98)");
+  bGr.addColorStop(0.86, "rgba(6,11,11,0.84)");
+  bGr.addColorStop(1, "rgba(" + Math.round(rimLum * 0.85) + "," + Math.round(rimLum * 1.12) + "," + Math.round(rimLum * 1.08) + ",0)");
+  x.globalAlpha = (0.90 + 0.09 * gm.approach) * gm.touch;
+  drawTrunkPoly(1.06, bGr);
+
+  // 2. Sculpted lowering wall-cloud collar fusing the top of the funnel seamlessly into the supercell deck
+  const colW = wTop * (ef === 5 ? 1.95 : 2.2), colH = Math.max(apH * 0.13, wTop * 0.56);
+  x.globalAlpha = 0.90 * gm.touch;
+  x.drawImage(pf.core, sx[0] - colW, sy[0] - colH * 0.65, colW * 2, colH * 1.45);
+  x.globalAlpha = 0.58 * gm.touch;
+  x.drawImage(pf.dark, sx[0] - colW * 1.38, sy[0] - colH * 0.8, colW * 2.76, colH * 1.6);
+
+  // 3. Realistic volumetric cyclonic condensation & turbulent vapor motion clipped inside the funnel (zero thick blobby drawn stripes!)
+  x.save();
+  x.beginPath();
+  x.moveTo(sx[0] - srL[0] * 1.04, sy[0]);
+  for (let i = 1; i < N; i++) x.lineTo(sx[i] - srL[i] * 1.04, sy[i]);
+  for (let i = N - 1; i >= 0; i--) x.lineTo(sx[i] + srR[i] * 1.04, sy[i]);
+  x.closePath();
+  x.clip();
+  // 3a. Soft orbiting cloud-vapor cells sweeping horizontally & rising across the trunk (reads like real roiling supercell condensation!)
+  const nVapor = ef === 5 ? 32 : ef === 4 ? 26 : 20;
+  const spinSp = ef === 5 ? 3.4 : ef === 4 ? 3.0 : 2.7;
+  for (let v2 = 0; v2 < nVapor; v2++) {
+    const seed = v2 * 1.6180339;
+    const sRise = RM ? ((v2 / nVapor) * 0.90 + 0.05) : (((v2 / nVapor) - t * 0.16 + 10) % 0.90 + 0.05);
+    const i0 = clamp(Math.floor(sRise * (N - 1)), 0, N - 1);
+    const rw = sr[i0];
+    const ang = t * (spinSp * (0.85 + 0.30 * (1 - sRise))) + seed * 3.9;
+    const front = Math.sin(ang);
+    if (front < -0.10) continue;
+    const uX = Math.cos(ang);
+    const fVis = clamp((front + 0.10) / 1.10, 0, 1) * Math.sin(sRise * Math.PI);
+    const px = sx[i0] + uX * rw * 0.78;
+    const py = sy[i0] + Math.sin(seed * 5.1) * rw * 0.14;
+    const pW = rw * (0.58 + 0.36 * (v2 % 3) * 0.45);
+    const pH = Math.max(4, rw * (0.14 + 0.08 * (v2 % 2)));
+    x.save();
+    x.translate(px, py);
+    x.rotate(-0.18 - 0.10 * uX); // slight upward cyclonic pitch as vapor sweeps left-to-right
+    const isLight = v2 % 3 !== 0;
+    x.globalAlpha = (isLight ? (0.12 + 0.18 * lit + 0.10 * arc) : 0.34) * fVis * gm.touch;
+    x.drawImage(isLight ? pf.mist : pf.dark, -pW, -pH, pW * 2, pH * 2);
+    x.restore();
+  }
+  // 3b. Whisper-thin turbulent vapor & rain-curtain filaments (sub-2px hairline streaks, never thick noodles!)
+  const nStr = ef === 5 ? 16 : ef === 4 ? 12 : 8;
+  x.lineCap = "round";
+  for (let k = 0; k < nStr; k++) {
+    const s = 0.08 + ((k / nStr + (RM ? 0 : t * 0.22)) % 0.84);
+    const i0 = clamp(Math.floor(s * (N - 1)), 0, N - 3);
+    const i1 = clamp(i0 + 2, 0, N - 1);
+    const rw = sr[i0];
+    const ang = t * (spinSp * 1.15) + k * 2.39;
+    const front = Math.sin(ang);
+    if (front < 0.08) continue;
+    const u0 = Math.cos(ang - 0.45), u1 = Math.cos(ang + 0.45);
+    x.strokeStyle = "rgba(154,180,176," + ((0.045 + 0.085 * lit + 0.05 * arc) * front * gm.touch).toFixed(3) + ")";
+    x.lineWidth = clamp(rw * 0.010, 0.7, 1.7);
+    x.beginPath();
+    x.moveTo(sx[i0] + u0 * rw * 0.92, sy[i0] + rw * 0.08);
+    x.quadraticCurveTo(sx[i0] + (u0 + u1) * 0.5 * rw, (sy[i0] + sy[i1]) * 0.5 + rw * 0.06, sx[i1] + u1 * sr[i1] * 0.92, sy[i1] - rw * 0.08);
+    x.stroke();
+  }
+  x.restore();
+
+  // 3c. Soft ragged outer scud wisps peeling upward off the rain-wrapped flanks (volumetric cloud puffs, zero hard lines!)
+  const nScud = ef === 5 ? 14 : ef === 4 ? 10 : 7;
+  for (let a2 = 0; a2 < nScud; a2++) {
+    const s = 0.14 + (((a2 / nScud) - (RM ? 0 : t * 0.24) + 10) % 0.78);
+    const idx = clamp(Math.floor(s * (N - 1)), 0, N - 1);
+    const ang = t * (3.2 + (a2 % 3) * 0.55) + a2 * 2.15;
+    const side = Math.cos(ang), front = Math.sin(ang);
+    const rw = sr[idx];
+    const wx = sx[idx] + side * rw * (0.94 + 0.18 * (a2 % 2));
+    const wy = sy[idx];
+    const wR = rw * (0.36 + 0.18 * (a2 % 3) * 0.5), hR = Math.max(5, rw * 0.16);
+    x.save();
+    x.translate(wx, wy);
+    x.rotate(-0.28 * side - 0.15);
+    x.globalAlpha = (front > 0 ? (0.14 + 0.12 * lit) : 0.07) * gm.touch * Math.sin(s * Math.PI);
+    x.drawImage(a2 % 2 ? pf.mist : pf.dark, -wR, -hR, wR * 2, hR * 2);
+    x.restore();
+  }
+
+  // 4. Silky smooth orbiting dark suction sub-funnels (1 sinuous rope on F-4, 3 orbiting ropes on F-5 "Finger of God", zero stepped zigzags!)
+  const nSub = ef === 5 ? 3 : ef === 4 ? 1 : 0;
+  for (let sv = 0; sv < nSub; sv++) {
+    const aSub = t * (2.8 + sv * 0.52) + sv * 2.094;
+    const depthS = Math.sin(aSub);
+    const offK = Math.cos(aSub) * (0.86 + 0.24 * (sv % 2));
+    const subTouch = 0.68 + 0.32 * Math.sin(t * 1.15 + sv * 2.7);
+    const s0 = Math.floor(N * 0.16), s1 = Math.floor(N * (0.78 + 0.22 * subTouch));
+    const ptsL = [], ptsR = [];
+    for (let i = s0; i <= s1; i++) {
+      const f = (i - s0) / Math.max(1, s1 - s0);
+      // Smooth single graceful S-bend (frequency 2.1 instead of jittery 5.2) wrapping naturally around the main wedge
+      const px = sx[i] + offK * sr[i] * (0.94 + 0.14 * Math.sin(f * 2.2 - t * 2.0 + sv));
+      const sw = Math.max(2.0, sr[i] * (0.145 - 0.075 * f));
+      ptsL.push([px - sw, sy[i]]); ptsR.push([px + sw, sy[i]]);
+    }
+    if (ptsL.length < 3) continue;
+    x.beginPath();
+    x.moveTo(ptsL[0][0], ptsL[0][1]);
+    for (let i = 1; i < ptsL.length - 1; i++) {
+      const mx = (ptsL[i][0] + ptsL[i + 1][0]) * 0.5, my = (ptsL[i][1] + ptsL[i + 1][1]) * 0.5;
+      x.quadraticCurveTo(ptsL[i][0], ptsL[i][1], mx, my);
+    }
+    x.lineTo(ptsL[ptsL.length - 1][0], ptsL[ptsL.length - 1][1]);
+    x.lineTo(ptsR[ptsR.length - 1][0], ptsR[ptsR.length - 1][1]);
+    for (let i = ptsR.length - 2; i >= 1; i--) {
+      const mx = (ptsR[i][0] + ptsR[i - 1][0]) * 0.5, my = (ptsR[i][1] + ptsR[i - 1][1]) * 0.5;
+      x.quadraticCurveTo(ptsR[i][0], ptsR[i][1], mx, my);
+    }
+    x.closePath();
+    x.globalAlpha = (depthS > 0 ? (0.78 + 0.16 * lit) : 0.44) * gm.touch;
+    x.fillStyle = "rgba(3,6,7,0.92)";
+    x.fill();
+  }
+
+  // 5. Violent churning ground debris cloud / bowl enveloping rooftops (dark smoke & pulverized dust)
+  const bx0 = sx[N - 1], by0 = sy[N - 1];
+  const bowlR = Math.min(apW * 0.44, wBot * (ef === 5 ? 2.15 : ef === 4 ? 2.05 : 1.95));
+  for (let i = 0; i < 8; i++) {
+    const aB = t * (2.6 + i * 0.28) + i * 0.8;
+    const dx = Math.cos(aB) * bowlR * (0.32 + (i % 3) * 0.26);
+    const dy = -Math.abs(Math.sin(aB)) * bowlR * 0.22 + (i % 2 ? 3 : -3);
+    const rr = bowlR * (0.42 + (i % 3) * 0.16);
+    x.globalAlpha = (0.74 + 0.20 * gm.approach) * gm.touch;
+    x.drawImage(i % 2 ? pf.dark : pf.core, bx0 + dx - rr, by0 + dy - rr * 0.52, rr * 2, rr * 1.04);
+  }
+
+  // 6. Grounded electric turquoise-blue transformer flash at the base (seamless upward mist scatter, zero detached mid-funnel blob!)
+  if (arc > 0.015) {
+    const ax = T.arcX * apW, ay = clamp(T.arcY * apH, apH * 0.56, apH * 0.86);
+    const ar = apW * (0.040 + 0.020 * (ef - 3) * 0.5) * (0.75 + 0.45 * arc) * (1 + 0.40 * gm.approach);
+    x.save();
+    x.globalCompositeOperation = "lighter";
+    // Wide seamless upward turquoise scatter into the rain curtains & lower funnel mist
+    x.globalAlpha = 0.42 * arc * (1 - 0.30 * gm.approach);
+    x.drawImage(pf.cyan, ax - ar * 1.85, ay - ar * 1.75, ar * 3.7, ar * 2.75);
+    // Intense grounded turquoise-white transformer arc core
+    x.globalAlpha = 0.82 * arc;
+    x.drawImage(pf.cyan, ax - ar * 0.62, ay - ar * 0.48, ar * 1.24, ar * 0.96);
+    x.globalAlpha = 0.94 * arc;
+    x.drawImage(pf.cyanCore, ax - ar * 0.20, ay - ar * 0.16, ar * 0.40, ar * 0.32);
+    x.restore();
+  }
+
+  // Mask lower foot behind near foreground skyline while still across the city; fade mask out cleanly as it charges over near roofs!
+  const fgMask = nearM && nearM[4];
+  if (fgMask && gm.approach < 0.58) {
+    const cutA = clamp(1 - gm.approach / 0.55, 0, 1);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = "destination-out";
+    x.globalAlpha = cutA * 0.92;
+    x.drawImage(fgMask, 0, 0, tw, th);
+    x.globalAlpha = 1;
+    x.globalCompositeOperation = "source-over";
+  }
+
+  // Composite soft atmospheric tornado onto window (always at full alpha regardless of preceding fog layer)
+  g.save();
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "source-over";
+  // During direct shelter charge (approach > 0.35), darken the whole glass with violent swirling rain-wrap & storm shadow!
+  if (gm.approach > 0.35) {
+    const dk = smooth01((gm.approach - 0.35) / 0.65);
+    g.fillStyle = "rgba(3,7,7," + (0.58 * dk).toFixed(3) + ")";
+    g.fillRect(0, 0, apW, apH);
+  }
+  g.drawImage(T.c, 0, 0, apW, apH);
+
+  // 7. Sharp flying sparks from electrical transformer explosions
+  if (T.sparks.length) {
+    g.globalCompositeOperation = "lighter";
+    for (const sp of T.sparks) {
+      const a = clamp(1 - sp.age / sp.life, 0, 1);
+      const px = sp.x * apW, py = sp.y * apH;
+      const col = sp.green ? "115,255,212" : "220,248,255";
+      softBlob(g, px, py, 2.8 * (1 + 0.6 * gm.approach), col, 0.52 * a, 1);
+      g.fillStyle = "rgba(" + col + "," + (0.95 * a).toFixed(3) + ")";
+      g.fillRect(px - 0.8, py - 0.8, 1.6, 2.0);
+    }
+    g.globalCompositeOperation = "source-over";
+  }
+
+  // 8. Sharp dark orbiting debris collar: jagged torn roof shards, splinters, flipped cars & faint distant silhouettes (zero boxy confetti!)
+  if (T.debris && gm.touch > 0.2) {
+    const allowedFigs = T.warned ? (ef >= 4 ? 1 : 0) : (ef === 5 ? 6 : ef === 4 ? 4 : 2);
+    const visBoost = 0.24 + 0.76 * clamp(lit * 1.1 + arc * 0.85 + gm.approach * 0.45, 0, 1);
+    const pSz = clamp(apH / 540, 0.58, 1.2) * (0.66 + 0.62 * Math.min(2.1, gm.pScale));
+    for (const d of T.debris) {
+      if (d.kind === 3 && d.figIdx >= allowedFigs) continue;
+      const idx = clamp(Math.floor(d.yFrac * (N - 1)), 0, N - 1);
+      const depthSin = Math.sin(d.ang);
+      const orbitR = Math.min(apW * 0.48, sr[idx] * d.radK * (d.kind >= 2 ? 1.16 : 1.04));
+      const dx = sx[idx] + Math.cos(d.ang) * orbitR;
+      const dy = sy[idx] + depthSin * orbitR * 0.14;
+      if (dx < -40 || dx > apW + 40 || dy < -30 || dy > apH + 30) continue;
+      const frontA = depthSin > 0 ? 1 : 0.38;
+      if (d.kind === 3) {
+        const figA = clamp((0.12 + 0.68 * Math.max(lit, arc * 0.8)) * frontA * gm.touch, 0, 0.80);
+        if (figA < 0.08) continue;
+        drawTornFigure(g, dx, dy, d.sz * pSz * 0.82, d.rot, figA);
+      } else if (d.kind === 2) {
+        const carA = clamp((0.24 + 0.66 * Math.max(lit, arc * 0.8, gm.approach * 0.55)) * frontA * gm.touch, 0, 0.88);
+        drawTornCar(g, dx, dy, d.sz * pSz * 0.78, d.rot, carA);
+      } else {
+        const a = clamp(visBoost * frontA * gm.touch * 0.76, 0.10, 0.82);
+        g.save();
+        g.translate(dx, dy); g.rotate(d.rot);
+        g.fillStyle = "rgba(4,7,8," + a.toFixed(3) + ")";
+        if (d.kind === 0) {
+          // Irregular jagged torn sheet-metal shard (never a neat rectangle!)
+          const rw = (2.6 + d.sz * 3.1) * pSz, rh = (0.9 + d.sz * 1.1) * pSz;
+          g.beginPath();
+          g.moveTo(-rw * 0.52, -rh * 0.35);
+          g.lineTo(rw * 0.38, -rh * 0.55);
+          g.lineTo(rw * 0.54, rh * 0.18);
+          g.lineTo(-rw * 0.25, rh * 0.52);
+          g.closePath(); g.fill();
+        } else {
+          // Tapered splinter / bent rebar streak
+          const lw = (3.4 + d.sz * 3.8) * pSz, lh = (0.55 + d.sz * 0.45) * pSz;
+          g.beginPath();
+          g.moveTo(-lw * 0.55, 0);
+          g.lineTo(lw * 0.48, -lh * 0.6);
+          g.lineTo(lw * 0.55, lh * 0.45);
+          g.closePath(); g.fill();
+        }
+        g.restore();
+      }
+    }
+  }
+
+  // 9. During final terrifying shelter charge (approach > 0.35), violent wind-whipped dark streaks & vapor whip right across the glass!
+  if (!RM && gm.approach > 0.35) {
+    const strK = clamp((gm.approach - 0.35) / 0.65, 0, 1);
+    g.strokeStyle = "rgba(4,8,9," + (0.62 * strK).toFixed(3) + ")";
+    g.lineCap = "round";
+    for (let i = 0; i < 18; i++) {
+      const ph = ((t * (4.2 + (i % 5) * 0.7) + i * 0.37) % 1);
+      const sx2 = (1.15 - ph * 1.35) * apW;
+      const sy2 = ((i * 0.173 + 0.06) % 0.90) * apH + Math.sin(ph * 6 + i) * 16;
+      const len = (28 + (i % 4) * 34) * (0.5 + 0.9 * strK);
+      g.lineWidth = 1.2 + (i % 3) * 1.4;
+      g.beginPath(); g.moveTo(sx2, sy2); g.lineTo(sx2 + len, sy2 - len * 0.14); g.stroke();
+    }
+  }
+
+  // 10. Blue power flash lighting up the low storm clouds overhead
+  if (arc > 0.02 && lightC && cloudLitC) {
+    const cw = apW * 1.5, chh = apH * 0.36, cy0 = apH * 0.08, oc = RM ? 200 : (cloudPh * 4) % cw;
+    const lx = lightC.getContext("2d");
+    lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1; lx.clearRect(0, 0, lightC.width, lightC.height);
+    lx.setTransform(lightC.sc, 0, 0, lightC.sc, 0, 0);
+    lx.drawImage(cloudLitC, -oc, cy0, cw, chh); lx.drawImage(cloudLitC, cw - oc, cy0, cw, chh);
+    lx.globalCompositeOperation = "source-in"; lx.fillStyle = "rgb(104,224,255)"; lx.fillRect(0, 0, apW, apH);
+    lx.globalCompositeOperation = "destination-in";
+    const mg = lx.createRadialGradient(T.arcX * apW, cy0 + chh * 0.88, 0, T.arcX * apW, cy0 + chh * 0.88, apW * 0.36);
+    mg.addColorStop(0, "#fff"); mg.addColorStop(0.55, "rgba(255,255,255,0.40)"); mg.addColorStop(1, "rgba(255,255,255,0)");
+    lx.fillStyle = mg; lx.fillRect(0, 0, apW, apH);
+    g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(0.68, 0.62 * arc); g.drawImage(lightC, 0, 0, apW, apH); g.restore();
+  }
+  g.restore();
+}
+
+let tornRainPts = null;
+function getTornRainPts() {
+  if (tornRainPts) return tornRainPts;
+  const r = hashRng(5521), out = [];
+  for (let i = 0; i < 280; i++) out.push({ x: r(), y: r(), sp: 0.72 + r() * 0.65, ln: 0.55 + r() * 0.90, band: i < 185 ? 0 : 1 });
+  return tornRainPts = out;
+}
+function drawTornRain(t, dt, flashA) {
+  // Torrential blinding rain-wrap sheets & wind-driven storm mist choking visibility across the city & funnel
+  const T = TORN;
+  if (!T.active || T.superK < 0.08 || !L) return;
+  const { apW, apH } = L, k = T.superK, gm = tornGeom(t);
+  const prox = gm ? gm.approach : 0, ef = T.ef;
+  const heavy = clamp((0.45 + 0.45 * (ef - 3) * 0.5 + 0.40 * prox) * k, 0, 1);
+  const lit = clamp(Math.max(T.lit, flashA * 3.5), 0, 1), arc = T.arc;
+  const slant = 0.42 + 0.34 * heavy + 0.38 * prox; // violent 35-55 degree wind-whipped sideways slant!
+  g.save();
+  g.globalAlpha = 1;
+
+  // 1. Thick rolling rain-wrapped mist curtains shrouding most of the city between flashes
+  if (veilC) {
+    const nV = ef === 5 ? 6 : ef === 4 ? 5 : 4;
+    for (let i = 0; i < nV; i++) {
+      const vw = apW * (0.34 + (i % 3) * 0.14), lap = apW + vw * 2;
+      const spd = (26 + (i % 4) * 14) * (1 + 1.4 * prox);
+      const ph = RM ? (i / nV) * lap : ((t * spd + i * 0.29 * lap) % lap);
+      const vx = apW + vw - ph; // blowing hard across the window
+      g.save();
+      g.transform(1, 0, slant * 0.55, 1, vx, -apH * 0.05);
+      // Dark rain-shaft obscuring body (chokes city contrast realistically)
+      g.globalAlpha = clamp((0.32 + 0.26 * heavy) * (1 - 0.35 * lit), 0, 0.62);
+      g.drawImage(veilC[1], 0, 0, vw, apH * 1.15);
+      // Pale rain-curtain catch when lightning or blue transformer flashes slice through the downpour!
+      const glA = clamp(0.11 * heavy + 0.38 * lit + 0.28 * arc, 0, 0.50);
+      g.globalAlpha = glA;
+      g.drawImage(veilC[0], 0, 0, vw, apH * 1.15);
+      g.restore();
+    }
+  }
+
+  // 2. Dense low storm-mist shroud across the city skyline (builds from light pre-touchdown haze into blinding rain-wrap once funnel drops!)
+  const touchMist = T.u < 16 ? smooth01((T.u - 6) / 10) : 1;
+  const mistA = clamp((0.10 + (0.18 + 0.26 * (ef === 5 ? 1 : ef === 4 ? 0.72 : 0.45)) * touchMist + 0.20 * prox) * k * (1 - 0.28 * lit), 0, 0.58);
+  const mg = g.createLinearGradient(0, apH * 0.15, 0, apH);
+  mg.addColorStop(0, "rgba(7,14,13," + (mistA * 0.55).toFixed(3) + ")");
+  mg.addColorStop(0.55, "rgba(10,18,17," + mistA.toFixed(3) + ")");
+  mg.addColorStop(1, "rgba(6,11,11," + (mistA * 0.85).toFixed(3) + ")");
+  g.fillStyle = mg;
+  g.fillRect(0, 0, apW, apH);
+
+  // 3. Uncorrelated fine driving sheets of diagonal rain slashing across the window (natural storm rain, zero hash rows!)
+  const pts = getTornRainPts();
+  const nDrops = Math.min(pts.length, Math.round((ef === 5 ? 275 : ef === 4 ? 225 : 180) * (0.7 + 0.3 * heavy)));
+  const colRgb = arc > lit * 0.9 ? "162,220,242" : lit > 0.15 ? "202,218,228" : "152,170,178";
+  const baseA = clamp(0.09 + 0.12 * heavy + 0.16 * lit + 0.12 * arc, 0.08, 0.34);
+  g.lineCap = "round";
+  for (let pass = 0; pass < 2; pass++) {
+    g.strokeStyle = "rgba(" + colRgb + "," + (baseA * (pass === 0 ? 0.55 : 0.95)).toFixed(3) + ")";
+    g.lineWidth = pass === 0 ? 0.65 : 1.0;
+    g.beginPath();
+    const lenBase = (pass === 0 ? 18 : 34) * (1 + 0.55 * prox);
+    const spdY = (pass === 0 ? 780 : 1220) * (1 + 0.45 * prox);
+    for (let i = 0; i < nDrops; i++) {
+      const p = pts[i];
+      if (p.band !== pass) continue;
+      const py = RM ? (p.y * apH) : (((p.y * apH + t * spdY * p.sp) % (apH + 80)) - 40);
+      const px = RM ? (p.x * apW) : ((((p.x * apW - t * spdY * slant * p.sp) % (apW + 140)) + apW + 140) % (apW + 140) - 70);
+      const ln = lenBase * p.ln;
+      g.moveTo(px, py);
+      g.lineTo(px - ln * slant, py + ln);
+    }
+    g.stroke();
+  }
+  g.restore();
+}
+
+function drawTornAfterSmoke(t) {
+  // Cold dark dust & damp smoke drifting quietly out of the torn building ruins after the tornado passes
+  const T = TORN;
+  if (!T.ruined || !T.smokes.length || !L) return;
+  const { apW, apH } = L, ps = clamp(apH / 540, 0.45, 1);
+  const lean = RM ? 0.5 : Math.min(1.4, 0.35 + 0.65 * WX.k + 0.5 * WX.gust);
+  for (let si = 0; si < T.smokes.length; si++) {
+    const sm = T.smokes[si];
+    const bx = sm.fx * apW, by = sm.fy * apH;
+    for (let i = 0; i < 8; i++) {
+      const k = RM ? i / 8 : ((t / 24) + i / 8 + sm.ph) % 1;
+      const rise = 1 - Math.pow(1 - k, 1.5);
+      const a = 0.14 * (1 - 0.3 * WX.k) * (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85);
+      if (a < 0.004) continue;
+      const col = DAY.k > 0.4 ? "22,26,32" : "118,128,136";
+      softBlob(g, bx + Math.sin(k * 4 + i * 2) * 3 * ps + k * k * apW * 0.065 * (0.5 + lean), by - rise * apH * 0.22, (6 + k * 24) * ps, col, a, 0.85);
+    }
+  }
+}
+
+function drawTornSlatLight(t, hgt) {
+  // While the steel blast shutter is slammed shut during direct impact: electric blue sparks & cold white lightning strobe violently through hairline shutter seams, guides and rust holes!
+  const T = TORN, { apW, apH } = L;
+  const blueI = T.arc * 1.15, whiteI = T.lit * 0.95;
+  const I = Math.max(blueI, whiteI);
+  if (I < 0.03) return;
+  const isBlue = blueI >= whiteI * 0.85;
+  const r = isBlue ? 96 : 196, gg = isBlue ? 226 : 218, b = isBlue ? 255 : 244;
+  const col = r + "," + gg + "," + b;
+  const rattle = !RM && T.u >= 68.5 && T.u <= 80.5 ? 1 : 0;
+  const n = SLATS[0].length;
+  g.save(); g.globalCompositeOperation = "lighter";
+  for (let sy3 = hgt % 13; sy3 < hgt - 4; sy3 += 13) {
+    const ri = Math.round((hgt - sy3) / 13), prof = SLATS[ri % SLATS.length];
+    const dy = rattle ? 1.8 * Math.sin(t * 42 + ri * 1.7) : 0;
+    const lg = g.createLinearGradient(0, 0, apW, 0), lb = g.createLinearGradient(0, 0, apW, 0);
+    for (let j = 0; j < n; j++) {
+      const x = j / (n - 1);
+      const v = I * prof[j] * (0.55 + 0.65 * Math.exp(-Math.pow(x - T.arcX, 2) / 0.10));
+      const wh = clamp((v - 0.65) / 0.7, 0, 0.8);
+      lg.addColorStop(x, "rgba(" + Math.round(r + (255 - r) * wh) + "," + Math.round(gg + (255 - gg) * wh) + "," + Math.round(b + (255 - b) * wh) + "," + Math.min(1, v).toFixed(3) + ")");
+      lb.addColorStop(x, "rgba(" + col + "," + Math.min(0.48, 0.22 * v).toFixed(3) + ")");
+    }
+    g.fillStyle = lb; g.fillRect(0, sy3 + dy - 3.5, apW, 7);
+    g.fillStyle = lg; g.fillRect(0, sy3 + dy - 0.9, apW, 1.8);
+  }
+  g.fillStyle = "rgba(" + col + "," + Math.min(1, 0.95 * I).toFixed(3) + ")";
+  g.fillRect(0, 0, 3, hgt); g.fillRect(apW - 3, 0, 3, hgt);
+  if (hgt > apH - 1) {
+    g.fillStyle = "rgba(" + col + "," + Math.min(1, 1.1 * I).toFixed(3) + ")"; g.fillRect(0, apH - 1.6, apW, 1.6);
+    g.fillStyle = "rgba(" + col + "," + Math.min(0.45, 0.24 * I).toFixed(3) + ")"; g.fillRect(0, apH - 5, apW, 5);
+  }
+  const hk = clamp(apH / 400, 0.8, 1.4);
+  for (const hl of HOLES) {
+    const hy = hgt - hl.yb * apH; if (hy < 2) continue;
+    const hx = hl.x * apW, hr = Math.max(1.3, hl.r * hk);
+    softBlob(g, hx, hy, hr * 5.0, col, Math.min(0.45, 0.38 * I * hl.k), 1);
+    g.fillStyle = "rgba(" + col + "," + Math.min(1, 1.2 * I * hl.k).toFixed(3) + ")";
+    g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.fill();
+  }
+  g.restore();
+}
+
+function drawTornRoom(t) {
+  const T = TORN;
+  if (!L || (T.arc < 0.02 && T.lit < 0.04)) return;
+  const openK = 1 - 0.82 * shutterPos; // even behind closed steel, faint hairline light hits the deep sill & reveals
+  const aBlue = T.arc * (0.22 + 0.78 * openK), aLit = T.lit * openK * 0.65;
+  const a = Math.max(aBlue, aLit);
+  if (a < 0.02) return;
+  const isBlue = aBlue >= aLit * 0.8;
+  const col = isBlue ? "102,222,255" : "178,208,236";
+  const { apX, apY, apW, apH } = L, rv = 16;
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, H); g.rect(apX, apY, apW, apH); g.clip("evenodd");
+  g.fillStyle = "rgba(" + col + "," + (0.055 * a).toFixed(3) + ")"; g.fillRect(0, 0, W, H);
+  g.restore();
+  g.save(); g.globalCompositeOperation = "lighter";
+  for (const sx of [0, 1]) {
+    const x0 = apX + sx * apW, x1 = x0 + (sx ? -rv : rv);
+    const rg = g.createLinearGradient(x0, 0, x1, 0);
+    rg.addColorStop(0, "rgba(" + col + "," + (0.24 * a).toFixed(3) + ")");
+    rg.addColorStop(1, "rgba(" + col + ",0)");
+    g.fillStyle = rg;
+    g.beginPath(); g.moveTo(x0, apY); g.lineTo(x1, apY + rv * 0.6); g.lineTo(x1, apY + apH - rv * 0.6); g.lineTo(x0, apY + apH); g.closePath(); g.fill();
+  }
+  if (L.sill) { g.fillStyle = "rgba(" + col + "," + (0.24 * a).toFixed(3) + ")"; g.fillRect(apX - 8, L.sill.y, apW + 16, L.sill.tt); }
+  if (L.console) { const cs = L.console; g.fillStyle = "rgba(" + col + "," + (0.16 * a).toFixed(3) + ")"; g.fillRect(cs.px0 + 6, cs.py0 + 0.5, cs.px1 - cs.px0 - 12, 1.6); }
+  g.restore();
+}
+
 /* ---------- THE LONG NIGHT, dealt out (NIGHT and the reasons are near the top, by STORY; hook: stepNight after stepStory in frame) ----------
    The plan is made when the sound comes on: a list of { at, card }, at in story seconds. A card is played when its time has come
    AND nothing else has been going on for NT_GAP seconds, so two things never overlap and a late card pushes the ones after it.
@@ -11303,7 +13064,7 @@ function nightSky() { const B = BLOOD; return B.on && STORY.clk > B.at - BD_VEIL
 function nightHell() { const B = BLOOD; return HELL.k > 0.01 || (B.on && STORY.clk > B.at - BD_VEIL - 45 && B.s < BD_GAP + 120); } // its beginning, and Hell itself: nothing at all then
 function nightBusy(t, room) { // room: a thing of the room and the hall, which only minds the eclipse's beginning and Hell
   const st = STORY, BF = typeof BEFORE === "undefined" ? null : BEFORE;
-  return hallEvent(t) || (HALL.at >= 0 && !HALL.done) || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0 || !!(BF && BF.at >= 0 && !BF.done) || (room ? nightHell() : nightSky());
+  return tornBusy() || hallEvent(t) || (HALL.at >= 0 && !HALL.done) || st.boT >= 0 || st.deadT >= 0 || NIGHT.upT >= 0 || !!(BF && BF.at >= 0 && !BF.done) || (room ? nightHell() : nightSky());
 }
 function nightFill(slots, cards) { // one card to each slot that allows it, no card twice running; null if it cannot be done
   const out = [], used = cards.map(() => false);
@@ -11339,6 +13100,15 @@ function nightDeal() { // tonight's order
     S(NT.moonAt + 750 + R() * 30, { room: true });
     if (nd) { darkAt = NT.bombAt + 130; S(darkAt + 280, { b2: true }); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); S(jit(2880), { morn: true }); }
     else { S(NT.bombAt + 200 + R() * 20, { b2: true }); S(jit(1500, 15), { sky: true }); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); }
+  } else if (k === "t") { // tornado night: opening supercell & F-3/F-4/F-5 tornado replaces the opening nuke, then post-tornado RNG opener + room + sky before deeper Blood Moon (~10:30-13:00)
+    S(245 + R() * 35, { room: true }); S(395 + R() * 45, { sky: true });
+    S(NT.moonAt + 690 + R() * 30, { room: true }); S(Math.max(1500, NT.moonAt + 910), { sky: true });
+    S(jit(2280), { morn: true }); S(jit(2580), { morn: true });
+  } else if (NT.chain && NT.lateMoon) { // return bomb night with deeper Blood Moon (~9:30-12:30): opener + room + sky breathe before the eclipse arrives
+    S(155 + R() * 25, { room: true }); S(315 + R() * 40, { sky: true });
+    S(NT.moonAt + 680 + R() * 30, { room: true });
+    if (nd) { darkAt = Math.max(1380, NT.moonAt + 860); S(darkAt + 260, {}); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); S(jit(2880), { morn: true }); }
+    else { S(Math.max(1520, NT.moonAt + 900), {}); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); }
   } else if (NT.chain) { // the bomb first: the eclipse keeps 4:00 to about 21:00, with one thing of the room while the moon comes back out
     S(150 + R() * 30, { quick: nd }); S(jit(1050), { room: true }); // (quick: with the power failing in the night there is no room for a long pass before the eclipse)
     if (nd) { darkAt = 1300; S(1570, {}); S(jit(2280), { morn: true }); S(jit(2580), { morn: true }); S(jit(2880), { morn: true }); }
@@ -11347,18 +13117,19 @@ function nightDeal() { // tonight's order
   if (NT.deck) best = NT.deck.slice();
   else if (NT.first) best = ["hall", "knock"].concat(nightShuffle(["blast2", sky[0]]), sky[1]); // a first night: the hall, the knock, then the far blast and one of the two in the sky, and the other by day
   else if (k === "h") { const rm = nightShuffle(["hall", "knock"]), m0 = re[0] === rm[1] ? re[1] : re[0], m1 = m0 === re[0] ? re[1] : re[2]; best = [sky[0], rm[0], sky[1], "blast2", rm[1], m0, m1]; } // hell last: both sky cards + room + blasts first, then Blood Moon/Hell/Giant before dawn
-  else { const cards = uniq.slice(); for (let i = 0; cards.length < slots.length; i++) cards.push(re[i % 3]); best = nightFill(slots, cards) || cards; } // every card once; a slot left over takes one of the three that can come again
+  else { const cards = (k === "t" ? ["hall", "knock", "raid", "blimp"] : uniq).slice(); for (let i = 0; cards.length < slots.length; i++) cards.push(re[i % 3]); best = nightFill(slots, cards) || cards; } // every card once; a slot left over takes one of the three that can come again
   for (let i = 0; best.length < slots.length; i++) if (re[i % 3] !== best[best.length - 1] || i > 5) best.push(re[i % 3]);
   NT.plan = slots.map((s, i) => ({ at: s.at, card: best[i] }));
   if (NT.bombAt >= 0) NT.plan.push({ at: NT.bombAt, card: "blast" });
   // Two well-spaced Reclose Surges in opposite city sectors (West & East) + Dawn Answering Siren + Nightfall Surge
   if (!NT.deck) {
-    if (NT.opener === "surge" && NT.t0 < 40) NT.plan.push({ at: 36 + R() * 20, card: "surge" }); // return-visit early opener (0:36-0:56)
+    if (NT.opener === "surge" && NT.t0 < 40) NT.plan.push({ at: (k === "t" ? 135 + R() * 30 : k === "b" ? 78 + R() * 24 : 36 + R() * 20), card: "surge" }); // post-tornado / post-blast / quiet-start RNG opener
+    else if (k === "t" && NT.t0 < 200) NT.plan.push({ at: 195 + R() * 45, card: "surge" }); // post-tornado aftershock substation blowout over the ruins
     else if (k === "b" && NT.t0 < 120) NT.plan.push({ at: 105 + R() * 25, card: "surge" }); // early West grid cascade right after opening blast
     else if ((k === "l" || k === "h") && NT.t0 < 200) NT.plan.push({ at: 155 + R() * 45, card: "surge" }); // early West grid cascade on late-blast / hell-last nights
     else if (k === "m" && NT.t0 < 150) NT.plan.push({ at: 135 + R() * 25, card: "surge" }); // pre-eclipse West grid cascade (2:15-2:40)
     // Second separate blue-arc transformer blowout much later in the night in the opposite city sector (East skyline!)
-    if (NT.t0 < 780) NT.plan.push({ at: (k === "m" ? 1320 : 690) + R() * 180, card: "surge" }); // opposite East sector well clear of bomb & moon
+    if (NT.t0 < 780) NT.plan.push({ at: (k === "m" ? 1320 : (k === "t" || NT.lateMoon) ? 1420 : 690) + R() * 180, card: "surge" }); // opposite East sector well clear of bomb & moon
     if (NT.t0 < 1900) NT.plan.push({ at: 1770 + R() * 240, card: "answ" }); // Dawn / Gray Morning dead zone (29:30-33:30)
     if (NT.t0 < 3500) NT.plan.push({ at: 3340 + R() * 240, card: "surge" }); // Nightfall dead zone (55:40-59:40)
   }
@@ -11569,7 +13340,7 @@ function endGrab(e) {
     setPower(on);
     leverThT = on ? ON_TH : OFF_TH;
   } else if (grab.kind === "shutter" && grab.moved < 12) {
-    if (BLAST.lock) playClack(false); // it's held shut; the lever won't move until it lets go
+    if (BLAST.lock || TORN.lock) playClack(false); // it's held shut; the lever won't move until it lets go
     else {
       shutterTarget = shutterTarget > 0.5 ? 0 : 1;
       playClack(shutterTarget > 0.5);
@@ -11882,6 +13653,7 @@ function stepMemory(t) {
       try { localStorage.setItem("sf.nights", String(MEM.nights)); } catch (e) {}
     }
   }
+  if (TORN.ruined || (TORN.active && TORN.u >= 82)) memAdd(TORN.warned ? "tornW" : "tornU", Math.max(0, STORY.clk));
   if (BLAST.t0 > -1e8) memAdd("blast", STORY.clk);
   if (ANSW.u >= 0) memAdd("answ", STORY.clk);
   if (RSURGE.u >= 0) memAdd(RSURGE.sector === 1 ? "surge2" : "surge", STORY.clk);
@@ -11974,6 +13746,36 @@ function drawMemGlyph(ctx2, k, ix, ry, sc) {
   } else if (k === "dawn") {
     ctx2.lineWidth = Math.max(0.85, 0.85 * s);
     ctx2.beginPath(); ctx2.moveTo(ix - 3.5 * s, ry + 1.1 * s); ctx2.lineTo(ix + 3.5 * s, ry + 1.1 * s); ctx2.arc(ix, ry + 1.1 * s, 1.85 * s, Math.PI, 0); ctx2.stroke();
+  } else if (k === "tornW" || k === "tornU") {
+    // Hand-drawn ink tornado funnel spiral + wordless consequence marks (1-2 quiet dots if warned vs grim dense tallies if silent!)
+    ctx2.lineWidth = Math.max(0.85, 0.85 * s);
+    const ox = k === "tornU" ? -2.2 * s : -1.2 * s;
+    ctx2.beginPath();
+    ctx2.ellipse(ix + ox, ry - 2.3 * s, 2.7 * s, 0.8 * s, 0, 0, 7);
+    ctx2.moveTo(ix + ox - 2.2 * s, ry - 2.0 * s);
+    ctx2.quadraticCurveTo(ix + ox - 0.8 * s, ry + 0.4 * s, ix + ox + 0.3 * s, ry + 2.9 * s);
+    ctx2.moveTo(ix + ox + 2.2 * s, ry - 2.0 * s);
+    ctx2.quadraticCurveTo(ix + ox + 0.5 * s, ry + 0.3 * s, ix + ox + 0.3 * s, ry + 2.9 * s);
+    ctx2.moveTo(ix + ox - 1.4 * s, ry - 0.7 * s); ctx2.lineTo(ix + ox + 1.3 * s, ry - 1.1 * s);
+    ctx2.moveTo(ix + ox - 0.7 * s, ry + 0.7 * s); ctx2.lineTo(ix + ox + 0.8 * s, ry + 0.4 * s);
+    ctx2.stroke();
+    if (k === "tornW") {
+      // Warned: 1-2 quiet marks beside the spiral
+      ctx2.beginPath();
+      ctx2.moveTo(ix + 2.6 * s, ry - 1.2 * s); ctx2.lineTo(ix + 2.4 * s, ry + 1.4 * s);
+      ctx2.stroke();
+    } else {
+      // Unwarned: grim dense cluster of scratched tallies beside the funnel (zero text)
+      ctx2.lineWidth = Math.max(0.75, 0.72 * s);
+      ctx2.beginPath();
+      for (let ti = 0; ti < 4; ti++) {
+        const tx = ix + (1.2 + ti * 0.95) * s;
+        ctx2.moveTo(tx, ry - 2.1 * s); ctx2.lineTo(tx - 0.25 * s, ry + 2.1 * s);
+      }
+      // Slash across the tally bundle
+      ctx2.moveTo(ix + 0.8 * s, ry + 1.7 * s); ctx2.lineTo(ix + 4.4 * s, ry - 1.6 * s);
+      ctx2.stroke();
+    }
   } else if (k === "dark") {
     ctx2.beginPath(); ctx2.moveTo(ix - 3.2 * s, ry); ctx2.lineTo(ix - 0.8 * s, ry); ctx2.moveTo(ix + 0.8 * s, ry); ctx2.lineTo(ix + 3.2 * s, ry); ctx2.stroke();
   }
@@ -12264,6 +14066,7 @@ function frame(now) {
   const zz = SLEEP.on; // asleep: the night stands still (see SLEEP)
   if (!zz) {
     stepBlast(t, dt, gap);
+    stepTorn(t, dt, gap);
     stepStory(t, dt); stepNight(t, dt);
     stepRaid(t, dt);
     stepBlast2(t, dt, gap);
@@ -12331,6 +14134,7 @@ function frame(now) {
   drawMoonRoom();
   drawSurgeRoom(t);
   drawFlaresRoom(t);
+  drawTornRoom(t);
   drawBeforeRoom();
   drawAlarm(t, amp);
   drawCRT(t);
@@ -12383,7 +14187,7 @@ window.__sirens = {
   playKnock, playAttention, playBlastWave,
   get blimp() { return BLIMP; }, get night() { return NIGHT; }, get hall() { return HALL; }, nightPlay, powerBack,
   get before() { return BEFORE; }, get sleep() { return SLEEP; }, setSleep,
-  get cam() { return CAM; }, get camev() { return CAMEV; }, get mem() { return MEM; }, get recon() { return RECON; }, get crtTease() { return CRT_TEASE; }, get phone() { return PHONE; }, get flares() { return FLARES; }, clickWallPhone, camNext,
+  get cam() { return CAM; }, get camev() { return CAMEV; }, get mem() { return MEM; }, get recon() { return RECON; }, get crtTease() { return CRT_TEASE; }, get phone() { return PHONE; }, get flares() { return FLARES; }, get torn() { return TORN; }, clickWallPhone, camNext,
   get blast() { return BLAST; }, get door() { return DOOR; }, get raid() { return RAID; }, mushGeom, playShutterRun, playRelease,
   blastNow(sec) { BLAST.at = BLAST.at0 = BLAST.on + (sec || 0); BLAST.t0 = -1e9; BLAST.swapped = false; BLAST.radAt = BLAST.radT = -1e9; resize(); },
   strikeNow(kind) { if (!strike) newStrike(performance.now() / 1000, kind); },
