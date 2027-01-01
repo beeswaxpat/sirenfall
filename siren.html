@@ -1701,6 +1701,19 @@
     color: var(--ink-hi);
   }
   .size-btn { min-width: 32px; justify-content: center; font-weight: 700; }
+  .lang-sel {
+    cursor: pointer;
+    background: var(--card-bg);
+    border: 1px solid var(--edge);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 4px 7px;
+    border-radius: 4px;
+    max-width: 148px;
+    transition: border-color 0.14s, color 0.14s;
+  }
+  .lang-sel:hover, .lang-sel:focus { outline: none; border-color: rgba(var(--accent-rgb), 0.7); color: var(--ink-hi); }
   .sw {
     width: 8px;
     height: 8px;
@@ -1735,6 +1748,7 @@
   html[data-text="large"] .tuning-note,
   html[data-text="large"] .swatch-btn,
   html[data-text="large"] .size-btn,
+  html[data-text="large"] .lang-sel,
   html[data-text="large"] .disp-lbl { font-size: 12px; }
   html[data-text="large"] .tune-readout .v { font-size: 15px; }
   html[data-text="large"] .tune-readout .s { font-size: 12px; }
@@ -1757,6 +1771,7 @@
     animation: none !important;
     transition: none !important;
   }
+  html[dir="rtl"] canvas, html[dir="rtl"] .readouts .v, html[dir="rtl"] .map-coords, html[dir="rtl"] .tune-readout .v { direction: ltr; unicode-bidi: isolate; }
 </style>
 <script>
 try {
@@ -1771,49 +1786,49 @@ try {
 <div class="top">
   <a class="wm" href="/">SIRENFALL</a>
   <nav class="nav" aria-label="Sirenfall pages">
-    <a href="/how-it-works">How it works</a>
-    <a class="nav-cta" id="topShelterLink" href="/">Open the Shelter &rarr;</a>
+    <a href="/how-it-works" data-i="nav_hiw">How it works</a>
+    <a class="nav-cta" id="topShelterLink" href="/" data-i="nav_shelter">Open the Shelter &rarr;</a>
     <button type="button" class="nav-fs" id="topFsBtn" title="Toggle fullscreen (F)" aria-label="Toggle fullscreen">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>
-      <span>Fullscreen</span>
+      <span data-i="fs">Fullscreen</span>
     </button>
   </nav>
 </div>
 
 <main>
   <div class="hero-head">
-    <h1>Siren Simulator Online</h1>
-    <p class="lead">Play 36 classic civil-defense, tornado, fire and factory sirens up close or build a City Grid or Factory Grid live in Web Audio. No recordings.</p>
+    <h1 data-i="hero_h1">Siren Simulator Online</h1>
+    <p class="lead" data-i="hero_lead">Play 36 classic civil-defense, tornado, fire and factory sirens up close or build a City Grid or Factory Grid live in Web Audio. No recordings.</p>
   </div>
 
   <section class="bench" id="bench" aria-label="Playable 36-unit air raid, fire and factory siren bench and multi-siren grid builder">
     <div class="view-tabs" role="tablist" aria-label="Simulator mode">
       <button type="button" class="view-tab" id="tabSingle" role="tab" aria-selected="true" aria-controls="singlePanel">
-        <span>SINGLE SIREN</span><span class="tab-sub">(36 units)</span>
+        <span data-i="tab_single">SINGLE SIREN</span><span class="tab-sub" data-i="tab_single_sub">(36 units)</span>
       </button>
       <button type="button" class="view-tab" id="tabGrid" role="tab" aria-selected="false" aria-controls="gridPanel">
-        <span>CITY GRID</span><span class="tab-sub">(2.5 km city)</span>
+        <span data-i="tab_city">CITY GRID</span><span class="tab-sub" data-i="tab_city_sub">(2.5 km city)</span>
       </button>
       <button type="button" class="view-tab" id="tabFactory" role="tab" aria-selected="false" aria-controls="gridPanel">
-        <span>FACTORY GRID</span><span class="tab-sub">(250 m plant)</span>
+        <span data-i="tab_factory">FACTORY GRID</span><span class="tab-sub" data-i="tab_factory_sub">(250 m plant)</span>
       </button>
     </div>
 
     <div class="view-panel" id="singlePanel" role="tabpanel" aria-labelledby="tabSingle">
     <div class="rack-label">
-      <span>1. PICK A BANK &amp; SIREN &nbsp;&middot;&nbsp; 2. PULL THE BREAKER</span>
-      <span id="rackCountLabel">23 CIVIL DEFENSE &middot; 13 FACTORY, FIRE &amp; MINI</span>
+      <span data-i="rack_step">1. PICK A BANK &amp; SIREN &nbsp;&middot;&nbsp; 2. PULL THE BREAKER</span>
+      <span id="rackCountLabel" data-i="rack_count">23 CIVIL DEFENSE &middot; 13 FACTORY, FIRE &amp; MINI</span>
     </div>
     <div class="bank-bar">
       <div class="bank-pills" role="group" aria-label="Siren bank">
-        <button type="button" class="bank-pill" data-bank="cd" aria-pressed="true">Civil Defense (23)</button>
-        <button type="button" class="bank-pill" data-bank="factory" aria-pressed="false">Factory &amp; Mini (13)</button>
+        <button type="button" class="bank-pill" data-bank="cd" aria-pressed="true" data-i="bank_cd">Civil Defense (23)</button>
+        <button type="button" class="bank-pill" data-bank="factory" aria-pressed="false" data-i="bank_fac">Factory &amp; Mini (13)</button>
       </div>
       <div class="brand-pills" id="brandPills" role="group" aria-label="Filter outdoor sirens by maker">
-        <button type="button" class="brand-pill" data-brand="all" aria-pressed="true">All (23)</button>
+        <button type="button" class="brand-pill" data-brand="all" aria-pressed="true" data-i="brand_all">All (23)</button>
         <button type="button" class="brand-pill" data-brand="aca" aria-pressed="false">ACA / ASC (9)</button>
         <button type="button" class="brand-pill" data-brand="federal" aria-pressed="false">Federal (8)</button>
-        <button type="button" class="brand-pill" data-brand="other" aria-pressed="false">Other (6)</button>
+        <button type="button" class="brand-pill" data-brand="other" aria-pressed="false" data-i="brand_other">Other (6)</button>
       </div>
     </div>
     <div class="model-grid" id="modelGrid" role="group" aria-label="Siren models"></div>
@@ -1824,8 +1839,8 @@ try {
         <p class="unit-desc" id="unitDesc">Two-ring 10/12 rotor at 515 and 618 Hz (minor third) sweeping at 4 RPM across a wet city.</p>
       </div>
       <div class="head-right">
-        <button type="button" class="copy-btn tune-jump" id="tuneJumpBtn" aria-expanded="false" aria-controls="tuningBox" title="Open Bench Tuner for this siren">TUNE</button>
-        <button type="button" class="copy-btn" id="copyLinkBtn" title="Copy direct link to this siren">COPY LINK</button>
+        <button type="button" class="copy-btn tune-jump" id="tuneJumpBtn" aria-expanded="false" aria-controls="tuningBox" title="Open Bench Tuner for this siren" data-i="tune_btn">TUNE</button>
+        <button type="button" class="copy-btn" id="copyLinkBtn" title="Copy direct link to this siren" data-i="copy_link">COPY LINK</button>
         <span class="status-pill"><span class="pilot" aria-hidden="true"></span><span id="statusText">STANDBY</span></span>
       </div>
     </div>
@@ -1847,7 +1862,7 @@ try {
       <div class="rack">
         <div class="scope-wrap">
           <div class="scope-label">
-            <span>LIVE WEB AUDIO OUTPUT</span>
+            <span data-i="scope_title">LIVE WEB AUDIO OUTPUT</span>
             <span id="scopeMode">CHOPPER IDLE</span>
           </div>
           <canvas class="scope" id="scope" width="840" height="164" aria-label="Live Web Audio oscilloscope waveform"></canvas>
@@ -1855,38 +1870,38 @@ try {
 
         <div class="mode-bar" id="modeBar" role="group" aria-label="Signal modes">
           <button type="button" class="mode-btn" data-mode="alert" aria-pressed="true">
-            <span class="mode-head"><span>ALERT</span><span class="mode-led" aria-hidden="true"></span></span>
-            <span class="mode-hint">Steady tone</span>
+            <span class="mode-head"><span data-i="m_alert">ALERT</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-hint" data-i="m_alert_h">Steady tone</span>
           </button>
           <button type="button" class="mode-btn" data-mode="attack" aria-pressed="false">
-            <span class="mode-head"><span>ATTACK</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-head"><span data-i="m_attack">ATTACK</span><span class="mode-led" aria-hidden="true"></span></span>
             <span class="mode-hint" id="attackHint">Standard wail</span>
           </button>
           <button type="button" class="mode-btn" data-mode="rapid" aria-pressed="false">
-            <span class="mode-head"><span>RAPID WAIL</span><span class="mode-led" aria-hidden="true"></span></span>
-            <span class="mode-hint">Tight wail</span>
+            <span class="mode-head"><span data-i="m_rapid">RAPID WAIL</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-hint" data-i="m_rapid_h">Tight wail</span>
           </button>
           <button type="button" class="mode-btn" data-mode="altwail" aria-pressed="false">
-            <span class="mode-head"><span>ALT WAIL</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-head"><span data-i="m_altwail">ALT WAIL</span><span class="mode-led" aria-hidden="true"></span></span>
             <span class="mode-hint" id="altWailHint">Hi-Lo + Attack</span>
           </button>
           <button type="button" class="mode-btn" data-mode="pulse" aria-pressed="false">
-            <span class="mode-head"><span>PULSE</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-head"><span data-i="m_pulse">PULSE</span><span class="mode-led" aria-hidden="true"></span></span>
             <span class="mode-hint" id="pulseHint">Both solenoids</span>
           </button>
           <button type="button" class="mode-btn" data-mode="hilo" aria-pressed="false">
-            <span class="mode-head"><span>HI-LO</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-head"><span data-i="m_hilo">HI-LO</span><span class="mode-led" aria-hidden="true"></span></span>
             <span class="mode-hint" id="hiloHint">Two-tone flip</span>
           </button>
           <button type="button" class="mode-btn" data-mode="growl" aria-pressed="false">
-            <span class="mode-head"><span>GROWL</span><span class="mode-led" aria-hidden="true"></span></span>
-            <span class="mode-hint">Hold to bump</span>
+            <span class="mode-head"><span data-i="m_growl">GROWL</span><span class="mode-led" aria-hidden="true"></span></span>
+            <span class="mode-hint" data-i="m_growl_h">Hold to bump</span>
           </button>
         </div>
 
         <div class="uv-bar" id="uvBar" role="group" aria-label="Federal Signal Modulator UltraVoice tones" hidden>
           <span class="uv-lbl">UV / MC TONE</span>
-          <button type="button" class="uv-pill" data-uv="auto" aria-pressed="true">Match Signal</button>
+          <button type="button" class="uv-pill" data-uv="auto" aria-pressed="true" data-i="uv_auto">Match Signal</button>
           <button type="button" class="uv-pill" data-uv="wail" aria-pressed="false">UV Wail</button>
           <button type="button" class="uv-pill" data-uv="altwail" aria-pressed="false">Alt Wail</button>
           <button type="button" class="uv-pill" data-uv="pulsedwail" aria-pressed="false">Pulsed Wail</button>
@@ -1895,7 +1910,7 @@ try {
           <button type="button" class="uv-pill" data-uv="altsteady" aria-pressed="false">Alt Steady</button>
           <button type="button" class="uv-pill" data-uv="yelp" aria-pressed="false">Yelp</button>
           <button type="button" class="uv-pill" data-uv="whoop" aria-pressed="false">Slow Whoop</button>
-          <button type="button" class="uv-pill chime-pill" data-uv="chime" aria-pressed="false">Westminster Chime</button>
+          <button type="button" class="uv-pill chime-pill" data-uv="chime" aria-pressed="false" data-i="uv_chime">Westminster Chime</button>
         </div>
 
         <div class="cadence-bar" id="singleCadenceBar" hidden>
@@ -1906,14 +1921,14 @@ try {
 
         <div class="readouts">
           <div class="meter"><div class="k" id="kSpeed">Rotor</div><div class="v" id="mRps">0.0 rev/s</div></div>
-          <div class="meter"><div class="k">Output Tone</div><div class="v" id="mHz">0 Hz</div></div>
-          <div class="meter"><div class="k">Projection</div><div class="v" id="mDeg">000&deg;</div></div>
-          <div class="meter"><div class="k">Distance</div><div class="v" id="mDist">650 m</div></div>
+          <div class="meter"><div class="k" data-i="k_tone">Output Tone</div><div class="v" id="mHz">0 Hz</div></div>
+          <div class="meter"><div class="k" data-i="k_proj">Projection</div><div class="v" id="mDeg">000&deg;</div></div>
+          <div class="meter"><div class="k" data-i="k_dist">Distance</div><div class="v" id="mDist">650 m</div></div>
         </div>
 
         <div class="controls">
           <div class="ctrl">
-            <div class="ctrl-head"><label for="volRange">Siren Volume</label><strong id="volVal">78%</strong></div>
+            <div class="ctrl-head"><label for="volRange" data-i="lbl_vol">Siren Volume</label><strong id="volVal">78%</strong></div>
             <input id="volRange" type="range" min="0" max="100" value="78">
           </div>
           <div class="ctrl">
@@ -1926,8 +1941,8 @@ try {
           <div class="toggle-group">
             <button type="button" class="chip-btn" id="rotBtn" aria-pressed="true"><span class="led" aria-hidden="true"></span><span id="rotLabel">4 RPM SWEEP</span></button>
             <button type="button" class="chip-btn" id="rainBtn" aria-pressed="true" title="Cycle seasonal weather: Rain, Storm, Winter Snow or Clear"><span class="led" aria-hidden="true"></span><span id="weatherLabel">WEATHER: RAIN</span></button>
-            <button type="button" class="chip-btn" id="shutterBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span>BLAST SHUTTER</button>
-            <button type="button" class="chip-btn" id="radioBtn" aria-pressed="false" title="Play VHF two-tone dispatch activation before sirens spin up"><span class="led" aria-hidden="true"></span>RADIO TONES</button>
+            <button type="button" class="chip-btn" id="shutterBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span><span data-i="chip_shutter">BLAST SHUTTER</span></button>
+            <button type="button" class="chip-btn" id="radioBtn" aria-pressed="false" title="Play VHF two-tone dispatch activation before sirens spin up"><span class="led" aria-hidden="true"></span><span data-i="chip_radio">RADIO TONES</span></button>
           </div>
         </div>
       </div>
@@ -1935,16 +1950,16 @@ try {
 
     <details class="tuning" id="tuningBox">
       <summary>
-        <span class="tune-sum-left"><span class="tune-chev" aria-hidden="true">&#9656;</span><span>BENCH TUNER <span class="tune-sub">(PORTS / RPM / BITE / BLOWER)</span></span><span class="tune-badge" id="tuneBadge" hidden>TUNED</span></span>
-        <span class="tune-sum-pill"><span class="tune-pill-open">OPEN TUNER</span><span class="tune-pill-close">CLOSE TUNER</span></span>
+        <span class="tune-sum-left"><span class="tune-chev" aria-hidden="true">&#9656;</span><span><span data-i="tuner_title">BENCH TUNER</span> <span class="tune-sub" data-i="tuner_sub">(PORTS / RPM / BITE / BLOWER)</span></span><span class="tune-badge" id="tuneBadge" hidden>TUNED</span></span>
+        <span class="tune-sum-pill"><span class="tune-pill-open" data-i="tuner_open">OPEN TUNER</span><span class="tune-pill-close" data-i="tuner_close">CLOSE TUNER</span></span>
       </summary>
       <div class="tuning-body">
         <div class="ctrl" id="portACtrl">
-          <div class="ctrl-head"><label for="portARange">Port A (Primary)</label><strong id="portAVal">5 ports</strong></div>
+          <div class="ctrl-head"><label for="portARange" data-i="t_porta">Port A (Primary)</label><strong id="portAVal">5 ports</strong></div>
           <input id="portARange" type="range" min="1" max="24" step="1" value="5">
         </div>
         <div class="ctrl" id="portBCtrl">
-          <div class="ctrl-head"><label for="portBRange">Port B (2nd Row)</label><strong id="portBVal">6 ports</strong></div>
+          <div class="ctrl-head"><label for="portBRange" data-i="t_portb">Port B (2nd Row)</label><strong id="portBVal">6 ports</strong></div>
           <input id="portBRange" type="range" min="0" max="24" step="1" value="6">
         </div>
         <div class="ctrl" id="motorCtrl">
@@ -1952,30 +1967,30 @@ try {
           <input id="motorRange" type="range" min="1800" max="9000" step="10" value="6180">
         </div>
         <div class="ctrl" id="rpmCtrl">
-          <div class="ctrl-head"><label for="rpmRange">Horn Rotation</label><strong id="rpmVal">4.0 RPM</strong></div>
+          <div class="ctrl-head"><label for="rpmRange" data-i="t_rot">Horn Rotation</label><strong id="rpmVal">4.0 RPM</strong></div>
           <input id="rpmRange" type="range" min="0" max="8" step="0.5" value="4">
         </div>
         <div class="ctrl" id="inertiaCtrl">
-          <div class="ctrl-head"><label for="inertiaRange">Rotor Weight</label><strong id="inertiaVal">1.0x</strong></div>
+          <div class="ctrl-head"><label for="inertiaRange" data-i="t_weight">Rotor Weight</label><strong id="inertiaVal">1.0x</strong></div>
           <input id="inertiaRange" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
         </div>
         <div class="ctrl" id="biteCtrl">
-          <div class="ctrl-head"><label for="biteRange">Horn Bite</label><strong id="biteVal">100%</strong></div>
+          <div class="ctrl-head"><label for="biteRange" data-i="t_bite">Horn Bite</label><strong id="biteVal">100%</strong></div>
           <input id="biteRange" type="range" min="50" max="180" step="5" value="100">
         </div>
         <div class="ctrl" id="blowCtrl">
-          <div class="ctrl-head"><label for="blowRange">Blower / Air</label><strong id="blowVal">100%</strong></div>
+          <div class="ctrl-head"><label for="blowRange" data-i="t_blow">Blower / Air</label><strong id="blowVal">100%</strong></div>
           <input id="blowRange" type="range" min="0" max="200" step="5" value="100">
         </div>
         <div class="tune-readout">
-          <span class="k">Target Full Tone</span>
+          <span class="k" data-i="t_target">Target Full Tone</span>
           <span class="v" id="tuneTargetHz">515 / 618 Hz</span>
           <span class="s" id="tuneTargetMeta">5/6 &middot; Factory spec</span>
         </div>
         <div class="tuning-foot">
-          <span class="tuning-note" id="tuneNote">Saves automatically per siren in this browser and carries into City Grid, Copy Link and Shelter.</span>
+          <span class="tuning-note" id="tuneNote" data-i="t_note">Saves automatically per siren in this browser and carries into City Grid, Copy Link and Shelter.</span>
           <div class="tuning-actions">
-            <button type="button" class="reset-btn" id="resetTuneBtn">Reset Unit</button>
+            <button type="button" class="reset-btn" id="resetTuneBtn" data-i="t_reset">Reset Unit</button>
             <button type="button" class="reset-btn reset-all" id="resetAllBtn" hidden>Reset All</button>
           </div>
         </div>
@@ -1986,17 +2001,17 @@ try {
     <div class="view-panel" id="gridPanel" role="tabpanel" aria-labelledby="tabGrid" hidden>
       <div class="grid-top">
         <div class="preset-row" role="group" aria-label="Grid presets">
-          <span class="preset-lbl">PRESETS:</span>
-          <button type="button" class="preset-btn" data-scope="city" data-preset="coldwar" aria-pressed="true">Cold War Ring</button>
-          <button type="button" class="preset-btn" data-scope="city" data-preset="midwest" aria-pressed="false">Tornado Grid</button>
+          <span class="preset-lbl" data-i="presets_lbl">PRESETS:</span>
+          <button type="button" class="preset-btn" data-scope="city" data-preset="coldwar" aria-pressed="true" data-i="p_coldwar">Cold War Ring</button>
+          <button type="button" class="preset-btn" data-scope="city" data-preset="midwest" aria-pressed="false" data-i="p_midwest">Tornado Grid</button>
           <button type="button" class="preset-btn" data-scope="city" data-preset="aca" aria-pressed="false">ACA / Tempest</button>
-          <button type="button" class="preset-btn" data-scope="city" data-preset="omni" aria-pressed="false">Classic Omni</button>
-          <button type="button" class="preset-btn" data-scope="city" data-preset="euro" aria-pressed="false">Air Raid E57s</button>
-          <button type="button" class="preset-btn" data-scope="factory" data-preset="plant" aria-pressed="false" hidden>Plant Floor</button>
-          <button type="button" class="preset-btn" data-scope="factory" data-preset="ms" aria-pressed="false" hidden>MS Series</button>
-          <button type="button" class="preset-btn" data-scope="factory" data-preset="fedshop" aria-pressed="false" hidden>Federal Shop</button>
-          <button type="button" class="preset-btn" data-scope="factory" data-preset="fireapp" aria-pressed="false" hidden>Fire &amp; Alarm</button>
-          <button type="button" class="preset-btn" data-scope="both" data-preset="clear" aria-pressed="false">Clear</button>
+          <button type="button" class="preset-btn" data-scope="city" data-preset="omni" aria-pressed="false" data-i="p_omni">Classic Omni</button>
+          <button type="button" class="preset-btn" data-scope="city" data-preset="euro" aria-pressed="false" data-i="p_euro">Air Raid E57s</button>
+          <button type="button" class="preset-btn" data-scope="factory" data-preset="plant" aria-pressed="false" hidden data-i="p_plant">Plant Floor</button>
+          <button type="button" class="preset-btn" data-scope="factory" data-preset="ms" aria-pressed="false" hidden data-i="p_ms">MS Series</button>
+          <button type="button" class="preset-btn" data-scope="factory" data-preset="fedshop" aria-pressed="false" hidden data-i="p_fedshop">Federal Shop</button>
+          <button type="button" class="preset-btn" data-scope="factory" data-preset="fireapp" aria-pressed="false" hidden data-i="p_fireapp">Fire &amp; Alarm</button>
+          <button type="button" class="preset-btn" data-scope="both" data-preset="clear" aria-pressed="false" data-i="p_clear">Clear</button>
         </div>
         <div class="head-right">
           <button type="button" class="copy-btn" id="copyGridBtn" title="Copy direct link to this grid">COPY GRID LINK</button>
@@ -2031,13 +2046,13 @@ try {
           <div class="breaker-sub" id="gridBreakerSub" style="margin-top:-4px;text-align:center;">Click here or press Space to fire the whole city</div>
 
           <div class="grid-sig-bar" id="gridSigBar" role="group" aria-label="Grid signal mode">
-            <button type="button" class="grid-sig-btn" data-gsig="alert" aria-pressed="true">ALERT</button>
-            <button type="button" class="grid-sig-btn" data-gsig="attack" aria-pressed="false">ATTACK</button>
-            <button type="button" class="grid-sig-btn" data-gsig="rapid" aria-pressed="false">RAPID WAIL</button>
-            <button type="button" class="grid-sig-btn" data-gsig="altwail" aria-pressed="false">ALT WAIL</button>
-            <button type="button" class="grid-sig-btn" data-gsig="pulse" aria-pressed="false">PULSE</button>
-            <button type="button" class="grid-sig-btn" data-gsig="hilo" aria-pressed="false">HI-LO</button>
-            <button type="button" class="grid-sig-btn" data-gsig="growl" aria-pressed="false">GROWL</button>
+            <button type="button" class="grid-sig-btn" data-gsig="alert" aria-pressed="true" data-i="m_alert">ALERT</button>
+            <button type="button" class="grid-sig-btn" data-gsig="attack" aria-pressed="false" data-i="m_attack">ATTACK</button>
+            <button type="button" class="grid-sig-btn" data-gsig="rapid" aria-pressed="false" data-i="m_rapid">RAPID WAIL</button>
+            <button type="button" class="grid-sig-btn" data-gsig="altwail" aria-pressed="false" data-i="m_altwail">ALT WAIL</button>
+            <button type="button" class="grid-sig-btn" data-gsig="pulse" aria-pressed="false" data-i="m_pulse">PULSE</button>
+            <button type="button" class="grid-sig-btn" data-gsig="hilo" aria-pressed="false" data-i="m_hilo">HI-LO</button>
+            <button type="button" class="grid-sig-btn" data-gsig="growl" aria-pressed="false" data-i="m_growl">GROWL</button>
           </div>
 
           <div class="cadence-bar" id="gridCadenceBar" hidden>
@@ -2049,15 +2064,15 @@ try {
           <div class="grid-card" id="gridInspector">
             <div class="grid-card-head">
               <span class="grid-card-title" id="gridSelTitle">TOWER #1 &middot; ONLINE</span>
-              <button type="button" class="rm-btn" id="gridRemoveBtn">REMOVE</button>
+              <button type="button" class="rm-btn" id="gridRemoveBtn" data-i="g_remove">REMOVE</button>
             </div>
             <p class="grid-meta" id="gridSelMeta">Pos (+0.7, +0.9) km &middot; Dist 1.14 km &middot; Pan R 32%</p>
             <div class="ctrl">
-              <div class="ctrl-head"><label for="gridModelSel">Siren Model</label></div>
+              <div class="ctrl-head"><label for="gridModelSel" data-i="g_model">Siren Model</label></div>
               <select id="gridModelSel" class="grid-select"></select>
             </div>
             <div class="ctrl">
-              <div class="ctrl-head"><label for="gridRpmRange">Rotation RPM</label><strong id="gridRpmVal">4.0 RPM</strong></div>
+              <div class="ctrl-head"><label for="gridRpmRange" data-i="g_rpm">Rotation RPM</label><strong id="gridRpmVal">4.0 RPM</strong></div>
               <input id="gridRpmRange" type="range" min="0" max="8" step="0.5" value="4">
             </div>
           </div>
@@ -2069,17 +2084,17 @@ try {
             </div>
             <div class="grid-raid-row" id="gridRaidRow">
               <button type="button" class="bomb-btn" id="autoBombsBtn" aria-pressed="false">BOMBS: OFF</button>
-              <button type="button" class="bomb-btn drop" id="dropBombBtn">DROP BOMB</button>
-              <button type="button" class="bomb-btn nuke" id="nukeGridBtn" title="Detonate a nuclear blast that wipes out every siren on the grid">NUKE GRID</button>
+              <button type="button" class="bomb-btn drop" id="dropBombBtn" data-i="g_drop">DROP BOMB</button>
+              <button type="button" class="bomb-btn nuke" id="nukeGridBtn" title="Detonate a nuclear blast that wipes out every siren on the grid" data-i="g_nuke">NUKE GRID</button>
             </div>
             <div class="grid-env-row">
               <button type="button" class="chip-btn" id="gridRainBtn" aria-pressed="true" title="Cycle seasonal weather: Rain, Storm, Winter Snow or Clear"><span class="led" aria-hidden="true"></span><span id="gridWeatherLabel">RAIN</span></button>
               <button type="button" class="chip-btn" id="gridShutterBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span><span id="gridShutterLabel">SHUTTER</span></button>
-              <button type="button" class="chip-btn" id="gridRadioBtn" aria-pressed="false" title="Play VHF two-tone dispatch activation before sirens fire"><span class="led" aria-hidden="true"></span>RADIO TONES</button>
+              <button type="button" class="chip-btn" id="gridRadioBtn" aria-pressed="false" title="Play VHF two-tone dispatch activation before sirens fire"><span class="led" aria-hidden="true"></span><span data-i="chip_radio">RADIO TONES</span></button>
             </div>
             <div class="grid-env-row2" id="gridEnvRow2">
               <button type="button" class="chip-btn listen-on" id="gridListenBtn" aria-pressed="false" title="Click or drag anywhere on the grid to move your listening point (right-click marker to reset to 0,0)"><span class="led" aria-hidden="true"></span><span id="gridListenLabel">MOVE LISTENER: OFF</span></button>
-              <button type="button" class="chip-btn" id="gridRepairBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span>REPAIR ALL</button>
+              <button type="button" class="chip-btn" id="gridRepairBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span><span data-i="g_repair">REPAIR ALL</span></button>
             </div>
           </div>
         </div>
@@ -2088,17 +2103,45 @@ try {
 
     <div class="display-bar" role="region" aria-label="Console display preferences">
       <div class="disp-group" role="group" aria-label="Console color theme">
-        <span class="disp-lbl">DISPLAY</span>
-        <button type="button" class="swatch-btn" data-theme="amber" aria-pressed="true" title="Bunker Amber"><span class="sw sw-amber" aria-hidden="true"></span><span>Amber</span></button>
-        <button type="button" class="swatch-btn" data-theme="contrast" aria-pressed="false" title="High Contrast"><span class="sw sw-contrast" aria-hidden="true"></span><span>Contrast</span></button>
-        <button type="button" class="swatch-btn" data-theme="green" aria-pressed="false" title="Radar Green"><span class="sw sw-green" aria-hidden="true"></span><span>Radar</span></button>
-        <button type="button" class="swatch-btn" data-theme="red" aria-pressed="false" title="Night Red"><span class="sw sw-red" aria-hidden="true"></span><span>Red</span></button>
+        <span class="disp-lbl" data-i="disp_lbl">DISPLAY</span>
+        <button type="button" class="swatch-btn" data-theme="amber" aria-pressed="true" title="Bunker Amber"><span class="sw sw-amber" aria-hidden="true"></span><span data-i="th_amber">Amber</span></button>
+        <button type="button" class="swatch-btn" data-theme="contrast" aria-pressed="false" title="High Contrast"><span class="sw sw-contrast" aria-hidden="true"></span><span data-i="th_contrast">Contrast</span></button>
+        <button type="button" class="swatch-btn" data-theme="green" aria-pressed="false" title="Radar Green"><span class="sw sw-green" aria-hidden="true"></span><span data-i="th_radar">Radar</span></button>
+        <button type="button" class="swatch-btn" data-theme="red" aria-pressed="false" title="Night Red"><span class="sw sw-red" aria-hidden="true"></span><span data-i="th_red">Red</span></button>
       </div>
       <div class="disp-group" role="group" aria-label="Text size and performance">
-        <span class="disp-lbl">TEXT</span>
+        <span class="disp-lbl" data-i="txt_lbl">TEXT</span>
         <button type="button" class="size-btn" id="textNormBtn" data-size="normal" aria-pressed="true" title="Standard text size">A</button>
         <button type="button" class="size-btn" id="textLargeBtn" data-size="large" aria-pressed="false" title="Larger text size">A+</button>
-        <button type="button" class="size-btn" id="lowFxBtn" aria-pressed="false" title="Reduce canvas animations and weather effects for smoother performance">LOW FX</button>
+        <button type="button" class="size-btn" id="lowFxBtn" aria-pressed="false" title="Reduce canvas animations and weather effects for smoother performance" data-i="low_fx">LOW FX</button>
+        <select class="lang-sel" id="langSel" aria-label="Language" title="Switch interface language">
+          <option value="en">English</option>
+          <option value="zh-Hans">简体中文</option>
+          <option value="zh-Hant">繁體中文</option>
+          <option value="es">Español</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="ar">العربية</option>
+          <option value="he">עברית</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="th">ไทย</option>
+          <option value="pt">Português</option>
+          <option value="uk">Українська</option>
+          <option value="ru">Русский</option>
+          <option value="it">Italiano</option>
+          <option value="nl">Nederlands</option>
+          <option value="cs">Čeština</option>
+          <option value="sk">Slovenčina</option>
+          <option value="hi">हिन्दी</option>
+          <option value="fil">Filipino</option>
+          <option value="id">Bahasa Indonesia</option>
+          <option value="pl">Polski</option>
+          <option value="ms">Bahasa Melayu</option>
+          <option value="hu">Magyar</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="ro">Română</option>
+        </select>
       </div>
     </div>
   </section>
@@ -2112,7 +2155,7 @@ try {
   </section>
 
   <article class="copy">
-    <h2>The 36 sirens on this bench</h2>
+    <h2 data-i="h2_units">The 36 sirens on this bench</h2>
     <ul>
       <li><strong>Sirenfall 5:6 (Original Shelter Tower):</strong> Dual-port 10/12 rotor at 515 and 618 Hz (a minor third like WWII British air raid sirens), rotating at 4 RPM.</li>
       <li><strong>Thunderbolt 1000T 4/5 Style (Supercharged Rotary):</strong> Modeled after the legendary Cold War rotating siren driven by a separate Roots blower. Uses a bold 4:5 major third (400 and 500 Hz at 6,000 RPM) with low blower rumble underneath and crisp solenoid Hi-Lo switching.</li>
@@ -2142,23 +2185,23 @@ try {
       <li><strong>Factory, Fire &amp; Mini Sirens (MS-190/290/390/590, Federal Models A, D, L, 2/2T, 67 &amp; Q2B, Space Age AV32):</strong> Short-range industrial shop sirens (MS-190 through MS-590 Single &amp; Dual, Federal Model A, Model D, Model L, Model 2 and 2T), classic fire-apparatus mechanical sirens (Federal Model 67 at 5,000 RPM / 667 Hz and the 14-port 1,167 Hz Q2B at 5,000 RPM with heavy flywheel coast-down) and a vintage 1976 red Space Age AV32 indoor fire alarm, all playable solo or on the 250 m Factory Grid.</li>
     </ul>
 
-    <h2>Signal modes, saved tuner and seasonal weather</h2>
+    <h2 data-i="h2_modes">Signal modes, saved tuner and seasonal weather</h2>
     <p>Real civil-defense and factory controllers do more than flip a motor on and off. Pick <strong>Alert</strong> for a steady warning, <strong>Attack</strong> for standard wail waves, <strong>Rapid Wail</strong> for a tighter wail cycle, <strong>Alt Wail</strong> for combined Hi-Lo and Attack sweeps (switching solenoids while ramping the rotor, or 1.5 s dual-band switching on the Modulator), <strong>Pulse</strong> to snap both intake solenoids open and shut while the rotor stays spinning, <strong>Hi-Lo</strong> for alternating dual-tone solenoid flips and <strong>Growl</strong> to manually bump the breaker. Select the <strong>Federal Signal Modulator</strong> to unlock its full UltraVoice / MC tone selector including the exclusive <strong>Westminster Chime</strong>. Whenever <strong>Alt Wail</strong>, <strong>Pulse</strong> or <strong>Hi-Lo</strong> is active, a cadence speed slider appears underneath from 0.35 s to 2.5 s per step. Toggle <strong>Radio Tones</strong> to hear a VHF two-tone dispatch activation burst right before the sirens spin up.</p>
     <p>Open <strong>Bench Tuner</strong> to dial in exact Port A and Port B counts (from single-tone up to 24 ports), motor speed up to 9,000 RPM, horn rotation speed, rotor coast-down weight, horn bite and blower air. Every siren's custom tuning saves automatically in your browser across sessions and carries straight into <strong>City Grid</strong>, <strong>Factory Grid</strong>, <strong>Copy Link</strong> and <strong>Open in Shelter</strong>.</p>
     <p>Outdoor Civil Defense sirens scale across <strong>150 m to 2.8 km</strong> with damp-air rolloff and cold city skyline echo. Switch to <strong>Factory &amp; Mini</strong> to scale down to <strong>5 m to 300 m</strong> shop range with sharper concrete slapback echo. Cycle the <strong>Weather</strong> toggle across <strong>Rain</strong>, <strong>Storm</strong> (heavy downpour and distant thunder), <strong>Winter</strong> (cold wind, drifting snow and crisper propagation) and <strong>Clear</strong>, and pull <strong>Blast Shutter</strong> to hear steel slats muffle the sound.</p>
 
-    <h2>City Grid and Factory Grid multi-siren builders</h2>
+    <h2 data-i="h2_grids">City Grid and Factory Grid multi-siren builders</h2>
     <p>Switch to <strong>City Grid</strong> at the top of the bench to place up to 8 outdoor sirens on a 2.5 km X/Y map with stereo pan, distance attenuation, Doppler sweeps, <strong>Move Listener</strong>, <strong>Radio Tones</strong>, seasonal weather, bomb strikes and <strong>Nuke Grid</strong>. Switch to <strong>Factory Grid</strong> for a separate 250 m plant-yard map with sharper concrete echo and all 13 industrial, fire apparatus and indoor alarm units.</p>
 
-    <h2>Synthesized live in Web Audio</h2>
+    <h2 data-i="h2_audio">Synthesized live in Web Audio</h2>
     <p>All 36 sirens run locally in your browser from periodic-wave oscillators, soft-clipping horn resonators, filtered noise blowers and directional Doppler delay. Night Rain, Storm thunder and bomb shockwaves layer real storm recordings under live synthesis. Source code is MIT licensed at <a href="https://github.com/beeswaxpat/sirenfall">github.com/beeswaxpat/sirenfall</a>.</p>
 
-    <h2>Siren frequency, port ratio and RPM reference</h2>
-    <p>Key civil-defense, tornado, fire and factory siren specs modeled on this bench (mechanical fundamental pitch equals RPM &times; ports &divide; 60):</p>
+    <h2 data-i="h2_spec">Siren frequency, port ratio and RPM reference</h2>
+    <p data-i="spec_lead">Key civil-defense, tornado, fire and factory siren specs modeled on this bench (mechanical fundamental pitch equals RPM &times; ports &divide; 60):</p>
     <div class="spec-wrap">
       <table class="spec-table">
         <thead>
-          <tr><th>Siren Model</th><th>Ports</th><th>Motor RPM</th><th>Full Tone (Hz)</th><th>Sweep</th></tr>
+          <tr><th data-i="th_model">Siren Model</th><th data-i="th_ports">Ports</th><th data-i="th_rpm">Motor RPM</th><th data-i="th_tone">Full Tone (Hz)</th><th data-i="th_sweep">Sweep</th></tr>
         </thead>
         <tbody>
           <tr><td>Sirenfall 5:6</td><td>5/6</td><td>6,180 RPM</td><td>515 / 618 Hz</td><td>4 RPM</td></tr>
@@ -2179,16 +2222,16 @@ try {
       </table>
     </div>
 
-    <h2>Frequently asked questions</h2>
+    <h2 data-i="h2_faq">Frequently asked questions</h2>
     <dl class="faq-list">
-      <dt>Is this online siren simulator free?</dt>
-      <dd>Yes. It runs free in your browser with no download, account or audio recordings. Every siren is synthesized live with Web Audio.</dd>
-      <dt>How does this online siren simulator work without audio recordings?</dt>
-      <dd>Every siren is synthesized live in your browser using the Web Audio API. Mechanical sirens calculate exact pitch from rotor speed and port counts (RPM &times; ports &divide; 60), passed through soft-clipping horn resonators, blower air noise, Doppler delay and city echo.</dd>
-      <dt>What do Alert, Attack, Alt Wail, Pulse and Hi-Lo siren signals do?</dt>
-      <dd>Alert holds a steady full-speed tone, Attack cycles up and down in a standard wail, Rapid Wail tightens the sweep, Alt Wail combines Hi-Lo switching with a rolling wail sweep, Pulse snaps both intake solenoids open and shut while the rotor stays spinning and Hi-Lo alternates between the high and low tones.</dd>
-      <dt>Can I simulate a Thunderbolt, tornado siren or multiple sirens on a city map?</dt>
-      <dd>Yes. You can test the Thunderbolt 1000T (4/5, 5/6 and single-tone 1000), Federal 2001-130, 3T22, Modulator and ACA tornado sirens solo, or switch to City Grid (2.5 km) or Factory Grid (250 m) to place up to 8 sirens on a live stereo X/Y map with moveable listener, radio activation tones and Doppler sweeps.</dd>
+      <dt data-i="faq1_q">Is this online siren simulator free?</dt>
+      <dd data-i="faq1_a">Yes. It runs free in your browser with no download, account or audio recordings. Every siren is synthesized live with Web Audio.</dd>
+      <dt data-i="faq2_q">How does this online siren simulator work without audio recordings?</dt>
+      <dd data-i="faq2_a">Every siren is synthesized live in your browser using the Web Audio API. Mechanical sirens calculate exact pitch from rotor speed and port counts (RPM &times; ports &divide; 60), passed through soft-clipping horn resonators, blower air noise, Doppler delay and city echo.</dd>
+      <dt data-i="faq3_q">What do Alert, Attack, Alt Wail, Pulse and Hi-Lo siren signals do?</dt>
+      <dd data-i="faq3_a">Alert holds a steady full-speed tone, Attack cycles up and down in a standard wail, Rapid Wail tightens the sweep, Alt Wail combines Hi-Lo switching with a rolling wail sweep, Pulse snaps both intake solenoids open and shut while the rotor stays spinning and Hi-Lo alternates between the high and low tones.</dd>
+      <dt data-i="faq4_q">Can I simulate a Thunderbolt, tornado siren or multiple sirens on a city map?</dt>
+      <dd data-i="faq4_a">Yes. You can test the Thunderbolt 1000T (4/5, 5/6 and single-tone 1000), Federal 2001-130, 3T22, Modulator and ACA tornado sirens solo, or switch to City Grid (2.5 km) or Factory Grid (250 m) to place up to 8 sirens on a live stereo X/Y map with moveable listener, radio activation tones and Doppler sweeps.</dd>
     </dl>
 
     <h2 lang="zh-CN">中文说明（网页防空警报模拟器）</h2>
@@ -2196,20 +2239,20 @@ try {
 
     <section class="shelter-cta bottom-cta">
       <div>
-        <h2>Step inside the rainy shelter</h2>
-        <p>Watch the storm, flip the cameras and hear the siren echo across a dead skyline at night.</p>
+        <h2 data-i="bot_cta_t">Step inside the rainy shelter</h2>
+        <p data-i="bot_cta_d">Watch the storm, flip the cameras and hear the siren echo across a dead skyline at night.</p>
       </div>
       <a class="cta-link" id="bottomCtaLink" href="/">Enter the Shelter &rarr;</a>
     </section>
 
     <section class="fb-card" id="feedback" aria-label="Request a siren, report a bug or leave feedback">
-      <h2>Request a siren or report a bug</h2>
-      <p class="fb-sub">Private note straight to the maker. Drop a name or handle if you want credit in the <a href="/how-it-works#changelog">changelog</a>.</p>
+      <h2 data-i="fb_h2">Request a siren or report a bug</h2>
+      <p class="fb-sub" id="fbSubLine">Private note straight to the maker. Drop a name or handle if you want credit in the <a href="/how-it-works#changelog">changelog</a>.</p>
       <form class="fb-form" id="sirenFbForm">
         <div class="fb-kind-row" role="group" aria-label="Note type">
-          <button type="button" class="fb-kind-btn" data-fb-kind="feedback" aria-pressed="true">Feedback / Request</button>
-          <button type="button" class="fb-kind-btn" data-fb-kind="bug" aria-pressed="false">Bug Report</button>
-          <span class="fb-meta-hint" id="sirenFbMetaHint">Attaches active siren, tab and screen size to help reproduce the issue.</span>
+          <button type="button" class="fb-kind-btn" data-fb-kind="feedback" aria-pressed="true" data-i="fb_kind_fb">Feedback / Request</button>
+          <button type="button" class="fb-kind-btn" data-fb-kind="bug" aria-pressed="false" data-i="fb_kind_bug">Bug Report</button>
+          <span class="fb-meta-hint" id="sirenFbMetaHint" data-i="fb_meta">Attaches active siren, tab and screen size to help reproduce the issue.</span>
         </div>
         <label class="fb-hp" for="sirenFbHp">Leave blank</label>
         <input class="fb-hp" id="sirenFbHp" name="hp" type="text" tabindex="-1" autocomplete="off">
@@ -2223,12 +2266,127 @@ try {
     </section>
 
     <p class="dates">Published December 2, 2026. Updated December 28, 2026.</p>
-    <p class="foot">Part of <a href="/">SIRENFALL</a> by <a href="https://github.com/beeswaxpat">Beeswaxpat</a>. Read <a href="/how-it-works">How Sirenfall works</a> or inspect the agent door at <a href="/door">/door</a>.</p>
+    <p class="foot" id="sirenFoot">Part of <a href="/">SIRENFALL</a> by <a href="https://github.com/beeswaxpat">Beeswaxpat</a>. Read <a href="/how-it-works">How Sirenfall works</a> or inspect the agent door at <a href="/door">/door</a>.</p>
   </article>
 </main>
 
 <script>
 (() => {
+  // Automatic 26-language UI loader (English stays inline for zero extra bytes and untouched SEO; non-English loads /i18n/siren/<lang>.json)
+  const SIREN_LANGS = "zh-Hans zh-Hant es ja ko ar he fr de th pt uk ru it nl cs sk hi fil id pl ms hu vi ro".split(" ");
+  const LANG_STORE_KEY = "sirenfall_lang_v1";
+  const resolveLangTag = tag => {
+    const p = String(tag || "").toLowerCase().split(/[-_]/), l = p[0];
+    if (l === "en") return { k: "en", h: "en" };
+    if (l === "zh") {
+      const sc = p.find((z, i) => i && z.length === 4), rg = p.find((z, i) => i && z.length === 2);
+      const hant = sc ? sc === "hant" : (rg === "tw" || rg === "hk" || rg === "mo");
+      return hant ? { k: "zh-Hant", h: rg ? "zh-" + rg.toUpperCase() : "zh-Hant" } : { k: "zh-Hans", h: "zh-Hans" };
+    }
+    const k = l === "iw" ? "he" : l === "tl" ? "fil" : l === "in" ? "id" : l === "mo" ? "ro" : l;
+    return SIREN_LANGS.indexOf(k) >= 0 ? { k, h: k } : null;
+  };
+  let LG = (() => {
+    let q = null;
+    try { q = new URLSearchParams(location.search).get("lang"); } catch (e) {}
+    let r = q ? resolveLangTag(q) : null;
+    if (!r) {
+      try { const sv = localStorage.getItem(LANG_STORE_KEY); if (sv) r = resolveLangTag(sv); } catch (e) {}
+    }
+    if (!r) {
+      const ls = (navigator.languages && navigator.languages.length ? Array.from(navigator.languages) : []).concat(navigator.language || []);
+      for (let i = 0; i < ls.length && !r; i++) r = resolveLangTag(ls[i]);
+    }
+    return r || { k: "en", h: "en" };
+  })();
+  const EN = {
+    nav_hiw: "How it works", nav_shelter: "Open the Shelter →", fs: "Fullscreen", fs_exit: "Exit",
+    hero_h1: "Siren Simulator Online",
+    hero_lead: "Play 36 classic civil-defense, tornado, fire and factory sirens up close or build a City Grid or Factory Grid live in Web Audio. No recordings.",
+    tab_single: "SINGLE SIREN", tab_single_sub: "(36 units)", tab_city: "CITY GRID", tab_city_sub: "(2.5 km city)", tab_factory: "FACTORY GRID", tab_factory_sub: "(250 m plant)",
+    rack_step: "1. PICK A BANK & SIREN · 2. PULL THE BREAKER", rack_count: "23 CIVIL DEFENSE · 13 FACTORY, FIRE & MINI",
+    bank_cd: "Civil Defense (23)", bank_fac: "Factory & Mini (13)", brand_all: "All (23)", brand_other: "Other (6)",
+    tune_btn: "TUNE", copy_link: "COPY LINK", copied: "COPIED", tuned_badge: "TUNED", shared_tune: "SHARED TUNE", custom_tune_tip: "Custom tuning saved",
+    pull_breaker: "PULL BREAKER", cut_breaker: "CUT BREAKER", hold_growl: "HOLD TO GROWL", motor_engaged: "MOTOR ENGAGED",
+    rotor_brake: "ROTOR BRAKE", brake_engaged: "BRAKE ENGAGED",
+    sub_start: "Click here or press Space to start", sub_cut: "Spacebar cuts breaker", sub_growl: "Hold button or Spacebar to bump motor",
+    sub_brake_start: "Space starts · Hold B for rotor brake", sub_brake_cut: "Space cuts · Hold B for rotor brake", sub_brake_growl: "Hold Space to bump · Hold B for brake",
+    scope_title: "LIVE WEB AUDIO OUTPUT", scope_idle: "CHOPPER IDLE", scope_shutter: "SHUTTER CLOSED", scope_flash: "RED BULB FLASH", scope_horn: "HORN LIVE", scope_fixed: "FIXED AIM", scope_omni: "360° OMNI",
+    status_standby: "STANDBY", status_radio: "RADIO TONE...", status_live: "TONE LIVE", status_attack: "ATTACK WAVE", status_rapid: "RAPID WAIL",
+    status_altwail: "ALT WAIL (HI-LO)", status_pulse: "SOLENOID PULSE", status_hilo: "HI-LO SOLENOID", status_full: "FULL SPEED", status_spinup: "SPINNING UP", status_coast: "COASTING DOWN", status_brake: "ROTOR BRAKE",
+    rpm_sweep: "{n} RPM SWEEP", rpm_bidir: "{n} RPM BI-DIR", idle: "IDLE",
+    m_alert: "ALERT", m_alert_h: "Steady tone", m_attack: "ATTACK", m_rapid: "RAPID WAIL", m_rapid_h: "Tight wail",
+    m_altwail: "ALT WAIL", m_altwail_h: "Hi-Lo + Attack", m_altwail_uv: "UV Hi-Lo + Wail", m_altwail_march: "March Time",
+    m_pulse: "PULSE", m_pulse_both: "Both solenoids", m_pulse_air: "Air pulse", m_pulse_horn: "Horn pulse",
+    m_hilo: "HI-LO", m_growl: "GROWL", m_growl_h: "Hold to bump", uv_auto: "Match Signal", uv_chime: "Westminster Chime",
+    spd_pulse: "PULSE SPEED", spd_alt: "ALT FLIP SPEED", spd_hilo: "HI-LO SPEED",
+    k_rotor: "Rotor", k_alarm: "Fire Alarm", k_tone: "Output Tone", k_proj: "Projection", k_dist: "Distance",
+    lbl_vol: "Siren Volume", lbl_dist_city: "Distance and City Echo", lbl_dist_shop: "Distance and Shop Echo",
+    w_prefix: "WEATHER: {w}", w_rain: "RAIN", w_storm: "STORM", w_winter: "WINTER", w_clear: "CLEAR",
+    chip_shutter: "BLAST SHUTTER", chip_radio: "RADIO TONES",
+    tuner_title: "BENCH TUNER", tuner_sub: "(PORTS / RPM / BITE / BLOWER)", tuner_open: "OPEN TUNER", tuner_close: "CLOSE TUNER",
+    t_porta: "Port A (Primary)", t_portb: "Port B (2nd Row)", t_port1: "{n} port", t_ports: "{n} ports", t_off_single: "Off (Single)",
+    t_motor: "Motor Speed", t_pitch: "Driver Pitch", t_rot: "Horn Rotation", t_weight: "Rotor Weight", t_instant: "Instant", t_bite: "Horn Bite", t_blow: "Blower / Air",
+    t_target: "Target Full Tone", t_elec: "Electronic", t_spec: "Factory spec", t_saved: "Saved locally", t_shared: "Shared link tune",
+    t_note: "Saves automatically per siren in this browser and carries into City Grid, Copy Link and Shelter.",
+    t_reset: "Reset Unit", t_reset_all: "Reset All ({n})", rpm_omni: "0 RPM (Omni)", rpm_stat: "0 RPM (Stationary)",
+    presets_lbl: "PRESETS:", p_coldwar: "Cold War Ring", p_midwest: "Tornado Grid", p_omni: "Classic Omni", p_euro: "Air Raid E57s",
+    p_plant: "Plant Floor", p_ms: "MS Series", p_fedshop: "Federal Shop", p_fireapp: "Fire & Alarm", p_clear: "Clear",
+    copy_grid: "COPY GRID LINK", copy_fac: "COPY FACTORY LINK", online_pill: "{a} / {b} ONLINE",
+    map_hint_add: "CLICK EMPTY SPACE TO ADD (MAX 8) · DRAG SIRENS OR LISTENER · RIGHT-CLICK TO REMOVE",
+    map_hint_move: "CLICK OR DRAG ANYWHERE ON THE MAP TO MOVE YOUR LISTENING POINT · RIGHT-CLICK MARKER TO RESET",
+    foot_city_ac: "AUTO STEREO PAN + AIR DECAY + CITY ECHO", foot_fac_ac: "AUTO STEREO PAN + CLOSE DECAY + WAREHOUSE ECHO",
+    foot_listen_city: "LISTENER AT ({x}, {y}) · 2.5 KM RADIUS", foot_listen_fac: "LISTENER AT ({x}, {y}) M · 250 M PLANT YARD",
+    g_pull_all: "PULL BREAKER (SOUND ALL)", g_cut_all: "CUT BREAKER (ALL LIVE)", g_growl_all: "HOLD TO GROWL ALL", g_all_eng: "ALL MOTORS ENGAGED",
+    g_sub_city: "Click here or press Space to fire the whole city", g_sub_fac: "Click here or press Space to fire the plant floor",
+    g_sub_live: "Spacebar cuts all units · Drag dots live for Doppler", g_sub_growl: "Hold button or Spacebar to bump all online sirens",
+    g_sel_city: "SELECT A TOWER ON THE MAP", g_sel_fac: "SELECT A UNIT ON THE FLOOR", g_empty_city: "EMPTY CITY GRID", g_empty_fac: "EMPTY FACTORY GRID",
+    g_meta_city: "Click anywhere inside the 2.5 km map to place a siren (up to 8).", g_meta_fac: "Click anywhere inside the 250 m plant map to place a siren (up to 8).",
+    g_tower: "TOWER #{n}", g_unit: "UNIT #{n}", g_online: "ONLINE", g_destroyed: "DESTROYED", g_pwrloss: "PWR LOSS",
+    g_remove: "REMOVE", g_model: "Siren Model", g_rpm: "Rotation RPM", g_vol_city: "City Master Volume", g_vol_fac: "Factory Master Volume",
+    g_bombs_on: "BOMBS: ON", g_bombs_off: "BOMBS: OFF", g_drop: "DROP BOMB", g_nuke: "NUKE GRID",
+    g_shutter: "SHUTTER", g_door: "PLANT DOOR", g_move_on: "MOVE LISTENER: ON", g_move_off: "MOVE LISTENER: OFF", g_repair: "REPAIR ALL",
+    pan_c: "Center", pan_l: "L {n}%", pan_r: "R {n}%", pos_lbl: "Pos", dist_lbl: "Dist", pan_lbl: "Pan",
+    disp_lbl: "DISPLAY", th_amber: "Amber", th_contrast: "Contrast", th_radar: "Radar", th_red: "Red", txt_lbl: "TEXT", low_fx: "LOW FX",
+    cta_def_t: "Hear it from inside the shelter",
+    cta_def_d: "The full Sirenfall scene puts this siren tower across a rainy dead city with six security cameras, weather that shifts on its own and a night full of events.",
+    cta_def_b: "Open the Shelter Window →",
+    cta_unit_t: "Hear {name} from inside the shelter",
+    cta_unit_d: "Open the rainy Sirenfall shelter with your {name} mounted on the distant tower instead of the default 5:6 siren. Same quiet bunker, your chosen siren.",
+    cta_av32_t: "Arm {name} inside the shelter hallway",
+    cta_av32_d: "Open the rainy Sirenfall shelter with your {name} armed on the Cam 02 Hallway wall inside the shelter (flip Camera to 02 and pull the breaker).",
+    cta_load: "Load {name} in Shelter →", tuned_prefix: "Tuned {name}",
+    bot_cta_t: "Step inside the rainy shelter", bot_cta_d: "Watch the storm, flip the cameras and hear the siren echo across a dead skyline at night.", bot_cta_b: "Enter the Shelter →",
+    h2_units: "The 36 sirens on this bench", h2_modes: "Signal modes, saved tuner and seasonal weather", h2_grids: "City Grid and Factory Grid multi-siren builders",
+    h2_audio: "Synthesized live in Web Audio", h2_spec: "Siren frequency, port ratio and RPM reference",
+    spec_lead: "Key civil-defense, tornado, fire and factory siren specs modeled on this bench (mechanical fundamental pitch equals RPM × ports ÷ 60):",
+    th_model: "Siren Model", th_ports: "Ports", th_rpm: "Motor RPM", th_tone: "Full Tone (Hz)", th_sweep: "Sweep",
+    h2_faq: "Frequently asked questions",
+    faq1_q: "Is this online siren simulator free?",
+    faq1_a: "Yes. It runs free in your browser with no download, account or audio recordings. Every siren is synthesized live with Web Audio.",
+    faq2_q: "How does this online siren simulator work without audio recordings?",
+    faq2_a: "Every siren is synthesized live in your browser using the Web Audio API. Mechanical sirens calculate exact pitch from rotor speed and port counts (RPM × ports ÷ 60), passed through soft-clipping horn resonators, blower air noise, Doppler delay and city echo.",
+    faq3_q: "What do Alert, Attack, Alt Wail, Pulse and Hi-Lo siren signals do?",
+    faq3_a: "Alert holds a steady full-speed tone, Attack cycles up and down in a standard wail, Rapid Wail tightens the sweep, Alt Wail combines Hi-Lo switching with a rolling wail sweep, Pulse snaps both intake solenoids open and shut while the rotor stays spinning and Hi-Lo alternates between the high and low tones.",
+    faq4_q: "Can I simulate a Thunderbolt, tornado siren or multiple sirens on a city map?",
+    faq4_a: "Yes. You can test the Thunderbolt 1000T (4/5, 5/6 and single-tone 1000), Federal 2001-130, 3T22, Modulator and ACA tornado sirens solo, or switch to City Grid (2.5 km) or Factory Grid (250 m) to place up to 8 sirens on a live stereo X/Y map with moveable listener, radio activation tones and Doppler sweeps.",
+    fb_h2: "Request a siren or report a bug", fb_sub: "Private note straight to the maker. Drop a name or handle if you want credit in the {changelog}.", fb_changelog: "changelog",
+    fb_kind_fb: "Feedback / Request", fb_kind_bug: "Bug Report", fb_meta: "Attaches active siren, tab and screen size to help reproduce the issue.",
+    fb_ph_fb: "Which siren should we add next, or what would make this simulator better?", fb_ph_bug: "What broke or sounded off? Tell us what you clicked or heard.",
+    fb_send_fb: "Send note", fb_send_bug: "Send bug report", fb_sending: "Sending...",
+    fb_err_empty_fb: "Write a note first.", fb_err_empty_bug: "Describe the bug first.",
+    fb_ok_fb: "Sent. Thank you.", fb_ok_bug: "Bug report sent. Thank you.", fb_left: "({n} left today)",
+    fb_reset_ok: "Daily note limit reset. You can send notes again.", fb_limit: "Daily limit ({lim}/day) reached. Resets in {time}.",
+    fb_err_net: "Could not send right now. Try again later.",
+    note_ny: "Happy New Year!",
+    foot_html: "Part of {sirenfall} by {author}. Read {hiw} or inspect the agent door at {door}.", foot_hiw: "How Sirenfall works"
+  };
+  let TR = {};
+  function L(key, vars) {
+    let s = (key in TR && TR[key]) ? TR[key] : (EN[key] || "");
+    if (vars) for (const k in vars) s = s.replaceAll("{" + k + "}", String(vars[k]));
+    return s;
+  }
   const UNITS = [
     {
       id: "sirenfall", bank: "cd", brand: "other",
@@ -3254,7 +3412,7 @@ try {
       singleCadenceBar.hidden = !sShow;
       if (sShow) {
         const val = sMode === "pulse" ? S.pulseRate : S.hiloRate;
-        singleCadenceLabel.textContent = sMode === "pulse" ? "PULSE SPEED" : (sMode === "altwail" ? "ALT FLIP SPEED" : "HI-LO SPEED");
+        singleCadenceLabel.textContent = sMode === "pulse" ? L("spd_pulse") : (sMode === "altwail" ? L("spd_alt") : L("spd_hilo"));
         singleCadenceRange.value = val.toFixed(2);
         singleCadenceVal.textContent = val.toFixed(2) + " s";
       }
@@ -3265,7 +3423,7 @@ try {
       gridCadenceBar.hidden = !gShow;
       if (gShow) {
         const val = gMode === "pulse" ? S.pulseRate : S.hiloRate;
-        gridCadenceLabel.textContent = gMode === "pulse" ? "PULSE SPEED" : (gMode === "altwail" ? "ALT FLIP SPEED" : "HI-LO SPEED");
+        gridCadenceLabel.textContent = gMode === "pulse" ? L("spd_pulse") : (gMode === "altwail" ? L("spd_alt") : L("spd_hilo"));
         gridCadenceRange.value = val.toFixed(2);
         gridCadenceVal.textContent = val.toFixed(2) + " s";
       }
@@ -3289,11 +3447,11 @@ try {
     if (isFac) {
       distRange.min = "5"; distRange.max = "300"; distRange.step = "5";
       S.dist = clampNum(S.distFactory, 5, 300, 45);
-      if (distLabel) distLabel.textContent = "Distance and Shop Echo";
+      if (distLabel) distLabel.textContent = L("lbl_dist_shop");
     } else {
       distRange.min = "150"; distRange.max = "2800"; distRange.step = "10";
       S.dist = clampNum(S.distCd, 150, 2800, 650);
-      if (distLabel) distLabel.textContent = "Distance and City Echo";
+      if (distLabel) distLabel.textContent = L("lbl_dist_city");
     }
     distRange.value = String(S.dist);
     const lbl = S.dist >= 1000 ? (S.dist / 1000).toFixed(2) + " km" : S.dist + " m";
@@ -3321,21 +3479,21 @@ try {
     for (const [id, b] of modelBtns) {
       const has = !!savedTunes[id];
       b.classList.toggle("is-tuned", has);
-      b.title = has ? "Custom tuning saved" : "";
+      b.title = has ? L("custom_tune_tip") : "";
     }
     const curMod = isTuneModified(activeTuneObj(), S.unit);
     if (tuneBadge) {
       tuneBadge.hidden = !curMod;
-      tuneBadge.textContent = S.sharedTune ? "SHARED TUNE" : "TUNED";
+      tuneBadge.textContent = S.sharedTune ? L("shared_tune") : L("tuned_badge");
     }
     if (plateTuneBadge) {
       plateTuneBadge.hidden = !curMod;
-      plateTuneBadge.textContent = S.sharedTune ? "SHARED TUNE" : "TUNED";
+      plateTuneBadge.textContent = S.sharedTune ? L("shared_tune") : L("tuned_badge");
     }
     if (tuneJumpBtn) tuneJumpBtn.classList.toggle("is-tuned", curMod);
     if (resetAllBtn) {
       resetAllBtn.hidden = tunedCount === 0;
-      resetAllBtn.textContent = "Reset All (" + tunedCount + ")";
+      resetAllBtn.textContent = L("t_reset_all", { n: tunedCount });
     }
   }
   function syncTunerControls() {
@@ -3348,23 +3506,23 @@ try {
     portBRange.disabled = isEl;
     inertiaRange.disabled = isEl;
     portARange.value = String(S.portA);
-    portAVal.textContent = isEl ? "N/A" : (S.portA + (S.portA === 1 ? " port" : " ports"));
+    portAVal.textContent = isEl ? "N/A" : L(S.portA === 1 ? "t_port1" : "t_ports", { n: S.portA });
     portBRange.value = String(S.portB);
-    portBVal.textContent = isEl ? "N/A" : (S.portB === 0 ? "Off (Single)" : (S.portB + (S.portB === 1 ? " port" : " ports")));
+    portBVal.textContent = isEl ? "N/A" : (S.portB === 0 ? L("t_off_single") : L(S.portB === 1 ? "t_port1" : "t_ports", { n: S.portB }));
     if (isEl) {
-      motorLabel.textContent = "Driver Pitch";
+      motorLabel.textContent = L("t_pitch");
       motorRange.min = "70"; motorRange.max = "130"; motorRange.step = "1";
       const pct = Math.round(S.pitchScale * 100);
       motorRange.value = String(pct);
       motorVal.textContent = pct + "%";
     } else {
-      motorLabel.textContent = "Motor Speed";
+      motorLabel.textContent = L("t_motor");
       motorRange.min = "1800"; motorRange.max = "9000"; motorRange.step = "10";
       motorRange.value = String(S.motorRpm);
       motorVal.textContent = S.motorRpm.toLocaleString("en-US") + " RPM";
     }
     inertiaRange.value = S.inertiaScale.toFixed(1);
-    inertiaVal.textContent = isEl ? "Instant" : (S.inertiaScale.toFixed(1) + "x");
+    inertiaVal.textContent = isEl ? L("t_instant") : (S.inertiaScale.toFixed(1) + "x");
     biteRange.value = String(Math.round(S.biteScale * 100));
     biteVal.textContent = Math.round(S.biteScale * 100) + "%";
     blowRange.value = String(Math.round(S.blowScale * 100));
@@ -3372,16 +3530,17 @@ try {
 
     const t = activeTuneObj();
     const mod = isTuneModified(t, u);
+    const metaState = mod ? (S.sharedTune ? L("t_shared") : L("t_saved")) : L("t_spec");
     if (isEl) {
       const fLo = Math.round(400 * S.pitchScale), fHi = Math.round(1020 * S.pitchScale);
       tuneTargetHz.textContent = fLo + "-" + fHi + " Hz";
-      tuneTargetMeta.textContent = "Electronic · " + (mod ? (S.sharedTune ? "Shared link tune" : "Saved locally") : "Factory spec");
+      tuneTargetMeta.textContent = L("t_elec") + " · " + metaState;
     } else {
       const rps = S.motorRpm / 60;
       const f1 = Math.round(rps * S.portA), f2 = Math.round(rps * S.portB);
       tuneTargetHz.textContent = S.portB > 0 ? (f1 + " / " + f2 + " Hz") : (f1 + " Hz");
-      const portTxt = S.portB > 0 ? (S.portA + "/" + S.portB) : (S.portA + "-port");
-      tuneTargetMeta.textContent = portTxt + " · " + (mod ? (S.sharedTune ? "Shared link tune" : "Saved locally") : "Factory spec");
+      const portTxt = S.portB > 0 ? (S.portA + "/" + S.portB) : L(S.portA === 1 ? "t_port1" : "t_ports", { n: S.portA });
+      tuneTargetMeta.textContent = portTxt + " · " + metaState;
     }
     syncTunedBadges();
   }
@@ -3920,8 +4079,9 @@ try {
     const active = w !== "clear";
     if (rainBtn) rainBtn.setAttribute("aria-pressed", String(active));
     if (gridRainBtn) gridRainBtn.setAttribute("aria-pressed", String(active));
-    if (weatherLabel) weatherLabel.textContent = "WEATHER: " + WEATHER_LABELS[w];
-    if (gridWeatherLabel) gridWeatherLabel.textContent = WEATHER_LABELS[w];
+    const wName = L("w_" + w);
+    if (weatherLabel) weatherLabel.textContent = L("w_prefix", { w: wName });
+    if (gridWeatherLabel) gridWeatherLabel.textContent = wName;
   }
 
   function playDistantStormThunder() {
@@ -4706,57 +4866,55 @@ try {
     if (gridRaidRow) gridRaidRow.hidden = isFac;
     if (gridRepairBtn) gridRepairBtn.hidden = isFac;
     if (gridEnvRow2) gridEnvRow2.classList.toggle("single-col", isFac);
-    if (gridVolLabel) gridVolLabel.textContent = isFac ? "Factory Master Volume" : "City Master Volume";
-    if (gridShutterLabel) gridShutterLabel.textContent = isFac ? "PLANT DOOR" : "SHUTTER";
-    if (copyGridBtn && copyGridBtn.textContent !== "COPIED") copyGridBtn.textContent = isFac ? "COPY FACTORY LINK" : "COPY GRID LINK";
-    if (mapAcousticFoot) mapAcousticFoot.textContent = isFac ? "AUTO STEREO PAN + CLOSE DECAY + WAREHOUSE ECHO" : "AUTO STEREO PAN + AIR DECAY + CITY ECHO";
+    if (gridVolLabel) gridVolLabel.textContent = isFac ? L("g_vol_fac") : L("g_vol_city");
+    if (gridShutterLabel) gridShutterLabel.textContent = isFac ? L("g_door") : L("g_shutter");
+    if (copyGridBtn && copyGridBtn.textContent !== L("copied")) copyGridBtn.textContent = isFac ? L("copy_fac") : L("copy_grid");
+    if (mapAcousticFoot) mapAcousticFoot.textContent = isFac ? L("foot_fac_ac") : L("foot_city_ac");
     gridVolRange.value = String(Math.round(G.vol * 100));
     gridVolVal.textContent = Math.round(G.vol * 100) + "%";
 
     const total = G.towers.length;
     const alive = G.towers.filter(t => !t.dead).length;
-    gridOnlinePill.textContent = alive + " / " + total + " ONLINE";
+    gridOnlinePill.textContent = L("online_pill", { a: alive, b: total });
     gridOnlinePill.classList.toggle("damaged", alive < total);
 
     if (G.sig === "growl") {
-      gridBreakerLabel.textContent = G.growlHeld ? "ALL MOTORS ENGAGED" : "HOLD TO GROWL ALL";
-      gridBreakerSub.textContent = "Hold button or Spacebar to bump all online sirens";
+      gridBreakerLabel.textContent = G.growlHeld ? L("g_all_eng") : L("g_growl_all");
+      gridBreakerSub.textContent = L("g_sub_growl");
     } else {
-      gridBreakerLabel.textContent = G.powered ? "CUT BREAKER (ALL LIVE)" : "PULL BREAKER (SOUND ALL)";
+      gridBreakerLabel.textContent = G.powered ? L("g_cut_all") : L("g_pull_all");
       gridBreakerSub.textContent = G.powered
-        ? "Spacebar cuts all units · Drag dots live for Doppler"
-        : (isFac ? "Click here or press Space to fire the plant floor" : "Click here or press Space to fire the whole city");
+        ? L("g_sub_live")
+        : (isFac ? L("g_sub_fac") : L("g_sub_city"));
     }
     gridBreakerBtn.setAttribute("aria-pressed", String(G.powered));
 
     G.autoBombsBtn = autoBombsBtn;
     autoBombsBtn.setAttribute("aria-pressed", String(G.autoBombs));
-    autoBombsBtn.textContent = "BOMBS: " + (G.autoBombs ? "ON" : "OFF");
+    autoBombsBtn.textContent = G.autoBombs ? L("g_bombs_on") : L("g_bombs_off");
 
     gridListenBtn.setAttribute("aria-pressed", String(G.placeListener));
-    gridListenLabel.textContent = G.placeListener ? "MOVE LISTENER: ON" : "MOVE LISTENER: OFF";
+    gridListenLabel.textContent = G.placeListener ? L("g_move_on") : L("g_move_off");
     const atOrig = Math.hypot(G.lx, G.ly) < (isFac ? 0.004 : 0.04);
     if (mapListenFoot) {
       if (isFac) {
         const lxm = Math.round(G.lx * 1000), lym = Math.round(G.ly * 1000);
-        const sxm = (lxm >= 0 ? "+" : "") + lxm, sym = (lym >= 0 ? "+" : "") + lym;
-        mapListenFoot.textContent = (atOrig ? "LISTENER AT (0, 0) M" : ("LISTENER AT (" + sxm + ", " + sym + ") M")) + " · 250 M PLANT YARD";
+        const sxm = atOrig ? "0" : ((lxm >= 0 ? "+" : "") + lxm), sym = atOrig ? "0" : ((lym >= 0 ? "+" : "") + lym);
+        mapListenFoot.textContent = L("foot_listen_fac", { x: sxm, y: sym });
       } else {
-        const lxS = (G.lx >= 0 ? "+" : "") + G.lx.toFixed(1);
-        const lyS = (G.ly >= 0 ? "+" : "") + G.ly.toFixed(1);
-        mapListenFoot.textContent = (atOrig ? "LISTENER AT (0.0, 0.0)" : ("LISTENER AT (" + lxS + ", " + lyS + ") KM")) + " · 2.5 KM RADIUS";
+        const lxS = atOrig ? "0.0" : ((G.lx >= 0 ? "+" : "") + G.lx.toFixed(1));
+        const lyS = atOrig ? "0.0" : ((G.ly >= 0 ? "+" : "") + G.ly.toFixed(1));
+        mapListenFoot.textContent = L("foot_listen_city", { x: lxS, y: lyS });
       }
     }
-    if (mapHintEl) mapHintEl.textContent = G.placeListener
-      ? "CLICK OR DRAG ANYWHERE ON THE MAP TO MOVE YOUR LISTENING POINT · RIGHT-CLICK MARKER TO RESET"
-      : "CLICK EMPTY SPACE TO ADD (MAX 8) · DRAG SIRENS OR LISTENER · RIGHT-CLICK TO REMOVE";
+    if (mapHintEl) mapHintEl.textContent = G.placeListener ? L("map_hint_move") : L("map_hint_add");
 
     const tw = G.towers.find(t => t.uid === G.selectedUid);
     const idx = tw ? G.towers.indexOf(tw) + 1 : 0;
     if (!tw) {
-      gridSelTitle.textContent = total ? (isFac ? "SELECT A UNIT ON THE FLOOR" : "SELECT A TOWER ON THE MAP") : (isFac ? "EMPTY FACTORY GRID" : "EMPTY CITY GRID");
+      gridSelTitle.textContent = total ? (isFac ? L("g_sel_fac") : L("g_sel_city")) : (isFac ? L("g_empty_fac") : L("g_empty_city"));
       gridSelTitle.classList.remove("lost");
-      gridSelMeta.textContent = isFac ? "Click anywhere inside the 250 m plant map to place a siren (up to 8)." : "Click anywhere inside the 2.5 km map to place a siren (up to 8).";
+      gridSelMeta.textContent = isFac ? L("g_meta_fac") : L("g_meta_city");
       gridRemoveBtn.hidden = true;
       gridModelSel.disabled = true;
       gridRpmRange.disabled = true;
@@ -4765,23 +4923,23 @@ try {
       gridRemoveBtn.hidden = false;
       gridModelSel.disabled = false;
       gridRpmRange.disabled = false;
-      gridSelTitle.textContent = (isFac ? "UNIT #" : "TOWER #") + idx + " · " + (tw.dead ? (tw.destroyed ? "DESTROYED" : "PWR LOSS") : "ONLINE");
+      gridSelTitle.textContent = L(isFac ? "g_unit" : "g_tower", { n: idx }) + " · " + (tw.dead ? (tw.destroyed ? L("g_destroyed") : L("g_pwrloss")) : L("g_online"));
       gridSelTitle.classList.toggle("lost", tw.dead);
       const panPct = Math.round(gridPan(tw.x) * 100);
-      const panStr = panPct === 0 ? "Center" : (panPct > 0 ? "R " + panPct + "%" : "L " + Math.abs(panPct) + "%");
+      const panStr = panPct === 0 ? L("pan_c") : (panPct > 0 ? L("pan_r", { n: panPct }) : L("pan_l", { n: Math.abs(panPct) }));
       if (isFac) {
         const xm = Math.round(tw.x * 1000), ym = Math.round(tw.y * 1000);
         const dm = Math.round(gridDist(tw.x, tw.y) * 1000);
-        gridSelMeta.textContent = "Pos (" + (xm >= 0 ? "+" : "") + xm + ", " + (ym >= 0 ? "+" : "") + ym + ") m · Dist " + dm + " m · Pan " + panStr;
+        gridSelMeta.textContent = L("pos_lbl") + " (" + (xm >= 0 ? "+" : "") + xm + ", " + (ym >= 0 ? "+" : "") + ym + ") m · " + L("dist_lbl") + " " + dm + " m · " + L("pan_lbl") + " " + panStr;
       } else {
         const distKm = gridDist(tw.x, tw.y).toFixed(2);
         const sx = (tw.x >= 0 ? "+" : "") + tw.x.toFixed(1);
         const sy = (tw.y >= 0 ? "+" : "") + tw.y.toFixed(1);
-        gridSelMeta.textContent = "Pos (" + sx + ", " + sy + ") km · Dist " + distKm + " km · Pan " + panStr;
+        gridSelMeta.textContent = L("pos_lbl") + " (" + sx + ", " + sy + ") km · " + L("dist_lbl") + " " + distKm + " km · " + L("pan_lbl") + " " + panStr;
       }
       gridModelSel.value = tw.unitId;
       gridRpmRange.value = String(tw.rpm);
-      gridRpmVal.textContent = tw.rpm <= 0.05 ? "0 RPM (Stationary)" : tw.rpm.toFixed(1) + " RPM";
+      gridRpmVal.textContent = tw.rpm <= 0.05 ? L("rpm_stat") : tw.rpm.toFixed(1) + " RPM";
     }
     syncCadenceUi();
   }
@@ -4830,19 +4988,19 @@ try {
     plateId.textContent = u.plate;
     unitDesc.textContent = u.desc;
     attackHint.textContent = u.attackHint;
-    if (altWailHint) altWailHint.textContent = u.av32 ? "March Time" : (u.electronic ? "UV Hi-Lo + Wail" : "Hi-Lo + Attack");
-    if (pulseHint) pulseHint.textContent = u.av32 ? "Horn pulse" : (isDual() ? "Both solenoids" : "Air pulse");
+    if (altWailHint) altWailHint.textContent = u.av32 ? L("m_altwail_march") : (u.electronic ? L("m_altwail_uv") : L("m_altwail_h"));
+    if (pulseHint) pulseHint.textContent = u.av32 ? L("m_pulse_horn") : (isDual() ? L("m_pulse_both") : L("m_pulse_air"));
     hiloHint.textContent = u.hiloHint;
-    kSpeed.textContent = u.av32 ? "Fire Alarm" : (u.electronic ? "UltraVoice" : "Rotor");
+    kSpeed.textContent = u.av32 ? L("k_alarm") : (u.electronic ? "UltraVoice" : L("k_rotor"));
     syncUvUi();
     syncCadenceUi();
 
     const rpm = activeRpm();
     rotBtn.disabled = rpm <= 0.05;
     rotBtn.setAttribute("aria-pressed", String(rpm > 0.05 && S.rotateOn));
-    rotLabel.textContent = rpm <= 0.05 ? "OMNI (360\u00B0)" : rpm.toFixed(rpm % 1 ? 1 : 0) + " RPM SWEEP";
+    rotLabel.textContent = rpm <= 0.05 ? L("scope_omni") : L("rpm_sweep", { n: rpm.toFixed(rpm % 1 ? 1 : 0) });
     rpmRange.value = String(rpm);
-    rpmVal.textContent = rpm <= 0.05 ? "0 RPM (Omni)" : rpm.toFixed(1) + " RPM";
+    rpmVal.textContent = rpm <= 0.05 ? L("rpm_omni") : rpm.toFixed(1) + " RPM";
 
     const canBrake = !!u.hasBrake;
     if (brakeBtn) {
@@ -4850,42 +5008,40 @@ try {
       brakeBtn.disabled = !canBrake;
       brakeBtn.setAttribute("aria-pressed", String(brakeHeld && canBrake));
       if (brakeLabel) {
-        brakeLabel.textContent = brakeHeld && canBrake ? "BRAKE ENGAGED" : "ROTOR BRAKE";
+        brakeLabel.textContent = brakeHeld && canBrake ? L("brake_engaged") : L("rotor_brake");
       }
     }
     if (S.mode === "growl") {
-      breakerLabel.textContent = growlHeld ? "MOTOR ENGAGED" : "HOLD TO GROWL";
-      breakerSub.textContent = canBrake ? "Hold Space to bump \u00B7 Hold B for brake" : "Hold button or Spacebar to bump motor";
+      breakerLabel.textContent = growlHeld ? L("motor_engaged") : L("hold_growl");
+      breakerSub.textContent = canBrake ? L("sub_brake_growl") : L("sub_growl");
     } else {
-      breakerLabel.textContent = powered ? "CUT BREAKER" : "PULL BREAKER";
+      breakerLabel.textContent = powered ? L("cut_breaker") : L("pull_breaker");
       breakerSub.textContent = canBrake
-        ? (powered ? "Space cuts \u00B7 Hold B for rotor brake" : "Space starts \u00B7 Hold B for rotor brake")
-        : (powered ? "Spacebar cuts breaker" : "Click here or press Space to start");
+        ? (powered ? L("sub_brake_cut") : L("sub_brake_start"))
+        : (powered ? L("sub_cut") : L("sub_start"));
     }
 
     const tObj = activeTuneObj();
     const tuned = isTuneModified(tObj, u);
     const tuneQ = tuned ? ("&tune=" + encodeURIComponent(encodeTuneParam(tObj, u))) : "";
     if (u.id === "sirenfall" && !tuned) {
-      ctaTitle.textContent = "Hear it from inside the shelter";
-      ctaDesc.textContent = "The full Sirenfall scene puts this siren tower across a rainy dead city with six security cameras, weather that shifts on its own and a night full of events.";
-      ctaLink.innerHTML = "Open the Shelter Window &rarr;";
+      ctaTitle.textContent = L("cta_def_t");
+      ctaDesc.textContent = L("cta_def_d");
+      ctaLink.textContent = L("cta_def_b");
       ctaLink.href = "/";
       topShelterLink.href = "/";
       bottomCtaLink.href = "/";
-      bottomCtaLink.innerHTML = "Enter the Shelter &rarr;";
+      bottomCtaLink.textContent = L("bot_cta_b");
     } else {
       const h = "/?siren=" + encodeURIComponent(u.id) + tuneQ;
-      const lbl = tuned ? ("Tuned " + u.name) : u.name;
-      ctaTitle.textContent = u.av32 ? ("Arm " + lbl + " inside the shelter hallway") : ("Hear " + lbl + " from inside the shelter");
-      ctaDesc.textContent = u.av32
-        ? ("Open the rainy Sirenfall shelter with your " + lbl + " armed on the Cam 02 Hallway wall inside the shelter (flip Camera to 02 and pull the breaker).")
-        : ("Open the rainy Sirenfall shelter with your " + lbl + " mounted on the distant tower instead of the default 5:6 siren. Same quiet bunker, your chosen siren.");
-      ctaLink.innerHTML = "Load " + lbl + " in Shelter &rarr;";
+      const lbl = tuned ? L("tuned_prefix", { name: u.name }) : u.name;
+      ctaTitle.textContent = u.av32 ? L("cta_av32_t", { name: lbl }) : L("cta_unit_t", { name: lbl });
+      ctaDesc.textContent = u.av32 ? L("cta_av32_d", { name: lbl }) : L("cta_unit_d", { name: lbl });
+      ctaLink.textContent = L("cta_load", { name: lbl });
       ctaLink.href = h;
       topShelterLink.href = h;
       bottomCtaLink.href = h;
-      bottomCtaLink.innerHTML = "Load " + lbl + " in Shelter &rarr;";
+      bottomCtaLink.textContent = L("cta_load", { name: lbl });
     }
     syncTunedBadges();
   }
@@ -5177,9 +5333,9 @@ try {
   if (!canFs) { gridFsBtn.hidden = true; topFsBtn.hidden = true; }
   function syncFsBtn() {
     const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    gridFsLabel.textContent = active ? "EXIT" : "FULLSCREEN";
+    gridFsLabel.textContent = (active ? L("fs_exit") : L("fs")).toUpperCase();
     const sp = topFsBtn.querySelector("span");
-    if (sp) sp.textContent = active ? "Exit" : "Fullscreen";
+    if (sp) sp.textContent = active ? L("fs_exit") : L("fs");
   }
   function toggleGridFullscreen() {
     if (!canFs) return;
@@ -5211,9 +5367,9 @@ try {
     }
     const url = "https://sirenfall.live/siren?" + q.toString();
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
-    copyGridBtn.textContent = "COPIED";
+    copyGridBtn.textContent = L("copied");
     clearTimeout(copyGridT);
-    copyGridT = setTimeout(() => { copyGridBtn.textContent = isFactoryGrid() ? "COPY FACTORY LINK" : "COPY GRID LINK"; }, 1600);
+    copyGridT = setTimeout(() => { copyGridBtn.textContent = isFactoryGrid() ? L("copy_fac") : L("copy_grid"); }, 1600);
   });
 
   // Interactive X/Y Grid Map pointer events (click to place, drag live for Doppler!)
@@ -5369,9 +5525,9 @@ try {
       if (tuned) url += "&tune=" + encodeURIComponent(encodeTuneParam(tObj, S.unit));
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
-    copyLinkBtn.textContent = "COPIED";
+    copyLinkBtn.textContent = L("copied");
     clearTimeout(copyT);
-    copyT = setTimeout(() => { copyLinkBtn.textContent = "COPY LINK"; }, 1600);
+    copyT = setTimeout(() => { copyLinkBtn.textContent = L("copy_link"); }, 1600);
   });
 
   volRange.addEventListener("input", () => {
@@ -6748,26 +6904,26 @@ try {
     benchEl.classList.toggle("coasting", !powered && strength > 0.03);
     let nextStatus;
     if (S.radioActive) {
-      nextStatus = "RADIO TONE...";
+      nextStatus = L("status_radio");
     } else if (u.electronic) {
-      nextStatus = powered ? (S.lastElecLabel || "TONE LIVE") : "STANDBY";
+      nextStatus = powered ? (S.lastElecLabel || L("status_live")) : L("status_standby");
     } else {
-      const mMap = { attack: "ATTACK WAVE", rapid: "RAPID WAIL", altwail: "ALT WAIL (HI-LO)", pulse: "SOLENOID PULSE", hilo: "HI-LO SOLENOID" };
+      const mMap = { attack: L("status_attack"), rapid: L("status_rapid"), altwail: L("status_altwail"), pulse: L("status_pulse"), hilo: L("status_hilo") };
       nextStatus = powered
-        ? (mMap[S.mode] || (strength > 0.92 ? "FULL SPEED" : "SPINNING UP"))
-        : (strength > 0.03 ? (brakeHeld ? "ROTOR BRAKE" : "COASTING DOWN") : "STANDBY");
+        ? (mMap[S.mode] || (strength > 0.92 ? L("status_full") : L("status_spinup")))
+        : (strength > 0.03 ? (brakeHeld ? L("status_brake") : L("status_coast")) : L("status_standby"));
     }
     if (statusEl.textContent !== nextStatus) statusEl.textContent = nextStatus;
     const nextScopeMode = active
-      ? (S.shutter ? "SHUTTER CLOSED" : (u.av32 ? (av32StrobeOn ? "RED BULB FLASH" : "HORN LIVE") : (omni ? "360\u00B0 OMNI" : (S.rotateOn ? rpm.toFixed(rpm % 1 ? 1 : 0) + (u.biDir ? " RPM BI-DIR" : " RPM SWEEP") : "FIXED AIM"))))
-      : "CHOPPER IDLE";
+      ? (S.shutter ? L("scope_shutter") : (u.av32 ? (av32StrobeOn ? L("scope_flash") : L("scope_horn")) : (omni ? L("scope_omni") : (S.rotateOn ? L(u.biDir ? "rpm_bidir" : "rpm_sweep", { n: rpm.toFixed(rpm % 1 ? 1 : 0) }) : L("scope_fixed")))))
+      : L("scope_idle");
     if (scopeMode.textContent !== nextScopeMode) scopeMode.textContent = nextScopeMode;
 
-    const nextRps = u.av32 ? (powered ? "RED BULB + HORN" : "IDLE") : (u.electronic ? (powered ? "ULTRAVOICE" : "IDLE") : (rps.toFixed(1) + " rev/s"));
+    const nextRps = u.av32 ? (powered ? L("scope_horn") : L("idle")) : (u.electronic ? (powered ? "ULTRAVOICE" : L("idle")) : (rps.toFixed(1) + " rev/s"));
     if (mRps.textContent !== nextRps) mRps.textContent = nextRps;
     if (mHz.textContent !== hzText) mHz.textContent = hzText;
     const deg = ((Math.round((hornAngle * 180 / Math.PI)) % 360) + 360) % 360;
-    const nextDeg = omni ? "360\u00B0 OMNI" : (String(deg).padStart(3, "0") + "\u00B0");
+    const nextDeg = omni ? L("scope_omni") : (String(deg).padStart(3, "0") + "\u00B0");
     if (mDeg.textContent !== nextDeg) mDeg.textContent = nextDeg;
 
     if (!S.lowFx || forceRedraw || (now - lastDrawAt) >= 50) {
@@ -6872,6 +7028,7 @@ try {
   } catch (e) { selectUnit(initUnit, false, null); }
 
   // Private feedback / siren request / bug report form (posts to existing D1 /note endpoint)
+  let refreshFbLang = () => {};
   {
     const fbForm = document.getElementById("sirenFbForm");
     const fbText = document.getElementById("sirenFbText");
@@ -6882,7 +7039,7 @@ try {
     const fbNy = document.getElementById("sirenFbNy");
     const fbKindBtns = [...document.querySelectorAll(".fb-kind-btn")];
     if (fbNy && fbForm && fbText) {
-      const NY_MSG = {
+      const NY_FALLBACK = {
         en: "Happy New Year!", "zh-Hans": "新年快乐！", "zh-Hant": "新年快樂！", es: "¡Feliz Año Nuevo!",
         ja: "あけましておめでとうございます！", ko: "새해 복 많이 받으세요!", ar: "سنة جديدة سعيدة!", he: "שנה טובה!",
         fr: "Bonne année !", de: "Frohes neues Jahr!", th: "สวัสดีปีใหม่!", pt: "Feliz Ano Novo!",
@@ -6891,37 +7048,16 @@ try {
         id: "Selamat Tahun Baru!", pl: "Szczęśliwego Nowego Roku!", ms: "Selamat Tahun Baru!",
         hu: "Boldog új évet!", vi: "Chúc mừng năm mới!", ro: "An Nou fericit!"
       };
-      const pickNy = () => {
-        const one = tag => {
-          const p = String(tag || "").toLowerCase().split(/[-_]/), l = p[0];
-          if (l === "en") return "en";
-          if (l === "zh") {
-            const sc = p.find((z, i) => i && z.length === 4), rg = p.find((z, i) => i && z.length === 2);
-            return (sc ? sc === "hant" : (rg === "tw" || rg === "hk" || rg === "mo")) ? "zh-Hant" : "zh-Hans";
-          }
-          const k = l === "iw" ? "he" : l === "tl" ? "fil" : l === "in" ? "id" : l === "mo" ? "ro" : l;
-          return k in NY_MSG ? k : null;
-        };
-        let q = null;
-        try { q = new URLSearchParams(location.search).get("lang"); } catch (e) {}
-        let k = q ? one(q) : null;
-        if (!k) {
-          const ls = (navigator.languages && navigator.languages.length ? Array.from(navigator.languages) : []).concat(navigator.language || []);
-          for (let i = 0; i < ls.length && !k; i++) k = one(ls[i]);
-        }
-        return k || "en";
-      };
       const nyOn = (() => {
         try { if (new URLSearchParams(location.search).get("ny") === "1") return true; } catch (e) {}
         const d = new Date();
         return d.getMonth() === 0 && d.getDate() <= 7;
       })();
       if (nyOn) {
-        const langKey = pickNy();
         const showNy = () => {
           if (!fbNy.hidden) return;
-          fbNy.textContent = NY_MSG[langKey] || NY_MSG.en;
-          if (langKey === "ar" || langKey === "he") fbNy.dir = "rtl";
+          fbNy.textContent = (TR.note_ny) || NY_FALLBACK[LG.k] || NY_FALLBACK.en;
+          if (LG.k === "ar" || LG.k === "he") fbNy.dir = "rtl";
           fbNy.hidden = false;
           requestAnimationFrame(() => fbNy.classList.add("show"));
         };
@@ -6948,13 +7084,10 @@ try {
       fbKind = kind === "bug" ? "bug" : "feedback";
       fbKindBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fbKind === fbKind)));
       if (fbMetaHint) fbMetaHint.classList.toggle("show", fbKind === "bug");
-      if (fbText) {
-        fbText.placeholder = fbKind === "bug"
-          ? "What broke or sounded off? Tell us what you clicked or heard."
-          : "Which siren should we add next, or what would make this simulator better?";
-      }
-      if (fbBtn) fbBtn.textContent = fbKind === "bug" ? "Send bug report" : "Send note";
+      if (fbText) fbText.placeholder = fbKind === "bug" ? L("fb_ph_bug") : L("fb_ph_fb");
+      if (fbBtn) fbBtn.textContent = fbKind === "bug" ? L("fb_send_bug") : L("fb_send_fb");
     }
+    refreshFbLang = () => setFbKind(fbKind);
     fbKindBtns.forEach(b => b.addEventListener("click", () => setFbKind(b.dataset.fbKind)));
     let resetTimer = 0, resetAtMs = 0, resetLimit = 5;
     function fmtReset(sec) {
@@ -6971,11 +7104,11 @@ try {
         if (left <= 0) {
           clearInterval(resetTimer);
           fbStatus.className = "fb-status ok";
-          fbStatus.textContent = "Daily note limit reset. You can send notes again.";
+          fbStatus.textContent = L("fb_reset_ok");
           return;
         }
         fbStatus.className = "fb-status err";
-        fbStatus.textContent = "Daily limit (" + resetLimit + "/day) reached. Resets in " + fmtReset(left) + ".";
+        fbStatus.textContent = L("fb_limit", { lim: resetLimit, time: fmtReset(left) });
       };
       paint();
       resetTimer = setInterval(paint, 30000);
@@ -6986,14 +7119,14 @@ try {
         const raw = fbText.value.trim();
         if (!raw) {
           fbStatus.className = "fb-status err";
-          fbStatus.textContent = fbKind === "bug" ? "Describe the bug first." : "Write a note first.";
+          fbStatus.textContent = fbKind === "bug" ? L("fb_err_empty_bug") : L("fb_err_empty_fb");
           fbText.focus();
           return;
         }
         clearInterval(resetTimer);
         fbBtn.disabled = true;
         fbStatus.className = "fb-status";
-        fbStatus.textContent = "Sending...";
+        fbStatus.textContent = L("fb_sending");
         try {
           const lang = (navigator.language || "en").slice(0, 10);
           const prefix = fbKind === "bug" ? buildBugPrefix() : "[siren] ";
@@ -7008,9 +7141,9 @@ try {
           if (res.ok) {
             fbText.value = "";
             fbStatus.className = "fb-status ok";
-            const okLead = fbKind === "bug" ? "Bug report sent. Thank you." : "Sent. Thank you.";
+            const okLead = fbKind === "bug" ? L("fb_ok_bug") : L("fb_ok_fb");
             if (data && typeof data.remaining === "number" && data.remaining <= 2) {
-              fbStatus.textContent = okLead + " (" + data.remaining + " left today)";
+              fbStatus.textContent = okLead + " " + L("fb_left", { n: data.remaining });
             } else {
               fbStatus.textContent = okLead;
             }
@@ -7019,17 +7152,85 @@ try {
             startResetCountdown(sec, data && data.limit ? data.limit : 5);
           } else {
             fbStatus.className = "fb-status err";
-            fbStatus.textContent = "Could not send right now. Try again later.";
+            fbStatus.textContent = L("fb_err_net");
           }
         } catch (err) {
           fbStatus.className = "fb-status err";
-          fbStatus.textContent = "Could not send right now. Try again later.";
+          fbStatus.textContent = L("fb_err_net");
         } finally {
           fbBtn.disabled = false;
         }
       });
     }
   }
+
+  const TR_CACHE = {};
+  const langSelEl = document.getElementById("langSel");
+  function applySirenI18n() {
+    document.documentElement.lang = LG.h;
+    document.documentElement.dir = (LG.k === "ar" || LG.k === "he") ? "rtl" : "ltr";
+    const FEX = { "zh-Hans": "'Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Noto Sans SC'", "zh-Hant": "'Microsoft JhengHei','PingFang TC','Noto Sans CJK TC','Noto Sans TC'", ja: "'Yu Gothic UI','Meiryo','Hiragino Kaku Gothic ProN','Noto Sans JP'", ko: "'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR'", th: "'Leelawadee UI','Tahoma','Noto Sans Thai'", hi: "'Nirmala UI','Kohinoor Devanagari','Noto Sans Devanagari'", ar: "'Tahoma','Geeza Pro','Noto Sans Arabic'", he: "'Arial Hebrew','Noto Sans Hebrew'" }[LG.k];
+    document.body.style.fontFamily = FEX ? ("'Segoe UI', " + FEX + ", system-ui, sans-serif") : "";
+    if (langSelEl) langSelEl.value = LG.k;
+    for (const el of document.querySelectorAll("[data-i]")) {
+      const k = el.getAttribute("data-i");
+      if (k in EN) el.textContent = L(k);
+    }
+    const fbSub = document.getElementById("fbSubLine");
+    if (fbSub) {
+      fbSub.innerHTML = L("fb_sub").replace("{changelog}", () => '<a href="/how-it-works#changelog">' + L("fb_changelog") + "</a>");
+    }
+    const footEl = document.getElementById("sirenFoot");
+    if (footEl) {
+      footEl.innerHTML = L("foot_html")
+        .replace("{sirenfall}", () => '<a href="/">SIRENFALL</a>')
+        .replace("{author}", () => '<a href="https://github.com/beeswaxpat">Beeswaxpat</a>')
+        .replace("{hiw}", () => '<a href="/how-it-works">' + L("foot_hiw") + "</a>")
+        .replace("{door}", () => '<a href="/door">/door</a>');
+    }
+    const fbNyEl = document.getElementById("sirenFbNy");
+    if (fbNyEl && !fbNyEl.hidden) {
+      fbNyEl.textContent = L("note_ny");
+      fbNyEl.dir = (LG.k === "ar" || LG.k === "he") ? "rtl" : "auto";
+    }
+    syncWeatherUi();
+    syncDistScale();
+    syncTunerControls();
+    syncUi();
+    syncGridUi();
+    syncFsBtn();
+    refreshFbLang();
+  }
+  function loadSirenLang(code, save) {
+    const r = resolveLangTag(code) || { k: "en", h: "en" };
+    LG = r;
+    if (save) { try { localStorage.setItem(LANG_STORE_KEY, r.k); } catch (e) {} }
+    if (langSelEl) langSelEl.value = r.k;
+    if (r.k === "en") {
+      TR = {};
+      applySirenI18n();
+      return;
+    }
+    if (TR_CACHE[r.k]) {
+      TR = TR_CACHE[r.k];
+      applySirenI18n();
+      return;
+    }
+    fetch("/i18n/siren/" + r.k + ".json")
+      .then(res => res.ok ? res.json() : null)
+      .then(d => {
+        if (d && typeof d === "object") {
+          TR_CACHE[r.k] = d;
+          if (LG.k === r.k) { TR = d; applySirenI18n(); }
+        }
+      })
+      .catch(() => {});
+  }
+  if (langSelEl) {
+    langSelEl.value = LG.k;
+    langSelEl.addEventListener("change", () => loadSirenLang(langSelEl.value, true));
+  }
+  if (LG.k !== "en") loadSirenLang(LG.k, false);
 
   syncUi();
   syncGridUi();
