@@ -6887,7 +6887,9 @@ try {
         ja: "あけましておめでとうございます！", ko: "새해 복 많이 받으세요!", ar: "سنة جديدة سعيدة!", he: "שנה טובה!",
         fr: "Bonne année !", de: "Frohes neues Jahr!", th: "สวัสดีปีใหม่!", pt: "Feliz Ano Novo!",
         uk: "З Новим роком!", ru: "С Новым годом!", it: "Buon anno!", nl: "Gelukkig nieuwjaar!",
-        cs: "Šťastný nový rok!", sk: "Šťastný nový rok!", hi: "नया साल मुबारक हो!", fil: "Manigong Bagong Taon!"
+        cs: "Šťastný nový rok!", sk: "Šťastný nový rok!", hi: "नया साल मुबारक हो!", fil: "Manigong Bagong Taon!",
+        id: "Selamat Tahun Baru!", pl: "Szczęśliwego Nowego Roku!", ms: "Selamat Tahun Baru!",
+        hu: "Boldog új évet!", vi: "Chúc mừng năm mới!", ro: "An Nou fericit!"
       };
       const pickNy = () => {
         const one = tag => {
@@ -6897,7 +6899,7 @@ try {
             const sc = p.find((z, i) => i && z.length === 4), rg = p.find((z, i) => i && z.length === 2);
             return (sc ? sc === "hant" : (rg === "tw" || rg === "hk" || rg === "mo")) ? "zh-Hant" : "zh-Hans";
           }
-          const k = l === "iw" ? "he" : l === "tl" ? "fil" : l;
+          const k = l === "iw" ? "he" : l === "tl" ? "fil" : l === "in" ? "id" : l === "mo" ? "ro" : l;
           return k in NY_MSG ? k : null;
         };
         let q = null;
