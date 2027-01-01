@@ -1632,7 +1632,7 @@
   }
   .fb-text::placeholder { color: rgba(168, 158, 142, 0.48); }
   .fb-text:focus { outline: none; border-color: rgba(226, 157, 72, 0.65); }
-  .fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .fb-hp { position: fixed; top: -9999px; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
   .fb-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .fb-status { font-size: 13px; color: var(--ink-dim); min-height: 18px; }
   .fb-status.ok { color: var(--crt); }
@@ -1771,7 +1771,7 @@
     animation: none !important;
     transition: none !important;
   }
-  html[dir="rtl"] canvas, html[dir="rtl"] .readouts .v, html[dir="rtl"] .map-coords, html[dir="rtl"] .tune-readout .v { direction: ltr; unicode-bidi: isolate; }
+  html[dir="rtl"] canvas, html[dir="rtl"] .readouts .v, html[dir="rtl"] .map-coords, html[dir="rtl"] .tune-readout .v, html[dir="rtl"] .ctrl-head strong, html[dir="rtl"] .model-sub, html[dir="rtl"] .unit-desc, html[dir="rtl"] .plate-id { direction: ltr; unicode-bidi: isolate; }
 </style>
 <script>
 try {
