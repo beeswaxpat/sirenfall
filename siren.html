@@ -1586,6 +1586,8 @@
   }
   .fb-card h2 { margin: 0 0 4px; }
   .fb-sub { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-dim); }
+  .fb-ny { margin: 0; font-size: 13.5px; font-style: italic; color: var(--amber); opacity: 0; transition: opacity 0.25s ease; }
+  .fb-ny.show { opacity: 1; }
   .fb-kind-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .fb-kind-btn {
     appearance: none;
@@ -2211,6 +2213,7 @@ try {
         </div>
         <label class="fb-hp" for="sirenFbHp">Leave blank</label>
         <input class="fb-hp" id="sirenFbHp" name="hp" type="text" tabindex="-1" autocomplete="off">
+        <p class="fb-ny" id="sirenFbNy" dir="auto" hidden></p>
         <textarea class="fb-text" id="sirenFbText" maxlength="860" placeholder="Which siren should we add next, or what would make this simulator better?" aria-label="Siren request, bug report or feedback"></textarea>
         <div class="fb-row">
           <span class="fb-status" id="sirenFbStatus" role="status" aria-live="polite"></span>
@@ -6876,7 +6879,54 @@ try {
     const fbBtn = document.getElementById("sirenFbBtn");
     const fbStatus = document.getElementById("sirenFbStatus");
     const fbMetaHint = document.getElementById("sirenFbMetaHint");
+    const fbNy = document.getElementById("sirenFbNy");
     const fbKindBtns = [...document.querySelectorAll(".fb-kind-btn")];
+    if (fbNy && fbForm && fbText) {
+      const NY_MSG = {
+        en: "Happy New Year!", "zh-Hans": "新年快乐！", "zh-Hant": "新年快樂！", es: "¡Feliz Año Nuevo!",
+        ja: "あけましておめでとうございます！", ko: "새해 복 많이 받으세요!", ar: "سنة جديدة سعيدة!", he: "שנה טובה!",
+        fr: "Bonne année !", de: "Frohes neues Jahr!", th: "สวัสดีปีใหม่!", pt: "Feliz Ano Novo!",
+        uk: "З Новим роком!", ru: "С Новым годом!", it: "Buon anno!", nl: "Gelukkig nieuwjaar!",
+        cs: "Šťastný nový rok!", sk: "Šťastný nový rok!", hi: "नया साल मुबारक हो!", fil: "Manigong Bagong Taon!"
+      };
+      const pickNy = () => {
+        const one = tag => {
+          const p = String(tag || "").toLowerCase().split(/[-_]/), l = p[0];
+          if (l === "en") return "en";
+          if (l === "zh") {
+            const sc = p.find((z, i) => i && z.length === 4), rg = p.find((z, i) => i && z.length === 2);
+            return (sc ? sc === "hant" : (rg === "tw" || rg === "hk" || rg === "mo")) ? "zh-Hant" : "zh-Hans";
+          }
+          const k = l === "iw" ? "he" : l === "tl" ? "fil" : l;
+          return k in NY_MSG ? k : null;
+        };
+        let q = null;
+        try { q = new URLSearchParams(location.search).get("lang"); } catch (e) {}
+        let k = q ? one(q) : null;
+        if (!k) {
+          const ls = (navigator.languages && navigator.languages.length ? Array.from(navigator.languages) : []).concat(navigator.language || []);
+          for (let i = 0; i < ls.length && !k; i++) k = one(ls[i]);
+        }
+        return k || "en";
+      };
+      const nyOn = (() => {
+        try { if (new URLSearchParams(location.search).get("ny") === "1") return true; } catch (e) {}
+        const d = new Date();
+        return d.getMonth() === 0 && d.getDate() <= 7;
+      })();
+      if (nyOn) {
+        const langKey = pickNy();
+        const showNy = () => {
+          if (!fbNy.hidden) return;
+          fbNy.textContent = NY_MSG[langKey] || NY_MSG.en;
+          if (langKey === "ar" || langKey === "he") fbNy.dir = "rtl";
+          fbNy.hidden = false;
+          requestAnimationFrame(() => fbNy.classList.add("show"));
+        };
+        fbText.addEventListener("focus", showNy, { once: true });
+        fbForm.addEventListener("pointerdown", showNy, { once: true });
+      }
+    }
     let fbKind = "feedback";
     function shortClient() {
       const ua = navigator.userAgent || "";
